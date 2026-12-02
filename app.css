@@ -212,3 +212,32 @@ html.ca-lock,html.ca-lock body{height:var(--ca-full,100%)}
 .ca-sheet{max-height:92%;overflow-y:auto}
 .ca-tl{cursor:copy}
 @media (prefers-reduced-motion: reduce){.ca-spark,.ca-conf{display:none}.ca-check.ca-popped svg,.ca-cele{animation:none}.ca-pbar i{transition:none}}
+/* v7 notes */
+.ca-clamp1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ca-clamp3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;line-height:1.35}
+.ca-pre{white-space:pre-wrap;line-height:1.4}
+.ca-ico-s{width:16px;height:16px;flex:none;vertical-align:-3px;margin-right:4px}
+.ca-shb{flex-wrap:wrap;gap:8px 12px}
+.ca-shb .ca-grow{min-width:60%}
+.ca-shb .ca-rowstack{margin-left:auto}
+.ca-shok{font-size:15px;font-weight:500}
+.ca-mini[disabled]{opacity:.4}
+.ca-rx{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}
+.ca-rxc{display:inline-flex;align-items:center;gap:3px;height:30px;padding:0 10px;border-radius:15px;background:var(--fill);font-size:17px;line-height:1}
+.ca-rxc.mine{background:var(--accent-soft);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.ca-rxc.add{color:var(--sec)!important;font-size:15px;font-weight:600}
+.ca-rxc.add svg{width:18px;height:18px}
+.ca-rxc.add.on{color:var(--accent)!important}
+.ca-rxw{font-size:13px;color:var(--sec)}
+.ca-rxpick{display:flex;gap:4px;margin-top:8px;padding:6px;border-radius:14px;background:var(--fill);width:max-content;max-width:100%}
+.ca-rxpick button{width:42px;height:42px;border-radius:12px;font-size:24px;display:flex;align-items:center;justify-content:center}
+.ca-rxpick button.on{background:var(--accent-soft)}
+.ca-nsearch{display:flex;align-items:center;gap:6px;margin:0 16px 10px;padding:8px 10px;border-radius:10px;background:var(--fill);color:var(--sec)}
+.ca-nsearch input{font-size:17px;-webkit-appearance:none;appearance:none;background:transparent;border:0;outline:0;color:var(--label)}
+.ca-nsearch input::-webkit-search-cancel-button{-webkit-appearance:none}
+.ca-nfilter{padding:0 16px 14px}
+.ca-nfilter .ca-seg{width:100%}
+.ca-nfilter .ca-seg button{flex:1}
+.ca-shok{display:flex;align-items:center;gap:2px}
+.ca-shok svg,.ca-sub .ca-ico-s{display:inline-block}
+.ca-nrow .ca-sub .ca-ico-s{width:13px;height:13px;margin-right:2px;vertical-align:-2px}
