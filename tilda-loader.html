@@ -1,0 +1,10 @@
+<div id="ca-root"><div id="ca-app"></div></div>
+<script>
+(function(){
+  var B='https://vashatrov.github.io/coach-app-prototype/',v=Math.floor(Date.now()/60000);
+  function fail(){var a=document.getElementById('ca-app');if(a&&!a.firstChild)a.innerHTML='<p style="padding:80px 24px;text-align:center;font:17px -apple-system,sans-serif;color:#888">Не удалось загрузить приложение. Проверьте интернет и обновите страницу.</p>'}
+  var l=document.createElement('link');l.rel='stylesheet';l.href=B+'app.css?v='+v;
+  l.onload=l.onerror=function(){var s=document.createElement('script');s.src=B+'app.js?v='+v;s.onerror=fail;document.body.appendChild(s)};
+  document.head.appendChild(l);
+})();
+</script>
