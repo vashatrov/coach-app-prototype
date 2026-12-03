@@ -601,13 +601,12 @@ function goalRow(c,g,big){var tl=gTasks(c,g),d=tl.filter(function(t){return t.do
   return '<button class="ca-row ca-goal" data-act="open-goal" data-c="'+c.id+'" data-g="'+g.id+'"><div class="ca-goalh"><span class="ca-grow">'+esc(g.title)+'</span>'+gTag(g)+ic.chev+'</div>'+(sub.length?'<div class="ca-sub">'+sub.join(' · ')+'</div>':'')+
     (tl.length?'<div class="ca-bar"><i style="width:'+Math.round(d*100/tl.length)+'%"></i></div>':'')+(big&&(g.marks||[]).length>1?markChart(g.marks):'')+'</button>'}
 function taskRow(c,t,o){o=o||{};var coach=ui.role==='coach',own=t.by==='client',sub=[],g=o.goal===false?null:goalOf(c,t.goal),ns=(t.steps||[]).length;
-  if(g)sub.push('<span class="ca-gtag">'+ic.target+esc(g.title)+'</span>');
   if(o.sess)sub.push(cap(sessLbl(c,t.sid)));
   if(t.deadline)sub.push(dlHtml(t.deadline,t.done));
   if(ns)sub.push('шаги '+stepsDone(t)+' из '+ns);
   if(coach){if(t.comment)sub.push('«'+esc(t.comment)+'»');if(t.coachComment)sub.push('<span class="ca-accent">есть ваш комментарий</span>')}
   else{if(t.comment)sub.push('есть комментарий');if(t.coachComment)sub.push('<span class="ca-accent">коуч ответил</span>');if(t.done&&t.doneBy==='coach')sub.push('отметил коуч')}
-  return '<div class="ca-row ca-tap" data-act="'+(coach?'open-ctask':'open-task')+'" data-c="'+c.id+'" data-t="'+t.id+'" role="button" style="align-items:flex-start"><button class="ca-check '+(t.done?'on':'')+'" data-act="toggle" data-c="'+c.id+'" data-t="'+t.id+'" aria-label="Отметить">'+(t.done?ic.on:ic.off)+'</button><div class="ca-grow" style="padding-top:3px;min-width:0"><div class="'+(t.done?'ca-done':'')+'">'+esc(t.title)+(own?'<span class="ca-role client ca-self">'+ic.person+(coach?'Сам(а)':'Моё')+'</span>':'')+'</div>'+(sub.length?'<div class="ca-sub">'+sub.join(' · ')+'</div>':'')+'</div>'+ic.chev+'</div>'}
+  return '<div class="ca-row ca-tap" data-act="'+(coach?'open-ctask':'open-task')+'" data-c="'+c.id+'" data-t="'+t.id+'" role="button" style="align-items:flex-start"><button class="ca-check '+(t.done?'on':'')+'" data-act="toggle" data-c="'+c.id+'" data-t="'+t.id+'" aria-label="Отметить">'+(t.done?ic.on:ic.off)+'</button><div class="ca-grow" style="padding-top:3px;min-width:0"><div class="'+(t.done?'ca-done':'')+'">'+esc(t.title)+(own?'<span class="ca-role client ca-self">'+ic.person+(coach?'Сам(а)':'Моё')+'</span>':'')+'</div>'+(g?'<div class="ca-sub ca-gtag">'+ic.target+'<span>'+esc(g.title)+'</span></div>':'')+(sub.length?'<div class="ca-sub">'+cap(sub.join(' · '))+'</div>':'')+'</div>'+ic.chev+'</div>'}
 function addTaskBtn(c,extra){return '<button class="ca-row ca-accent" data-act="new-task" data-c="'+c.id+'"'+(extra||'')+'><span style="width:22px">'+ic.plus+'</span>'+(ui.role==='coach'?'Добавить задание':'Добавить своё задание')+'</button>'}
 function allTasksBtn(c){return c.tasks.length?'<button class="ca-row ca-accent" data-act="open-tasks" data-c="'+c.id+'"><span style="width:22px">'+ic.check+'</span><div class="ca-grow">Все задания</div><span class="ca-sub" style="margin:0">'+c.tasks.length+'</span>'+ic.chev+'</button>':''}
 function curTasksBlock(c,foot){var lp=lastPast(c),cur=curTasks(c);
@@ -646,7 +645,7 @@ function goalView(cid,gid){
   var v=ui.mv&&ui.mv[gid]!=null?ui.mv[gid]:lm?lm.v:5;
   var pr=(tl.length?'<div class="ca-row" style="display:block"><div style="display:flex;justify-content:space-between"><span>Задания выполнены</span><span class="ca-num">'+d+' из '+tl.length+'</span></div><div class="ca-bar"><i style="width:'+Math.round(d*100/tl.length)+'%"></i></div></div>':'')+
     (m.length?'<div class="ca-row" style="display:block"><div style="display:flex;justify-content:space-between"><span>'+(coach?'Самооценка клиента':'Ваша самооценка')+'</span><span class="ca-num">'+lm.v+' из 10</span></div>'+markChart(m)+'</div>':'')+
-    '<div class="ca-row"><div class="ca-grow">'+(coach?'Оценка клиента сейчас':'Насколько вы ближе к цели?')+' <span class="ca-num">'+v+' из 10</span></div>'+stepper('mark-v',v,1,10,ga)+'</div>'+
+    '<div class="ca-row"><div class="ca-grow">'+(coach?'Оценка сейчас':'Насколько вы ближе?')+' <span class="ca-num">'+v+' из 10</span></div>'+stepper('mark-v',v,1,10,ga)+'</div>'+
     '<button class="ca-row ca-accent" data-act="mark-save"'+ga+'><span style="width:22px">'+ic.pen+'</span>Записать оценку</button>';
   body+=group('Прогресс',pr,coach?'Спросите клиента на сессии, насколько он ближе к цели, от 1 до 10. Из оценок строится график с датами.':'Отмечайте на каждой сессии, насколько вы ближе к цели, от 1 до 10. Из оценок строится график, его видит и коуч.');
   var by={},order=[];tl.forEach(function(t){var k=t.sid||'';if(!by[k]){by[k]=[];order.push(k)}by[k].push(t)});
