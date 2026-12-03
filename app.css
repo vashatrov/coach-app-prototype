@@ -241,3 +241,9 @@ html.ca-lock,html.ca-lock body{height:var(--ca-full,100%)}
 .ca-shok{display:flex;align-items:center;gap:2px}
 .ca-shok svg,.ca-sub .ca-ico-s{display:inline-block}
 .ca-nrow .ca-sub .ca-ico-s{width:13px;height:13px;margin-right:2px;vertical-align:-2px}
+/* v8 */
+.ca-ntitle{font-size:20px;font-weight:600}
+.ca-nt{font-weight:600}
+button.ca-check{background:none;border:0;padding:0;cursor:pointer}
+@keyframes ca-shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+.ca-shake{animation:ca-shake .4s ease}
