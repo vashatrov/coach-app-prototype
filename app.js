@@ -785,7 +785,7 @@ function render(){
     :'<header class="ca-nav ca-nav-root"><div style="min-width:0">'+meChip()+'</div><div class="ca-nav-r">'+(sc.right||'')+'</div></header>';
   app.innerHTML='<div class="ca-screen'+(ui.anim?' ca-'+ui.anim:'')+'">'+header+'<main class="ca-scroll">'+(sc.large?(sc.titleBtn?'<div class="ca-lrow"><h1 class="ca-large">'+sc.title+'</h1>'+sc.titleBtn+'</div>':'<h1 class="ca-large">'+sc.title+'</h1>'):'')+sc.body+'</main></div>'+
     '<nav class="ca-tabbar">'+tabs.map(function(t){return '<button class="ca-tab'+(t[0]===cur&&!top?' on':t[0]===cur?' on':'')+'" data-act="tab" data-v="'+t[0]+'">'+t[2]+'<span>'+t[1]+'</span>'+(t[0]==='clients'&&badge?'<span class="ca-badge">'+badge+'</span>':'')+'</button>'}).join('')+'</nav>'+
-    sheetHtml()+(ui.toast?'<div class="ca-toast'+(ui.toast.warn?' warn':'')+'">'+(ui.toast.warn?ic.warn:ic.check)+ui.toast.text+'</div>':'');
+    sheetHtml()+(ui.toast?'<div class="ca-toast'+(ui.toast.warn?' warn':'')+'">'+(ui.toast.warn?ic.warn:ic.check)+ui.toast.text+(ui.toast.undo?'<button class="ca-undo" data-act="undo-deltask" data-c="'+ui.toast.undo.c+'" data-t="'+ui.toast.undo.t+'" data-i="'+ui.toast.undo.i+'">Вернуть</button>':'')+'</div>':'');
   var sc2=app.querySelector('.ca-scroll');
   if(sc2){if(key===lastKey&&scrollMem[key])sc2.scrollTop=scrollMem[key];else if((ui.anim==='pop'||(!ui.anim&&!top))&&scrollMem[key])sc2.scrollTop=scrollMem[key]}
   var nd=app.querySelector('.ca-days');if(nd&&key===lastKey)nd.scrollLeft=daysScroll;
@@ -800,7 +800,7 @@ function render(){
   if(ui.sheet&&(ui.sheet.type==='client'||ui.sheet.type==='space')){var inp=document.getElementById('sh-name');if(inp)setTimeout(function(){inp.focus()},250)}
 }
 var toastTimer;
-function toast(t,warn){ui.toast={text:t,warn:!!warn};render();clearTimeout(toastTimer);toastTimer=setTimeout(function(){ui.toast=null;var te=document.querySelector('#ca-app .ca-toast');if(te)te.remove();safeRender()},1800)}
+function toast(t,warn,undo){ui.toast={text:t,warn:!!warn,undo:undo||null};render();clearTimeout(toastTimer);toastTimer=setTimeout(function(){ui.toast=null;var te=document.querySelector('#ca-app .ca-toast');if(te)te.remove();safeRender()},undo?5000:1800)}
 function push(item){ui.stack.push(item);ui.anim='push';render()}
 function val(id){var el=document.getElementById(id);return el?el.value.trim():''}
 
@@ -926,8 +926,9 @@ function act(a,d){
   case 'add-mytask':var mv=val('ca-new-mytask');if(!mv)return;var mt={id:uid(),title:mv,done:false,comment:'',ord:Date.now(),by:'client',coachComment:''};ui.barFrom=pct(c);c.tasks.push(mt);put('task',mt,c);toast('Задание добавлено');return;
   case 'del-mytask':case 'del-task-back':case 'del-task':ui.sheet={type:'deltask',c:d.c,t:d.t,back:a!=='del-task'};break;
   case 'confirm-deltask':var ds=ui.sheet,dcc=cl(ds.c),dtt=dcc&&find(dcc.tasks,ds.t);ui.sheet=null;if(!dtt)return;
-    ui.barFrom=pct(dcc);dcc.tasks=dcc.tasks.filter(function(x){return x!==dtt});dtt.deleted=isoNow();trashOf(dcc).push(dtt);put('task',dtt,dcc);
-    if(ds.back){ui.stack.pop();ui.anim='pop'}toast('Задание в «Недавно удалённых»');return;
+    ui.barFrom=pct(dcc);var dIdx=dcc.tasks.indexOf(dtt);dcc.tasks=dcc.tasks.filter(function(x){return x!==dtt});dtt.deleted=isoNow();trashOf(dcc).push(dtt);put('task',dtt,dcc);
+    if(ds.back){ui.stack.pop();ui.anim='pop'}toast('Задание удалено',false,{c:dcc.id,t:dtt.id,i:dIdx});return;
+  case 'undo-deltask':var ut=find(trashOf(c),d.t);ui.toast=null;clearTimeout(toastTimer);if(!ut){render();return}c.trash=c.trash.filter(function(x){return x!==ut});delete ut.deleted;c.tasks.splice(Math.min(+d.i||0,c.tasks.length),0,ut);put('task',ut,c);ui.barFrom=pct(c);render();return;
   case 'open-trash':push({type:'trash',c:d.c});return;
   case 'restore-task':var rt=find(trashOf(c),d.t);if(!rt)return;c.trash=c.trash.filter(function(x){return x!==rt});rt.deleted=null;delete rt.deleted;c.tasks.push(rt);c.tasks.sort(function(x,y){return (x.ord||0)-(y.ord||0)});put('task',rt,c);
     if(!myTrash(c).length){ui.stack.pop();ui.anim='pop'}toast('Задание восстановлено');return;

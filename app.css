@@ -247,3 +247,4 @@ html.ca-lock,html.ca-lock body{height:var(--ca-full,100%)}
 button.ca-check{background:none;border:0;padding:0;cursor:pointer}
 @keyframes ca-shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
 .ca-shake{animation:ca-shake .4s ease}
+.ca-toast .ca-undo{pointer-events:auto;background:none;border:0;padding:0 0 0 10px;margin-left:4px;border-left:1px solid var(--sep,rgba(0,0,0,.15));color:var(--accent,#5b4fe0);font:inherit;font-weight:600;cursor:pointer}
