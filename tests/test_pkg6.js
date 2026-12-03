@@ -20,10 +20,10 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   let t = await txt();
   ok(t.includes('Уверенно вести переговоры о зарплате') && t.includes('В работе') && t.includes('Отложена'), 'goals with statuses');
   ok(!t.includes('/10'), 'no 5/10 scale');
-  ok(/Задания после сессии \d+ \S+/i.test(t), 'tasks header after session');
+  ok(/После сессии \d+ \S+/i.test(t), 'tasks grouped by session (v13)');
   ok(t.includes('просрочено'), 'overdue deadline shown');
-  ok(t.includes('шаги 1 из 3'), 'steps count in row');
-  ok(!t.includes('Записать 3 ситуации'), 'done task of older session hidden from current list');
+  ok(t.includes('33%'), 'steps progress in row (v13)');
+  ok(t.includes('Недавно выполненные') && t.includes('Записать 3 ситуации'), 'done task shown under recent done (v13)');
   await shot('p6-1-card');
   await p.evaluate(() => document.querySelector('.ca-scroll').scrollTop = 600); await p.waitForTimeout(100); await shot('p6-1b-card-tasks');
 
@@ -91,7 +91,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
 
   // all tasks page
   await act('open-tasks'); t = await txt();
-  ok(/Выполненные/i.test(t) && t.includes('Записать 3 ситуации'), 'all tasks page has done section');
+  ok(/После сессии/i.test(t) && t.includes('Записать 3 ситуации'), 'all tasks page grouped by session (v13)');
   await shot('p6-5-alltasks');
   await act('back'); await act('back');
 
@@ -99,10 +99,10 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   await p.evaluate(() => { const A = JSON.parse(localStorage.getItem('coachapp-accounts-v1')) || { list: [{ id: 'demo', mode: 'demo' }], cur: 'demo' }; A.demoRole = 'client'; localStorage.setItem('coachapp-accounts-v1', JSON.stringify(A)) });
   await p.reload(); await p.waitForTimeout(500);
   t = await txt();
-  ok(/Задания после сессии/i.test(t) && t.includes('Все задания'), 'client home tasks after session');
+  ok(/После сессии/i.test(t) && t.includes('Все задания'), 'client home tasks by session');
   ok(t.includes('отметил коуч'), 'client sees coach mark');
   const tabs = await p.$$eval('.ca-tab span:first-of-type', e => e.map(x => x.textContent));
-  ok(tabs.includes('Цели'), 'client tab Цели');
+  ok(tabs.includes('Большие цели'), 'client tab Большие цели');
   await shot('p6-6-client-home');
 
   // own task via sheet
@@ -125,7 +125,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   await act('back');
   await act('open-tasks');
   const heads = await p.$$eval('.ca-gh', e => e.map(x => x.textContent));
-  ok(heads.includes('Вернуть баланс работы и отдыха') && heads.includes('Выполненные'), 'client all tasks grouped by goals: ' + heads.join(' | '));
+  ok(heads.length >= 2 && heads.every(h => /^После сессии|^До первой/.test(h)), 'client all tasks grouped by session: ' + heads.join(' | '));
   await shot('p6-9-client-alltasks');
 
   ok(errs.length === 0, 'no js errors ' + errs.join('; '));

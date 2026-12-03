@@ -41,7 +41,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   // COACH-114 client stats in card + data section (COACH-104)
   await p.click('[data-act="open-client"]:has-text("Анна")'); await p.waitForTimeout(350);
   t = await txt();
-  ok(t.includes('Сессий проведено') && t.includes('Целей достигнуто') && t.includes('Заданий выполнено'), 'client card stats');
+  ok(t.includes('Сессий проведено') && t.includes('Больших целей достигнуто') && t.includes('Заданий выполнено'), 'client card stats');
   ok(t.includes('Данные о клиенте') && t.includes('Анкета заполнена') && !t.includes('Анкета знакомства'), 'one «Данные о клиенте» block');
   ok(t.includes('Убрать клиента в архив'), 'archive button at the bottom');
   await shot('p7-3-card');
@@ -120,7 +120,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   // client side: stats on goals tab + reaction visible
   await act('me'); await p.click('[data-act="demo-as"]:has-text("Анна")'); await p.waitForTimeout(400);
   await act('tab', '[data-v="progress"]'); t = await txt();
-  ok(t.includes('Сессий пройдено') && t.includes('Целей достигнуто'), 'client stats on goals tab');
+  ok(t.includes('Сессий пройдено') && t.includes('Больших целей достигнуто'), 'client stats on goals tab');
   await p.evaluate(() => document.querySelector('.ca-scroll').scrollTop = 9999); await p.waitForTimeout(100); await shot('p7-9-client-stats');
   await act('open-tasks'); t = await txt();
   ok(t.includes('от коуча'), 'client sees coach reaction in list');
