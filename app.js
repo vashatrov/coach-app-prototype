@@ -931,7 +931,7 @@ function act(a,d){
   case 'open-trash':push({type:'trash',c:d.c});return;
   case 'restore-task':var rt=find(trashOf(c),d.t);if(!rt)return;c.trash=c.trash.filter(function(x){return x!==rt});rt.deleted=null;delete rt.deleted;c.tasks.push(rt);c.tasks.sort(function(x,y){return (x.ord||0)-(y.ord||0)});put('task',rt,c);
     if(!myTrash(c).length){ui.stack.pop();ui.anim='pop'}toast('Задание восстановлено');return;
-  case 'coach-check':ui.shake=d.t;toast(d.done==='1'?'Снять отметку может только клиент':'Отметить выполненным может только клиент');return;
+  case 'coach-check':ui.shake=d.t;toast(d.done==='1'?'Снять отметку может только клиент':'Отметить выполненным может только клиент',true);return;
   case 'add-task':var v=val('ca-new-task');if(!v)return;var nt={id:uid(),title:v,done:false,comment:'',ord:Date.now()};c.tasks.push(nt);put('task',nt,c);break;
   case 'add-goal':var g=val('ca-new-goal');if(!g)return;var ng={id:uid(),title:g,score:5,history:[],ord:Date.now()};c.goals.push(ng);put('goal',ng,c);break;
   case 'add-client':ui.sheet={type:'client'};break;
