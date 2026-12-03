@@ -518,7 +518,7 @@ function calSettings(){
     (w.length?'':'<div class="ca-row ca-sub" style="margin:0">Шаблон пока пустой. Выберите готовый вариант или добавьте свои дни.</div>')+
     '<button class="ca-row ca-accent" data-act="add-rule"><span style="width:22px">'+ic.plus+'</span>Добавить дни и время</button>',
     'Шаблон действует каждую неделю, пока вы его не поменяете. Из него считаются свободные окна для записи клиентов.');
-  body+='<section class="ca-group"><h3 class="ca-gh">Быстро заполнить</h3><div class="ca-chips"><button class="ca-chip" data-act="preset" data-v="wd">Будни 10–20</button><button class="ca-chip" data-act="preset" data-v="all">Каждый день 10–20</button></div><p class="ca-gf">Заменит шаблон недели. Исключения на отдельные даты останутся.</p></section>';
+  body+='<section class="ca-group"><h3 class="ca-gh">Быстро заполнить</h3><div class="ca-chips"><button class="ca-chip sm" data-act="preset" data-v="wd">Будни 10–20</button><button class="ca-chip sm" data-act="preset" data-v="all">Каждый день 10–20</button></div><p class="ca-gf">Заменит шаблон недели. Исключения на отдельные даты останутся.</p></section>';
   body+=group('Сессия',
     '<div class="ca-row"><div class="ca-grow">Длительность <div class="ca-sub">'+fmtDur(st0.duration)+'</div></div>'+stepper('dur',st0.duration,30,240)+'</div>'+
     '<div class="ca-row"><div class="ca-grow">Перерыв между сессиями <div class="ca-sub">'+(st0.buffer?fmtDur(st0.buffer):'Без перерыва')+'</div></div>'+stepper('buf',st0.buffer,0,60)+'</div>',

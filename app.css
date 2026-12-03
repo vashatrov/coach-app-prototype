@@ -265,3 +265,7 @@ button.ca-busy{text-align:left;display:block;font-family:inherit;line-height:1.3
 .ca-flag svg{width:17px;height:17px}
 .ca-flag.cl{color:var(--green,#34c759)}
 .ca-sel{width:100%;text-align:left!important;padding:9px 10px!important;font-size:16px}
+.ca-calhead b{white-space:nowrap;font-size:min(28px,6.6vw)}
+.ca-calhead{gap:8px}
+.ca-chip.sm{font-size:15px;padding:12px 4px}
+.ca-sel{border:0!important;background:var(--fill)!important}
