@@ -283,3 +283,13 @@ label.ca-row select.ca-tin{max-width:62%;text-overflow:ellipsis}
 .ca-cxv{position:absolute;transform:translate(-50%,-150%);font-size:12px;font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums}
 .ca-segrow .ca-seg{width:100%}
 .ca-segrow .ca-seg button{flex:1}
+
+/* v11: stats tiles, archive swipe, task cheer */
+.ca-tiles{display:grid;grid-template-columns:1fr 1fr;gap:.5px;background:var(--sep)}
+.ca-tile{background:var(--card);padding:12px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.ca-tile b{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
+.ca-tile b small{font-size:15px;font-weight:500;color:var(--sec)}
+.ca-tile span{font-size:13px;color:var(--sec)}
+.ca-swr.ca-arch{background:var(--orange)}
+.ca-cheer{flex:none;min-width:36px;height:32px;padding:0 6px;border-radius:16px;font-size:17px;line-height:1;display:flex;align-items:center;justify-content:center;filter:grayscale(1);opacity:.55;align-self:center}
+.ca-cheer.on{filter:none;opacity:1;background:var(--accent-soft)}
