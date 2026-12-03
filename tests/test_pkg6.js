@@ -118,7 +118,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   await shot('p6-7-client-goals');
   await p.click('[data-act="open-goal"][data-g="g-a2"]'); await p.waitForTimeout(350);
   t = await txt(); ok(t.includes('Насколько вы ближе?') && !t.includes('Удалить цель'), 'client goal view');
-  ok(await p.$('[data-act="gstatus"]') === null, 'client cannot change status');
+  ok(await p.$('[data-act="gstatus"]') !== null, 'client can change status (v14, COACH-117)');
   await act('mark-v', '[data-v="1"]'); await act('mark-save');
   a = await anna(); ok(a.goals.find(g => g.id === 'g-a2').marks.pop().by === 'client', 'client recorded mark');
   await shot('p6-8-client-goal');

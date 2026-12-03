@@ -319,3 +319,5 @@ label.ca-row select.ca-tin{max-width:62%;text-overflow:ellipsis}
 .ca-tprog .ca-bar{flex:1;margin:0}
 .ca-tprog span{font-size:13px;color:var(--sec);font-variant-numeric:tabular-nums;min-width:34px;text-align:right}
 .ca-tprog.full span{color:var(--accent)}
+.ca-ghs{display:block;text-transform:none;font-size:12px;margin-top:2px;letter-spacing:0}
+.ca-req .ca-tag{flex:none}

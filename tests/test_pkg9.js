@@ -41,7 +41,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   // COACH-119 / 120
   let t = await txt();
   ok(t.includes('Большие цели') && t.includes('Добавить большую цель'), 'card: «Большие цели»');
-  ok(t.includes('Больших целей достигнуто'), 'stats tile renamed');
+  ok(!t.includes('Больших целей достигнуто'), 'stats not in the card since v14');
   let tc = await tasksCard();
   ok(!!tc && !/Задания после сессии/.test(t), 'block titled «Задания»');
   const subs = await p.$$eval('.ca-subh', e => e.map(x => x.textContent));

@@ -41,13 +41,13 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   // COACH-114 client stats in card + data section (COACH-104)
   await p.click('[data-act="open-client"]:has-text("Анна")'); await p.waitForTimeout(350);
   t = await txt();
-  ok(t.includes('Сессий проведено') && t.includes('Больших целей достигнуто') && t.includes('Заданий выполнено'), 'client card stats');
+  ok(!t.includes('Сессий проведено'), 'stats moved out of the card (v14, COACH-126)');
   ok(t.includes('Данные о клиенте') && t.includes('Анкета заполнена') && !t.includes('Анкета знакомства'), 'one «Данные о клиенте» block');
   ok(t.includes('Убрать клиента в архив'), 'archive button at the bottom');
   await shot('p7-3-card');
   await p.click('.ca-nav-r [data-act="open-about"]'); await p.waitForTimeout(350);
   t = await txt();
-  ok(t.includes('Имя и фамилия') && t.includes('Заметки о клиенте') && t.includes('Анкета знакомства') && t.includes('С каким запросом'), 'data page: name, notes, intake');
+  ok(t.includes('Имя и фамилия') && t.includes('Заметки о клиенте') && t.includes('Анкета знакомства') && t.includes('С каким запросом') && t.includes('Сессий проведено') && t.includes('Заданий выполнено'), 'data page: name, notes, intake, stats');
   await shot('p7-4-data');
   // COACH-103 edit name
   await p.fill('[data-input="clname"]', 'Анна Смирнова-Ли'); await p.waitForTimeout(900);
