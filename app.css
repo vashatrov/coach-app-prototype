@@ -248,3 +248,20 @@ button.ca-check{background:none;border:0;padding:0;cursor:pointer}
 @keyframes ca-shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
 .ca-shake{animation:ca-shake .4s ease}
 .ca-toast .ca-undo{pointer-events:auto;background:none;border:0;padding:0 0 0 10px;margin-left:4px;border-left:1px solid var(--sep,rgba(0,0,0,.15));color:var(--accent,#5b4fe0);font:inherit;font-weight:600;cursor:pointer}
+/* v9: calendar settings, all clients, all sessions */
+.ca-dayl{display:flex;align-items:center;gap:8px}
+.ca-wtb{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;font-size:14px;font-variant-numeric:tabular-nums}
+.ca-wtb .ca-ico-s{margin:0;width:15px;height:15px}
+.ca-wtb.exc{background:var(--accent-soft);color:var(--accent)!important}
+.ca-wd.off small,.ca-wd.off b{opacity:.45}
+.ca-wd.off.on b,.ca-wd.off.today b{opacity:1}
+.ca-gearb svg{width:20px;height:20px}
+button.ca-busy{text-align:left;display:block;font-family:inherit;line-height:1.3}
+.ca-busy.brk{background:repeating-linear-gradient(135deg,rgba(142,142,147,.16) 0 6px,rgba(142,142,147,.06) 6px 12px);color:var(--sec)}
+.ca-wdts{display:flex;gap:4px;justify-content:space-between}
+.ca-wdt{flex:1;min-width:0;padding:9px 0;border-radius:9px;font-size:15px;font-weight:600;background:var(--fill);color:var(--label)!important}
+.ca-wdt.on{background:var(--accent);color:#fff!important}
+.ca-flag{flex:none;color:var(--sec);display:inline-flex}
+.ca-flag svg{width:17px;height:17px}
+.ca-flag.cl{color:var(--green,#34c759)}
+.ca-sel{width:100%;text-align:left!important;padding:9px 10px!important;font-size:16px}
