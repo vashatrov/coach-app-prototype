@@ -36,16 +36,16 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   ok(order[0] < order[1] && (order[2] < 0 || order[1] < order[2]), 'order: name, request, invite ' + order);
   await shot('p10-1-request');
 
-  // COACH-125: planned / past
-  const subs = await p.$$eval('.ca-subh', e => e.map(x => x.textContent));
-  ok(subs.some(s => s.startsWith('Запланированные')) && subs.some(s => s.startsWith('Прошедшие')), 'subheaders: ' + subs.filter(s => /Запл|Прош/.test(s)).join(' | '));
-  const sessG = await groupText('Сессии');
-  ok(sessG.indexOf('Запланированные') < sessG.indexOf('Прошедшие'), 'planned before past');
+  // COACH-125 (v17 COACH-138: two separate blocks): planned / past
+  const ghs = await p.$$eval('.ca-gh', e => e.map(x => x.textContent));
+  const gi = ghs.findIndex(s => s.startsWith('Запланированные сессии')), gp = ghs.findIndex(s => s.startsWith('Прошедшие сессии'));
+  ok(gi >= 0 && gp > gi, 'planned block before past block: ' + ghs.filter(s => /сесси/.test(s)).join(' | '));
   const pastCount = a.sessions.filter(s => new Date(s.date) <= now).length;
-  ok(pastCount > 3 ? sessG.includes('Показать все (' + pastCount + ')') : true, 'past: 3 and «Показать все» (' + pastCount + ')');
-  const plannedDates = await p.$$eval('.ca-group', gs => { const g = gs.find(g => (g.querySelector('.ca-gh') || {}).textContent === 'Сессии'); const out = []; let mode = ''; g.querySelectorAll('.ca-subh, [data-act="open-note"]').forEach(el => { if (el.classList.contains('ca-subh')) mode = el.textContent; else out.push([mode.slice(0, 4), el.dataset.s]) }); return out });
+  const pastG = await p.$$eval('.ca-group', gs => { const g = gs.find(g => ((g.querySelector('.ca-gh') || {}).textContent || '').startsWith('Прошедшие сессии')); return g ? g.textContent : '' });
+  ok(pastCount > 3 ? pastG.includes('Показать все' + pastCount) : true, 'past: 3 and «Показать все» (' + pastCount + ')');
+  const ids = async pre => p.$$eval('.ca-group', (gs, pre) => { const g = gs.find(g => ((g.querySelector('.ca-gh') || {}).textContent || '').startsWith(pre)); return g ? [...g.querySelectorAll('[data-act="open-note"]')].map(x => x.dataset.s) : [] }, pre);
   const sd = id => new Date(a.sessions.find(s => s.id === id).date).getTime();
-  const pl = plannedDates.filter(x => x[0] === 'Запл').map(x => sd(x[1])), ps = plannedDates.filter(x => x[0] === 'Прош').map(x => sd(x[1]));
+  const pl = (await ids('Запланированные')).map(sd), ps = (await ids('Прошедшие')).map(sd);
   ok(pl.every((v, i) => !i || pl[i - 1] <= v) && pl.every(v => v > now), 'planned: future, nearest first');
   ok(ps.length <= 3 && ps.every((v, i) => !i || ps[i - 1] >= v) && ps.every(v => v <= now), 'past: latest first, max 3');
   // COACH-126: no stats in the card
@@ -104,7 +104,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
     await act('open-allcl');
     await p.click(`[data-act="open-client"][data-c="${many.id}"]`); await p.waitForTimeout(350);
     const np = many.sessions.filter(s => new Date(s.date) <= now).length;
-    ok((await groupText('Сессии')).includes('Показать все (' + np + ')'), many.name + ': «Показать все (' + np + ')»');
+    ok((await p.$$eval('.ca-group', gs => (gs.find(g => ((g.querySelector('.ca-gh') || {}).textContent || '').startsWith('Прошедшие сессии')) || {}).textContent || '')).includes('Показать все' + np), many.name + ': «Показать все (' + np + ')»');
     await act('open-allsess', '[data-c]');
     ok(await p.$eval('[data-input="sfc"]', e => e.value) === many.id && (await txt()).includes('Все сессии'), 'opens «Все сессии» filtered by the client');
     await shot('p10-9-allsess');

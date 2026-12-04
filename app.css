@@ -388,3 +388,7 @@ button.ca-step.ca-more{font-size:14px}
 .ca-row+.ca-tree{border-top:.5px solid var(--sep)}
 @media (max-width:360px){.ca-btns4 .ca-mini{font-size:13px;padding:7px 2px}.ca-btns4{gap:4px}}
 .ca-btns2 .ca-mini{white-space:nowrap}.ca-btns2 .ca-mini.pri{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+
+/* v17 */
+.ca-reqchev{color:var(--ter,#c4c4c6);display:flex;align-items:center;margin-left:4px;flex:none}
+.ca-reqhead .ca-tag{flex:none;align-self:flex-start;margin-top:2px}

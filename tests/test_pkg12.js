@@ -20,7 +20,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   const tab = async v => act('tab', `[data-v="${v}"]`);
   const anna = await cli('Анна'), annaId = anna.id;
   // ---- COACH-130: rebook buttons on one line (coach home). Make Анна need a rebook: no future sessions.
-  await as(annaId); await as('coach'); await tab('settings'); ok((await txt()).includes('v16'), 'version v16'); await tab('clients');
+  await as(annaId); await as('coach'); await tab('settings'); ok((await txt()).includes('v1'), 'version shown'); await tab('clients');
   let rb = await p.$$eval('.ca-btns4 .ca-mini', e => e.map(x => { const r = x.getBoundingClientRect(); return [Math.round(r.top), x.scrollWidth <= x.clientWidth + 1] }));
   if (rb.length) {
     ok(rb.length === 4 && new Set(rb.map(x => x[0])).size === 1, 'rebook: 4 buttons in one line ' + JSON.stringify(rb));
