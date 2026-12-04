@@ -52,7 +52,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   ok(subs.indexOf('Недавно выполненные') > 0, 'recent done after open tasks');
   // COACH-124 + 123
   ok(tc.includes('33%'), 'progress 33% in task row');
-  ok(await p.$$eval('.ca-step', e => e.length) === 3, 'three steps shown as tree');
+  ok(await p.$$eval('.ca-step:not(.ca-steph)', e => e.length) === 3, 'three steps shown as tree');
   const ind = await p.$eval('.ca-step', e => parseFloat(getComputedStyle(e).paddingLeft));
   ok(ind >= 50, 'steps indented ' + ind);
   await shot('p9-3-card');
@@ -64,7 +64,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   tk = (await cli('Анна')).tasks.find(x => x.title.startsWith('Подготовить вопрос'));
   ok(tk.done, 'all steps → task done');
   ok(await p.$eval('[data-act="open-ctask"]:has-text("Подготовить вопрос") .ca-grow > div', e => e.classList.contains('ca-done')), 'done task stays in place, struck through');
-  ok(await p.$$eval('.ca-step', e => e.length) === 3, 'tree still visible on the spot');
+  ok(await p.$$eval('.ca-step:not(.ca-steph)', e => e.length) === 3, 'tree still visible on the spot');
   // COACH-121: tick a task — stays in place
   const nm = 'Один вечер без рабочего чата';
   await p.click(`[data-act="open-ctask"]:has-text("${nm}") [data-act="toggle"]`); await p.waitForTimeout(400);

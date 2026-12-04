@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v15 · 4 декабря 2026';
+var VERSION='v16 · 4 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -295,14 +295,19 @@ function pct(c){var n=curTasks(c).length;return n?Math.round(doneCount(c)*100/n)
 function progHtml(c,hint){var n=curTasks(c).length,d=doneCount(c),p=pct(c),from=ui.barFrom!=null?ui.barFrom:p;
   return '<div class="ca-prog'+(p===100?' full':'')+'"><div class="ca-prog-t"><span>'+(p===100?'Все задания выполнены':'Выполнено '+d+' из '+n)+'</span><b>'+p+'%</b></div><div class="ca-bar ca-pbar"><i style="width:'+from+'%" data-to="'+p+'"></i></div>'+(hint?'<p class="ca-gf" style="padding:8px 0 0">'+hint+'</p>':'')+'</div>'}
 var CELE_KEY='coachapp-cele';
-function checkCele(c){var cu=curTasks(c);if(ui.role!=='client'||!cu.length||doneCount(c)<cu.length)return;var sig=cu.map(function(t){return t.id}).sort().join(','),C=lsGet(CELE_KEY)||{};if(C[c.id]===sig)return;C[c.id]=sig;lsSet(CELE_KEY,C);setTimeout(celebrate,550)}
+function sKey(c,t){return t.sid&&find(c.sessions,t.sid)?t.sid:''}
+function sessTasksOf(c,sid){return c.tasks.filter(function(t){return sKey(c,t)===(sid||'')})}
+function checkCele(c,t){if(!t)return;var l=sessTasksOf(c,sKey(c,t));if(!l.length||l.some(function(x){return !x.done}))return;
+  var sig=l.map(function(x){return x.id}).sort().join(','),C=lsGet(CELE_KEY)||{},k=ui.role+':'+c.id+':'+sKey(c,t);if(C[k]===sig)return;C[k]=sig;lsSet(CELE_KEY,C);
+  var lbl=sKey(c,t)?'к сессии '+fmtDay(find(c.sessions,t.sid).date):'до первой сессии';
+  setTimeout(function(){celebrate(ui.role==='client'?'Все задания '+lbl+' выполнены!':first(c.name)+': все задания '+lbl+' выполнены!',ui.role==='client'?(l.length>1?'Все '+l.length+' '+plural(l.length,'задание','задания','заданий')+' готовы':'Задание готово')+'. Коуч увидит это в вашей карточке.':'Можно поздравить клиента реакцией под заданием.')},550)}
 function reduced(){return window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches}
 var FX=null;function fx(){var app=document.getElementById('ca-app');if(!FX){FX=document.createElement('div');FX.className='ca-fx'}if(FX.parentNode!==app)app.appendChild(FX);return FX}
 var CCOL=['#5856D6','#34C759','#FF9500','#FF2D55','#5AC8FA','#FFCC00'];
-function sparks(el){if(reduced())return;var app=document.getElementById('ca-app'),a=app.getBoundingClientRect(),r=el.getBoundingClientRect(),cx=r.left+r.width/2-a.left,cy=r.top+r.height/2-a.top,L=fx();
-  for(var i=0;i<10;i++){var s=document.createElement('i'),ang=i/10*Math.PI*2+Math.random()*.4,dist=22+Math.random()*14;s.className='ca-spark';s.style.left=(cx-3.5)+'px';s.style.top=(cy-3.5)+'px';s.style.background=CCOL[i%CCOL.length];s.style.setProperty('--dx',Math.cos(ang)*dist+'px');s.style.setProperty('--dy',Math.sin(ang)*dist+'px');L.appendChild(s);(function(x){setTimeout(function(){x.remove()},800)})(s)}}
+function sparks(el,big){if(reduced())return;var app=document.getElementById('ca-app'),a=app.getBoundingClientRect(),r=el.getBoundingClientRect(),cx=r.left+r.width/2-a.left,cy=r.top+r.height/2-a.top,L=fx();
+  var N=big?18:10;for(var i=0;i<N;i++){var s=document.createElement('i'),ang=i/N*Math.PI*2+Math.random()*.4,dist=(big?34:22)+Math.random()*(big?22:14);s.className='ca-spark';s.style.left=(cx-3.5)+'px';s.style.top=(cy-3.5)+'px';s.style.background=CCOL[i%CCOL.length];s.style.setProperty('--dx',Math.cos(ang)*dist+'px');s.style.setProperty('--dy',Math.sin(ang)*dist+'px');L.appendChild(s);(function(x){setTimeout(function(){x.remove()},800)})(s)}}
 function celebrate(h,tx){var app=document.getElementById('ca-app');if(!app)return;var L=fx();
-  if(!reduced()){var cf=document.createElement('div');cf.className='ca-conf';var h='';for(var i=0;i<90;i++){h+='<i style="left:'+(Math.random()*100)+'%;background:'+CCOL[i%CCOL.length]+';animation-duration:'+(1.6+Math.random()*1.4).toFixed(2)+'s;animation-delay:'+(Math.random()*.5).toFixed(2)+'s;--x:'+Math.round(Math.random()*120-60)+'px;--r:'+Math.round(Math.random()*720-360)+'deg;'+(i%3?'':'border-radius:50%;width:9px;height:9px')+'"></i>'}cf.innerHTML=h;L.appendChild(cf);setTimeout(function(){cf.remove()},3600)}
+  if(!reduced()){var cf=document.createElement('div');cf.className='ca-conf';var ch='';for(var i=0;i<90;i++){ch+='<i style="left:'+(Math.random()*100)+'%;background:'+CCOL[i%CCOL.length]+';animation-duration:'+(1.6+Math.random()*1.4).toFixed(2)+'s;animation-delay:'+(Math.random()*.5).toFixed(2)+'s;--x:'+Math.round(Math.random()*120-60)+'px;--r:'+Math.round(Math.random()*720-360)+'deg;'+(i%3?'':'border-radius:50%;width:9px;height:9px')+'"></i>'}cf.innerHTML=ch;L.appendChild(cf);setTimeout(function(){cf.remove()},3600)}
   var cd=document.createElement('div');cd.className='ca-cele';cd.innerHTML='<div>🎉</div><b>'+(h||'Всё сделано до сессии!')+'</b><span>'+(tx||'Вы выполнили все задания. Коуч увидит это в вашей карточке.')+'</span>';L.appendChild(cd);
   var gone=false;function out(){if(gone)return;gone=true;cd.classList.add('out');setTimeout(function(){cd.remove()},450)}cd.addEventListener('click',out);setTimeout(out,3400)}
 function plural(n,a,b,c){var m=n%10,h=n%100;return m===1&&h!==11?a:m>=2&&m<=4&&(h<12||h>14)?b:c}
@@ -437,8 +442,8 @@ function nextCard(g){
 function rebookRow(c,g){
   var sub='Последняя сессия '+fmtShort(g.lp.date)+' · '+(g.ask?'как часто встречаетесь?':EVERY[g.every].toLowerCase());
   var btns=g.ask?'<button class="ca-mini" data-act="cnb-hide" data-s="'+g.lp.id+'">Позже</button>'+[7,14,28].map(function(v){return '<button class="ca-mini" data-act="every-set" data-c="'+c.id+'" data-v="'+v+'">'+{7:'Неделя',14:'2 недели',28:'Месяц'}[v]+'</button>'}).join('')
-    :'<button class="ca-mini" data-act="cnb-hide" data-s="'+g.lp.id+'">Позже</button><button class="ca-mini pri" data-act="propose-next" data-c="'+c.id+'" data-k="'+g.k+'" data-t="'+g.t+'">Предложить '+slotLbl(g)+'</button>';
-  return '<div class="ca-row" style="flex-wrap:wrap">'+cAva(c,40)+'<div class="ca-grow ca-tap" data-act="open-client" data-c="'+c.id+'" role="button"><div class="ca-head">'+esc(c.name)+'</div><div class="ca-sub">'+sub+'</div></div><div class="ca-rowstack" style="width:100%;justify-content:flex-end;padding-left:52px;flex-wrap:wrap">'+btns+'</div></div>'}
+    :'<button class="ca-mini" data-act="cnb-hide" data-s="'+g.lp.id+'">Позже</button><button class="ca-mini pri" data-act="propose-next" data-c="'+c.id+'" data-k="'+g.k+'" data-t="'+g.t+'">Предложить '+fmtDay(g.k+'T12:00')+', '+fromMin(g.t)+'</button>';
+  return '<div class="ca-row" style="flex-wrap:wrap">'+cAva(c,40)+'<div class="ca-grow ca-tap" data-act="open-client" data-c="'+c.id+'" role="button"><div class="ca-head">'+esc(c.name)+'</div><div class="ca-sub">'+sub+'</div></div><div class="ca-rowstack '+(g.ask?'ca-btns4':'ca-btns2')+'" style="width:100%;justify-content:flex-end;flex-wrap:nowrap">'+btns+'</div></div>'}
 function rebookList(){return liveCl().map(function(c){return {c:c,g:nextSugg(c)}}).filter(function(x){return x.g})}
 function evTitle(e){if(ui.role==='coach'){var c=cl(e.cid);return c?c.name:'Клиент'}return S.coachName||'Коуч'}
 function evRow(e){var nw=evNew(e);return '<button class="ca-row'+(nw?' ca-evnew':'')+'" data-act="ev-open" data-e="'+e.id+'" style="align-items:flex-start">'+(ui.role==='client'?coachAva(40):cl(e.cid)?cAva(cl(e.cid),40):avatar(evTitle(e),40))+'<div class="ca-grow" style="min-width:0"><div class="ca-head">'+esc(evTitle(e))+'</div><div class="ca-sub">'+esc(e.txt)+'</div></div><span class="ca-evt">'+(nw?'<i class="ca-dot"></i>':'')+fmtWhen(e.at)+'</span></button>'}
@@ -815,7 +820,13 @@ function sessTime(c,sid){var s=sid&&find(c.sessions,sid);return s?new Date(s.dat
 function bySess(c,l){var by={},order=[];l.forEach(function(t){var k=t.sid&&find(c.sessions,t.sid)?t.sid:'';if(!by[k]){by[k]=[];order.push(k)}by[k].push(t)});
   order.sort(function(a,b){return sessTime(c,b)-sessTime(c,a)});return order.map(function(k){return {sid:k,title:cap(sessLbl(c,k)),list:by[k]}})}
 function recentDone(c,n){return c.tasks.filter(function(t){return !isOpenT(t)}).sort(function(a,b){return String(b.doneAt||'').localeCompare(String(a.doneAt||''))||(b.ord||0)-(a.ord||0)}).slice(0,n)}
-function stepTree(c,t){var ta=' data-c="'+c.id+'" data-t="'+t.id+'"';return (t.steps||[]).map(function(x){return '<div class="ca-row ca-step"><button class="ca-check '+(x.done?'on':'')+'" data-act="step-tog"'+ta+' data-i="'+x.id+'" aria-label="Отметить шаг">'+(x.done?ic.on:ic.off)+'</button><div class="ca-grow'+(x.done?' ca-done':'')+'">'+esc(x.t)+'</div></div>'}).join('')}
+function stepTree(c,t){var ta=' data-c="'+c.id+'" data-t="'+t.id+'"',sl=t.steps||[],SN=4,open=ui.sx&&ui.sx[t.id],sh=sl;
+  if(sl.length>SN&&!open){var un=sl.filter(function(x){return !x.done});sh=(un.length?un:sl).slice(0,3)}
+  var more=sl.length-sh.length;
+  return '<div class="ca-step ca-steph">Шаги · '+stepsDone(t)+' из '+sl.length+'</div>'+sh.map(function(x){return '<div class="ca-row ca-step"><button class="ca-check '+(x.done?'on':'')+'" data-act="step-tog"'+ta+' data-i="'+x.id+'" aria-label="Отметить шаг">'+(x.done?ic.on:ic.off)+'</button><div class="ca-grow'+(x.done?' ca-done':'')+'">'+esc(x.t)+'</div></div>'}).join('')+(more>0?'<button class="ca-step ca-more ca-accent" data-act="steps-more"'+ta+'>Показать все шаги ('+sl.length+')</button>':sl.length>SN&&open?'<button class="ca-step ca-more ca-accent" data-act="steps-more"'+ta+'>Свернуть шаги</button>':'')}
+function sessPct(c,sid){var l=sessTasksOf(c,sid);return l.length?Math.round(l.filter(function(x){return x.done}).length*100/l.length):0}
+function sessProg(c,sid){var l=sessTasksOf(c,sid),n=l.length;if(!n)return '';var d=l.filter(function(x){return x.done}).length,p=Math.round(d*100/n),f=ui.barFromS&&ui.barFromS[sid||'']!=null?ui.barFromS[sid||'']:p;
+  return '<div class="ca-row ca-sprog'+(p===100?' full':'')+'"><div class="ca-prog-t"><span>'+(p===100?'Все задания выполнены':'Выполнено '+d+' из '+n)+'</span><b>'+p+'%</b></div><div class="ca-bar ca-pbar"><i style="width:'+f+'%" data-to="'+p+'"></i></div></div>'}
 function tprog(t){var p=stepsPct(t);return '<div class="ca-tprog'+(p===100?' full':'')+'"><div class="ca-bar"><i style="width:'+p+'%"></i></div><span>'+p+'%</span></div>'}
 function normC(c){
   if(!Array.isArray(c.fbs))c.fbs=[];if(!Array.isArray(c.diary))c.diary=[];
@@ -826,7 +837,7 @@ function normC(c){
     if(t.sid===undefined){var ms=t.ord>1e12?Math.min(t.ord,Date.now()):Date.now(),lp=lastPast(c);t.sid=sidFor(c,ms)||(lp&&lp.id)||null}
     if(!Array.isArray(t.steps))t.steps=[]});
 }
-function setDone(c,t,v,quiet){if(!!t.done===v)return;ui.keep=ui.keep||{};if(ui.keep[t.id]===undefined)ui.keep[t.id]=!t.done;ui.barFrom=pct(c);t.done=v;t.doneAt=isoNow();t.doneBy=v?ui.role:null;put('task',t,c);if(v){if(!quiet)ui.pop=t.id;checkCele(c)}}
+function setDone(c,t,v,quiet){if(!!t.done===v)return;ui.keep=ui.keep||{};if(ui.keep[t.id]===undefined)ui.keep[t.id]=!t.done;ui.barFrom=pct(c);ui.barFromS=ui.barFromS||{};var k0=sKey(c,t);if(ui.barFromS[k0]==null)ui.barFromS[k0]=sessPct(c,k0);t.done=v;t.doneAt=isoNow();t.doneBy=v?ui.role:null;put('task',t,c);if(v){if(!quiet)ui.pop=t.id;checkCele(c,t)}}
 function markChart(m){
   var W=300,H=96,p=10,n=m.length,t0=new Date(m[0].at).getTime(),sp=(new Date(m[n-1].at).getTime()-t0)||1;
   function xp(i){return n===1?50:6+88*(new Date(m[i].at).getTime()-t0)/sp}
@@ -840,6 +851,13 @@ function markChart(m){
   var lab=idx.map(function(i){return '<span class="ca-cxd" style="left:'+xp(i).toFixed(1)+'%">'+fmtDay(m[i].at)+'</span><span class="ca-cxv" style="left:'+xp(i).toFixed(1)+'%;top:'+(y(m[i].v)/H*96).toFixed(0)+'px">'+m[i].v+'</span>'}).join('');
   return '<div class="ca-chartw"><svg class="ca-chart" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none">'+g+area+(n>1?'<polyline points="'+pts+'" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>':'')+dots+'</svg>'+lab+'</div>';
 }
+function goalTree(c,gid,bare){var GN=3,l=c.tasks.filter(function(t){return gid?t.goal===gid:!t.goal||!find(c.goals,t.goal)});
+  function byDl(a,b){var x=a.deadline||'9999',y=b.deadline||'9999';return x<y?-1:x>y?1:(a.ord||0)-(b.ord||0)}
+  var op=l.filter(isOpenT).sort(byDl),dn=l.filter(function(t){return !isOpenT(t)}).sort(function(a,b){return String(b.doneAt||'').localeCompare(String(a.doneAt||''))}),key=gid||'none',open=ui.gx&&ui.gx[key];
+  if(!l.length)return '<div class="ca-row ca-sub ca-tree" style="margin:0">Заданий к этой цели пока нет</div>';
+  var sh=open?op.concat(dn):op.slice(0,GN),more=l.length-sh.length;
+  return '<div class="ca-tree">'+(sh.length?'':'<div class="ca-row ca-sub" style="margin:0">Все задания выполнены</div>')+sh.map(function(t){return taskRow(c,t,{goal:false,sess:true,tree:isOpenT(t)})}).join('')+
+    (more>0?'<button class="ca-row ca-accent ca-more" data-act="goal-more" data-g="'+key+'"><div class="ca-grow">Показать все задания</div><span class="ca-sub" style="margin:0">'+(dn.length&&op.length<=GN?'ещё '+more+' '+plural(more,'выполненное','выполненных','выполненных'):'ещё '+more)+'</span></button>':open&&l.length>GN?'<button class="ca-row ca-accent ca-more" data-act="goal-more" data-g="'+key+'"><div class="ca-grow">Свернуть</div></button>':'')+'</div>'}
 function goalRow(c,g,big){var tl=gTasks(c,g),d=tl.filter(function(t){return t.done}).length,lm=lastMark(g),sub=[];
   if(tl.length)sub.push('Задания: '+d+' из '+tl.length);if(lm)sub.push('оценка '+lm.v+' из 10');if(g.deadline)sub.push(dlHtml(g.deadline,gStatus(g)==='done'));
   return '<button class="ca-row ca-goal" data-act="open-goal" data-c="'+c.id+'" data-g="'+g.id+'"><div class="ca-goalh"><span class="ca-grow">'+esc(g.title)+newTag(g.id)+'</span>'+gTag(g)+ic.chev+'</div>'+(sub.length?'<div class="ca-sub">'+sub.join(' · ')+'</div>':'')+
@@ -851,18 +869,18 @@ function taskRow(c,t,o){o=o||{};var coach=ui.role==='coach',own=t.by==='client',
   if(coach){if(t.comment)sub.push('«'+esc(t.comment)+'»');if(t.coachComment)sub.push('<span class="ca-accent">есть ваш комментарий</span>')}
   else{if(t.comment)sub.push('есть комментарий');if(t.coachComment)sub.push('<span class="ca-accent">коуч ответил</span>');if(t.done&&t.doneBy==='coach')sub.push('отметил коуч');if(t.done&&(t.rx||[]).length)sub.push('<span class="ca-accent">'+t.rx.join('')+' от коуча</span>')}
   var cheer=coach&&t.done?'<button class="ca-cheer'+((t.rx||[]).length?' on':'')+'" data-act="task-cheer" data-c="'+c.id+'" data-t="'+t.id+'" aria-label="Реакция 🎉">'+((t.rx||[]).length?t.rx.join(''):'🎉')+'</button>':'';
-  return '<div class="ca-row ca-tap" data-act="'+(coach?'open-ctask':'open-task')+'" data-c="'+c.id+'" data-t="'+t.id+'" role="button" style="align-items:flex-start"><button class="ca-check '+(t.done?'on':'')+'" data-act="toggle" data-c="'+c.id+'" data-t="'+t.id+'" aria-label="Отметить">'+(t.done?ic.on:ic.off)+'</button><div class="ca-grow" style="padding-top:3px;min-width:0"><div class="'+(t.done?'ca-done':'')+'">'+esc(t.title)+newTag(t.id)+(own?'<span class="ca-role client ca-self">'+ic.person+(coach?'Сам(а)':'Моё')+'</span>':'')+'</div>'+(g?'<div class="ca-sub ca-gtag">'+ic.target+'<span>'+esc(g.title)+'</span></div>':'')+(sub.length?'<div class="ca-sub">'+cap(sub.join(' · '))+'</div>':'')+(ns?tprog(t):'')+'</div>'+cheer+ic.chev+'</div>'+(ns&&o.tree?stepTree(c,t):'')}
+  return '<div class="ca-row ca-tap" data-act="'+(coach?'open-ctask':'open-task')+'" data-c="'+c.id+'" data-t="'+t.id+'" role="button" style="align-items:flex-start"><button class="ca-check '+(t.done?'on':'')+'" data-act="toggle" data-c="'+c.id+'" data-t="'+t.id+'" aria-label="Отметить">'+(t.done?ic.on:ic.off)+'</button><div class="ca-grow" style="padding-top:3px;min-width:0"><div class="'+(t.done?'ca-done':'')+'">'+esc(t.title)+newTag(t.id)+'<span class="ca-role '+(own?'client':'coach')+' ca-self">'+(own?'от клиента':'от коуча')+'</span></div>'+(g?'<div class="ca-sub ca-gtag">Цель: '+esc(g.title)+'</div>':'')+(sub.length?'<div class="ca-sub">'+cap(sub.join(' · '))+'</div>':'')+(ns?tprog(t):'')+'</div>'+cheer+ic.chev+'</div>'+(ns&&o.tree?stepTree(c,t):'')}
 function addTaskBtn(c,extra){return '<button class="ca-row ca-accent" data-act="new-task" data-c="'+c.id+'"'+(extra||'')+'><span style="width:22px">'+ic.plus+'</span>'+(ui.role==='coach'?'Добавить задание':'Добавить своё задание')+'</button>'}
 function allTasksBtn(c){return c.tasks.length?'<button class="ca-row ca-accent" data-act="open-tasks" data-c="'+c.id+'"><span style="width:22px">'+ic.check+'</span><div class="ca-grow">Все задания</div><span class="ca-sub" style="margin:0">'+c.tasks.length+'</span>'+ic.chev+'</button>':''}
 function curTasksBlock(c,foot){var op=c.tasks.filter(isOpenT),rd=recentDone(c,3),cur=curTasks(c),rows='';
-  bySess(c,op).forEach(function(gr){rows+='<div class="ca-subh">'+gr.title+'</div>'+gr.list.map(function(t){return taskRow(c,t,{tree:true})}).join('')});
+  bySess(c,op).forEach(function(gr){rows+='<div class="ca-subh">'+gr.title+'</div>'+gr.list.map(function(t){return taskRow(c,t,{tree:true})}).join('')+sessProg(c,gr.sid)});
   if(!c.tasks.length)rows='<div class="ca-row ca-sub" style="margin:0">'+(ui.role==='coach'?'Заданий пока нет':'Коуч пока не добавил заданий')+'</div>';
   else if(!op.length)rows='<div class="ca-row ca-sub" style="margin:0">Все задания выполнены</div>';
   if(rd.length)rows+='<div class="ca-subh">Недавно выполненные</div>'+rd.map(function(t){return taskRow(c,t,{sess:true})}).join('');
   rows+=addTaskBtn(c)+allTasksBtn(c)+trashRow(c);
-  return '<section class="ca-group"><h3 class="ca-gh">Задания</h3><div class="ca-card">'+rows+'</div>'+(cur.length?progHtml(c,ui.role==='client'?foot:''):'')+(ui.role==='coach'?'<p class="ca-gf">'+foot+'</p>':'')+'</section>'}
+  return '<section class="ca-group"><h3 class="ca-gh">Задания</h3><div class="ca-card">'+rows+'</div><p class="ca-gf">'+foot+'</p></section>'}
 function sessTasks(c,s){var l=c.tasks.filter(function(t){return t.sid===s.id}),d=l.filter(function(t){return t.done}).length;
-  var rows=l.map(function(t){return taskRow(c,t,{tree:isOpenT(t)})}).join('')||'<div class="ca-row ca-sub" style="margin:0">Заданий после этой сессии нет</div>';
+  var rows=l.map(function(t){return taskRow(c,t,{tree:isOpenT(t)})}).join('')+sessProg(c,s.id)||'<div class="ca-row ca-sub" style="margin:0">Заданий после этой сессии нет</div>';
   return group('Задания после сессии'+(l.length?' · '+d+' из '+l.length:''),rows+addTaskBtn(c,' data-s="'+s.id+'"'))}
 function tasksPage(cid){
   var c=cl(cid);if(!c)return {title:'',left:backBtn,body:''};
@@ -872,7 +890,7 @@ function tasksPage(cid){
   if(!c.tasks.length)body+=group('','<div class="ca-row ca-sub" style="margin:0">Заданий пока нет</div>');
   body+=group('',addTaskBtn(c));
   bySess(c,c.tasks).forEach(function(gr){var op=gr.list.filter(isOpenT).sort(byDl),dn=gr.list.filter(function(t){return !isOpenT(t)}).sort(byDn);
-    body+=group(gr.title+' · '+gr.list.filter(function(t){return t.done}).length+' из '+gr.list.length,op.map(function(t){return taskRow(c,t,{tree:true})}).join('')+dn.map(function(t){return taskRow(c,t)}).join(''))});
+    body+=group(gr.title+' · '+gr.list.filter(function(t){return t.done}).length+' из '+gr.list.length,op.map(function(t){return taskRow(c,t,{tree:true})}).join('')+dn.map(function(t){return taskRow(c,t)}).join('')+sessProg(c,gr.sid))});
   var tr=trashRow(c);if(tr)body+=group('',tr);
   return {title:'Все задания',left:backBtn,body:body};
 }
@@ -892,11 +910,12 @@ function goalView(cid,gid){
     (m.length?'<div class="ca-row" style="display:block"><div style="display:flex;justify-content:space-between"><span>'+(coach?'Самооценка клиента':'Ваша самооценка')+'</span><span class="ca-num">'+lm.v+' из 10</span></div>'+markChart(m)+'</div>':'')+
     '<div class="ca-row"><div class="ca-grow">'+(coach?'Оценка сейчас':'Насколько вы ближе?')+' <span class="ca-num">'+v+' из 10</span></div>'+stepper('mark-v',v,1,10,ga)+'</div>'+
     '<button class="ca-row ca-accent" data-act="mark-save"'+ga+'><span style="width:22px">'+ic.pen+'</span>Записать оценку</button>';
-  body+=group('Прогресс',pr,coach?'Спросите клиента на сессии, насколько он ближе к цели, от 1 до 10. Из оценок строится график с датами.':'Отмечайте на каждой сессии, насколько вы ближе к цели, от 1 до 10. Из оценок строится график, его видит и коуч.');
+  var progG=group('Прогресс',pr,coach?'Спросите клиента на сессии, насколько он ближе к цели, от 1 до 10. Из оценок строится график с датами.':'Отмечайте на каждой сессии, насколько вы ближе к цели, от 1 до 10. Из оценок строится график, его видит и коуч.');
   var by={},order=[];tl.forEach(function(t){var k=t.sid||'';if(!by[k]){by[k]=[];order.push(k)}by[k].push(t)});
   order.sort(function(a,b){var x=a&&find(c.sessions,a),y=b&&find(c.sessions,b);return (y?new Date(y.date).getTime():0)-(x?new Date(x.date).getTime():0)});
   if(!tl.length)body+=group('Задания','<div class="ca-row ca-sub" style="margin:0">К этой цели пока нет заданий</div>'+addTaskBtn(c,' data-g="'+gid+'"'));
-  else{order.forEach(function(k,i){body+=group(cap(sessLbl(c,k)),by[k].map(function(t){return taskRow(c,t,{goal:false,tree:isOpenT(t)})}).join('')+(i===0?addTaskBtn(c,' data-g="'+gid+'"'):''))})}
+  else{order.forEach(function(k,i){body+=group((i?'':'Задания · ')+cap(sessLbl(c,k)),by[k].map(function(t){return taskRow(c,t,{goal:false,tree:isOpenT(t)})}).join('')+(i===0?addTaskBtn(c,' data-g="'+gid+'"'):''))})}
+  body+=progG;
   if(coach)body+=group('','<button class="ca-row ca-red" style="justify-content:center" data-act="del-goal"'+ga+'>Удалить цель</button>','Задания останутся, только без цели.');
   return {title:'Большая цель',left:backBtn,body:body};
 }
@@ -918,7 +937,7 @@ function clientDetail(cid){
   body+=group('От клиента',(dl.length?'<button class="ca-row" data-act="open-diary" data-c="'+c.id+'"><span class="ca-moodi">'+(lm&&lm.mood?MOODS[lm.mood-1]:'📔')+'</span><div class="ca-grow"><div>Дневник'+newTag('dy-'+c.id+'-'+(lm?lm.day:''))+'</div><div class="ca-sub">'+dl.length+' '+plural(dl.length,'запись','записи','записей')+', последняя '+dyDay(lm.day).toLowerCase()+'</div></div>'+ic.chev+'</button>':'<div class="ca-row"><span class="ca-moodi">📔</span><div class="ca-grow"><div>Дневник</div><div class="ca-sub">Клиент пока не делился записями</div></div></div>')+
     (rv?'<button class="ca-row" data-act="open-reviews"><span class="ca-accent" style="width:22px">'+ic.star+'</span><div class="ca-grow"><div>Отзыв о работе'+newTag('rv-'+c.id)+'</div><div class="ca-sub ca-clamp3">'+(rv.text?esc(rv.text):'Без текста')+'</div></div>'+(rv.stars?stars(rv.stars):'')+ic.chev+'</button>':''),'Клиент ведёт дневник у себя и сам решает, какими записями поделиться.');
   body+=group('Большие цели',goalsSorted(c).map(function(g){return goalRow(c,g)}).join('')+'<button class="ca-row ca-accent" data-act="new-goal" data-c="'+c.id+'"><span style="width:22px">'+ic.plus+'</span>Добавить большую цель</button>','Нажмите на цель, чтобы поменять статус и дедлайн, записать оценку клиента и посмотреть задания к ней.');
-  body+=curTasksBlock(c,'Галочку ставит клиент, но можете поставить и вы. «Сам(а)» значит, что клиент поставил задание себе сам. Задание с шагами можно отмечать по шагам прямо здесь. Под списком три последних выполненных, остальные во «Всех заданиях».');
+  body+=curTasksBlock(c,'Галочку ставит клиент, но можете поставить и вы. Метка «от клиента» значит, что клиент поставил задание себе сам, «от коуча» — что его дали вы. Задание с шагами можно отмечать по шагам прямо здесь. Под списком три последних выполненных, остальные во «Всех заданиях».');
   var fut=c.sessions.filter(function(s){return new Date(s.date)>now()&&active(s)}).sort(byDate),past=c.sessions.filter(function(s){return new Date(s.date)<=now()}).sort(byDate).reverse();
   var srows='<div class="ca-subh">Запланированные'+(fut.length?' · '+fut.length:'')+'</div>'+(fut.length?fut.map(function(s){return cSessRow(c,s)}).join(''):'<div class="ca-row ca-sub" style="margin:0">Будущих сессий нет</div>');
   srows+='<button class="ca-row ca-accent" data-act="new-sess" data-c="'+c.id+'"><span style="width:20px">'+ic.plus+'</span>Добавить сессию</button>';
@@ -976,7 +995,7 @@ function clientHome(){
   var body='';
   if(intakeNeeded(c)){var qn=S.intake.questions.length;body+=group('','<button class="ca-row" data-act="open-intake" style="padding:14px 16px"><span class="ca-accent">'+svgc(ic.pen,'ca-ico')+'</span><div class="ca-grow"><div class="ca-head">Анкета знакомства</div><div class="ca-sub">'+qn+' '+plural(qn,'вопрос','вопроса','вопросов')+' от коуча. Заполните до первой встречи, так сессия пройдёт продуктивнее.</div></div>'+ic.chev+'</button>')}
   clientActions().forEach(function(x){if(x.k==='visit')body+=group('',visitCard(x.s));else if(x.k==='next')body+=group('',nextCard(x.g))});
-  var fd=fbDue(c);if(fd)body+=group('',fbCard(fd));
+  var fd=fbDue(c)||(ui.fbJust&&find(c.sessions,ui.fbJust));if(fd)body+=group('',fbCard(fd,fbOf(c,fd.id)));
   var list=c.sessions.filter(function(s){return new Date(s.date)>now()&&st(s)!=='cancelled'&&s.declinedBy!=='client'&&!HID[s.id]}).sort(byDate);
   if(!list.length)body+=group('Мои записи','<button class="ca-row" data-act="tab" data-v="booking"><div class="ca-grow ca-sub" style="margin:0">Пока нет записи.</div><span class="ca-accent">Записаться</span></button>');
   else body+=group('Мои записи',list.map(function(s){
@@ -1039,7 +1058,7 @@ function taskView(cid,tid){
   var g0=goalOf(c,t.goal),det;
   if(edit){var gl=goalsSorted(c).filter(function(g){return gStatus(g)!=='done'||g.id===t.goal}),ps=pastSessions(c).reverse();
     det=field('Сессия',coach&&ps.length?'<select class="ca-tin" data-input="tsid"'+ta+'>'+(t.sid&&find(c.sessions,t.sid)?'':'<option value="">До первой сессии</option>')+ps.map(function(s){return '<option value="'+s.id+'"'+(s.id===t.sid?' selected':'')+'>После '+fmtDay(s.date)+'</option>'}).join('')+'</select>':'<span class="ca-val">'+cap(sessLbl(c,t.sid))+'</span>')+
-      field('Цель','<select class="ca-tin" data-input="tgoal"'+ta+'><option value="">Без цели</option>'+gl.map(function(g){return '<option value="'+g.id+'"'+(g.id===t.goal?' selected':'')+'>'+esc(g.title)+'</option>'}).join('')+'</select>')+
+      field('Большая цель','<select class="ca-tin" data-input="tgoal"'+ta+'><option value="">Без цели</option>'+gl.map(function(g){return '<option value="'+g.id+'"'+(g.id===t.goal?' selected':'')+'>'+esc(g.title)+'</option>'}).join('')+'</select>')+
       field('Дедлайн','<input class="ca-tin" type="date" data-input="tdl"'+ta+' value="'+(t.deadline||'')+'">')}
   else det='<div class="ca-row"><span class="ca-grow">Сессия</span><span class="ca-val">'+cap(sessLbl(c,t.sid))+'</span></div>'+(t.deadline?'<div class="ca-row"><span class="ca-grow">Дедлайн</span><span class="ca-val">'+dlHtml(t.deadline,t.done)+'</span></div>':'');
   if(g0)det+='<button class="ca-row ca-accent" data-act="open-goal" data-c="'+cid+'" data-g="'+g0.id+'"><span style="width:22px">'+ic.target+'</span><div class="ca-grow">Открыть большую цель</div>'+ic.chev+'</button>';
@@ -1069,7 +1088,8 @@ function clientProgress(){
   var c=me(),body='';
   if(!c||!c.goals.length)body='<div class="ca-empty">'+ic.target+'<b>Больших целей пока нет</b>Большие цели вы поставите вместе с коучем на сессии.</div>';
   else{var gs=goalsSorted(c),on=gs.filter(function(g){return gStatus(g)!=='done'}),dn=gs.filter(function(g){return gStatus(g)==='done'});
-    if(on.length)body+=group('',on.map(function(g){return goalRow(c,g,true)}).join(''),'Нажмите на цель, чтобы отметить, насколько вы к ней ближе, поменять статус и посмотреть задания.');
+    on.forEach(function(g,i){body+=group(i?'':'Большая цель → задания → шаги',goalRow(c,g)+goalTree(c,g.id),i===on.length-1?'Нажмите на цель, чтобы отметить, насколько вы к ней ближе, и поменять статус. Шаги можно отмечать прямо здесь.':'')});
+    var ng=c.tasks.filter(function(t){return !t.goal||!find(c.goals,t.goal)});if(ng.length)body+=group('Задания без большой цели',goalTree(c,'',true));
     if(dn.length)body+=group('Достигнутые',dn.map(function(g){return goalRow(c,g)}).join(''))}
   if(c&&c.tasks.length)body+=group('',allTasksBtn(c));
   if(c)body+=statsBlock(c);
@@ -1152,8 +1172,8 @@ function imgSheet(){var m=find(S.imgs||[],ui.sheet.i);if(!m)return '';imgLoad(m)
 function stars(n,act,extra,big){var r='';for(var i=1;i<=5;i++)r+=act?'<button class="ca-star'+(i<=(n||0)?' on':'')+(big?' big':'')+'" data-act="'+act+'" data-v="'+i+'"'+(extra||'')+' aria-label="'+i+' из 5">'+ic.star+'</button>':'<span class="ca-star'+(i<=(n||0)?' on':'')+'">'+ic.star+'</span>';return '<span class="ca-stars">'+r+'</span>'}
 function fbOf(c,sid){return (c.fbs||[]).filter(function(f){return sid?f.sid===sid:!f.sid})[0]||null}
 function fbDue(c){var p=c.sessions.filter(function(x){return isPast(x)&&!x.noshow}).sort(byDate).reverse()[0];if(!p||fbOf(c,p.id)||HID['fb-'+p.id])return null;return now()-endOf(p)<=7*864e5?p:null}
-function fbCard(s){return '<div class="ca-row" style="flex-wrap:wrap;padding:14px 16px"><span class="ca-accent" style="margin:0">'+svgc(ic.star,'ca-ico')+'</span><div class="ca-grow"><div class="ca-head">Как прошла встреча '+fmtDay(s.date)+'?</div><div class="ca-sub">Оценку увидит только коуч, это поможет ему готовиться к следующим сессиям.</div></div>'+
-  '<div class="ca-rowstack" style="width:100%;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">'+stars(0,'fb-star',' data-s="'+s.id+'"',true)+'<button class="ca-mini" data-act="fb-hide" data-s="'+s.id+'">Не сейчас</button></div></div>'}
+function fbCard(s,f){var v=f&&f.stars;return '<div class="ca-row ca-fbcard" style="flex-wrap:wrap;padding:14px 16px"><span class="ca-accent" style="margin:0">'+svgc(ic.star,'ca-ico')+'</span><div class="ca-grow"><div class="ca-head">'+(v?'Спасибо за оценку!':'Как прошла встреча '+fmtDay(s.date)+'?')+'</div><div class="ca-sub">'+(v?'Коуч увидит её в карточке сессии. Можно поменять оценку или дописать комментарий.':'Нажмите на звезду. Оценку увидит только коуч, это поможет ему готовиться к следующим сессиям.')+'</div></div>'+
+  '<div class="ca-rowstack" style="width:100%;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">'+stars(v||0,'fb-star',' data-s="'+s.id+'"',true)+(v?'<button class="ca-mini" data-act="open-csess" data-s="'+s.id+'">Комментарий</button>':'<button class="ca-mini" data-act="fb-hide" data-s="'+s.id+'">Не сейчас</button>')+'</div></div>'}
 function fbClientBlock(c,s){var f=fbOf(c,s.id);
   return group('Как прошла встреча?','<div class="ca-row" style="justify-content:center">'+stars(f&&f.stars,'fb-star',' data-s="'+s.id+'"',true)+'</div>'+(f?'<textarea class="ca-ta" style="min-height:80px" maxlength="1000" data-input="fbtext" data-s="'+s.id+'" placeholder="Что было полезно, что хотелось бы иначе (необязательно)">'+esc(f.text||'')+'</textarea>':''),
     f?'Коуч видит оценку и комментарий с вашим именем. Изменить можно в любой момент.':'Оценку и комментарий увидит только коуч.')}
@@ -1365,7 +1385,7 @@ function sheetHtml(){
   else if(sh.type==='ntask'){title='Новое задание';var tcl=cl(sh.c),coach0=ui.role==='coach',ps0=tcl?pastSessions(tcl).reverse():[],sid0=sh.s||(ps0[0]&&ps0[0].id)||'',gl0=tcl?goalsSorted(tcl).filter(function(g){return gStatus(g)!=='done'}):[];
     content='<div class="ca-row"><input class="ca-input" id="sh-tt" maxlength="300" placeholder="Что сделать до следующей встречи" data-enter="sheet-ok" autocomplete="off"></div>'+
       (coach0&&ps0.length?field('Сессия','<select class="ca-tin" id="sh-sid">'+ps0.map(function(s){return '<option value="'+s.id+'"'+(s.id===sid0?' selected':'')+'>После '+fmtDay(s.date)+'</option>'}).join('')+'</select>'):'<div class="ca-row"><span class="ca-grow">Сессия</span><span class="ca-val">'+cap(sessLbl(tcl||{sessions:[]},sid0))+'</span></div>')+
-      (gl0.length?field('Цель','<select class="ca-tin" id="sh-goal"><option value="">Без цели</option>'+gl0.map(function(g){return '<option value="'+g.id+'"'+(g.id===sh.g?' selected':'')+'>'+esc(g.title)+'</option>'}).join('')+'</select>'):'')+
+      (gl0.length?field('Большая цель','<select class="ca-tin" id="sh-goal"><option value="">Без цели</option>'+gl0.map(function(g){return '<option value="'+g.id+'"'+(g.id===sh.g?' selected':'')+'>'+esc(g.title)+'</option>'}).join('')+'</select>'):'')+
       field('Дедлайн','<input class="ca-tin" type="date" id="sh-dl">');
     foot=coach0?'Задание относится к проведённой сессии. Цель и дедлайн необязательны, шаги можно добавить в самом задании.':'Своё задание относится к последней проведённой сессии. Коуч его увидит.'}
   else if(sh.type==='client'){title='Новый клиент';content='<div class="ca-row"><input class="ca-input" id="sh-name" placeholder="Имя и фамилия" data-enter="sheet-ok" autocomplete="off"></div>'}
@@ -1397,7 +1417,7 @@ function render(){
   var app=document.getElementById('ca-app');if(!app)return;deferred=false;
   var top=ui.stack[ui.stack.length-1],sc,key;
   if(S&&!S.loading&&FEED.key!==feedKey())feedSync(true);
-  var nk=top?top.type+(top.c||'')+(top.s||top.t||top.n||top.g||''):ui.role+ui.tab[ui.role];if(nk!==ui.navKey){ui.navKey=nk;ui.viewStart=Date.now();ui.keep={}}
+  var nk=top?top.type+(top.c||'')+(top.s||top.t||top.n||top.g||''):ui.role+ui.tab[ui.role];if(nk!==ui.navKey){ui.navKey=nk;ui.viewStart=Date.now();ui.keep={};ui.fbJust=null}
   if(top){key=top.type+top.c+(top.s||top.t||top.n||top.g||'');sc=top.type==='client'?clientDetail(top.c):top.type==='note'?sessionNote(top.c,top.s):top.type==='about'?aboutView(top.c):top.type==='fnote'?fnoteView(top.n):top.type==='trash'?trashView(top.c):top.type==='intake'?intakeView():top.type==='qedit'?intakeEditor():top.type==='ctask'?taskView(top.c,top.t):top.type==='goal'?goalView(top.c,top.g):top.type==='tasks'?tasksPage(top.c):top.type==='csess'?clientSession(top.s):top.type==='past'?pastList():top.type==='calset'?calSettings():top.type==='allcl'?allClients():top.type==='allsess'?allSessions():top.type==='arch'?archView():top.type==='stats'?statsView():top.type==='feed'?feedView():top.type==='coachp'?coachPage():top.type==='reviews'?reviewsView():top.type==='review'?reviewView():top.type==='diary'?diaryView(top.c):top.type==='dentry'?dentryView(top.c,top.n):taskView(top.c,top.t)}
   else if(ui.tab[ui.role]==='settings'){key='settings-'+ui.role;sc=settings()}
   else if(ui.tab[ui.role]==='notes'){key='notes-'+ui.role;sc=notesTab()}
@@ -1419,7 +1439,8 @@ function render(){
   if(FX)app.appendChild(FX);
   if(ui.shake){var sk=app.querySelector('.ca-check[data-t="'+ui.shake+'"]');if(sk){sk.classList.remove('ca-shake');sk.getBoundingClientRect();sk.classList.add('ca-shake')}ui.shake=null}
   if(ui.pop){var ck=app.querySelector('.ca-check[data-t="'+ui.pop+'"]');if(ck){ck.classList.add('ca-popped');sparks(ck)}ui.pop=null}
-  var pb=app.querySelector('.ca-pbar i[data-to]');if(pb&&ui.barFrom!=null){pb.getBoundingClientRect();requestAnimationFrame(function(){pb.style.width=pb.getAttribute('data-to')+'%'})}ui.barFrom=null;
+  var pbs=app.querySelectorAll('.ca-pbar i[data-to]');if(pbs.length&&(ui.barFrom!=null||ui.barFromS)){Array.prototype.forEach.call(pbs,function(pb){pb.getBoundingClientRect()});requestAnimationFrame(function(){Array.prototype.forEach.call(pbs,function(pb){pb.style.width=pb.getAttribute('data-to')+'%'})})}ui.barFrom=null;ui.barFromS=null;
+  if(ui.popStep){var sk=app.querySelector('[data-act="step-tog"][data-i="'+ui.popStep+'"]');if(sk){sk.classList.add('ca-popped');sparks(sk,true)}var tk=app.querySelector('.ca-check[data-act="toggle"][data-t="'+ui.popTask+'"]');if(tk){tk.classList.add('ca-popped');sparks(tk,true)}ui.popStep=null;ui.popTask=null}
   if(key==='notes-'+ui.role&&!top)applyNoteSearch();else if(top&&top.type==='allcl')applySearch(ui.cq);else if(top&&top.type==='allsess')applySearch(ui.sq);
   if(ui.focusNote){var fta=app.querySelector('textarea[data-input="ftext"]');if(fta)setTimeout(function(){fta.focus()},300);ui.focusNote=false}
   lastKey=key;ui.anim=null;
@@ -1527,7 +1548,7 @@ function act(a,d){
   case 'img-open':ui.sheet={type:'img',i:d.i};break;
   case 'img-del':var dm=find(S.imgs||[],d.i);if(!dm||dm.by!==ui.role)return;S.imgs=S.imgs.filter(function(x){return x!==dm});delete IMGC[dm.id];delItem(dm.id);ui.sheet=null;toast('Фото удалено');return;
   case 'fb-star':var fc=me(),fs=fc&&find(fc.sessions,d.s);if(!fs)return;var fb=fbOf(fc,fs.id);if(!fb){fb={id:'fb-'+fs.id,sid:fs.id,stars:null,text:''};fc.fbs.push(fb)}
-    var nf=!fb.stars;fb.stars=Number(d.v);fb.at=isoNow();put('fb',fb,fc);if(nf&&!(ui.stack.length&&ui.stack[ui.stack.length-1].type==='csess'))return toast('Спасибо! Комментарий можно добавить в карточке сессии');break;
+    fb.stars=Number(d.v);fb.at=isoNow();put('fb',fb,fc);if(!ui.stack.length)ui.fbJust=fs.id;break;
   case 'fb-hide':HID['fb-'+d.s]=1;lsSet(HID_KEY,HID);break;
   case 'rv-star':var rc=me();if(!rc)return;var rv=fbOf(rc,null);if(!rv){rv={id:'rv-'+rc.id,sid:null,stars:null,text:''};rc.fbs.push(rv)}rv.stars=Number(d.v);rv.at=isoNow();put('fb',rv,rc);break;
   case 'rv-del':var rc2=me(),rv2=rc2&&fbOf(rc2,null);if(!rv2)return;rc2.fbs=rc2.fbs.filter(function(x){return x!==rv2});delItem(rv2.id);ui.stack.pop();ui.anim='pop';toast('Отзыв удалён');return;
@@ -1586,8 +1607,10 @@ function act(a,d){
   case 'step-tog':case 'del-step':var st2=c&&find(c.tasks,d.t);if(!st2)return;
     if(a==='del-step')st2.steps=(st2.steps||[]).filter(function(x){return x.id!==d.i});else st2.steps=(st2.steps||[]).map(function(x){return x.id===d.i?{id:x.id,t:x.t,done:!x.done}:x});
     st2.stepsAt=isoNow();var all=st2.steps.length&&stepsDone(st2)===st2.steps.length;
-    if(all&&!st2.done){setDone(c,st2,true,true);toast('Все шаги готовы, задание выполнено')}else if(!all&&st2.done&&a==='step-tog')setDone(c,st2,false,true);
+    if(all&&!st2.done){ui.popStep=d.i;ui.popTask=st2.id;setDone(c,st2,true,true);toast('🎉 Все шаги готовы, задание выполнено')}else if(!all&&st2.done&&a==='step-tog')setDone(c,st2,false,true);
     put('task',st2,c);break;
+  case 'steps-more':ui.sx=ui.sx||{};ui.sx[d.t]=!ui.sx[d.t];break;
+  case 'goal-more':ui.gx=ui.gx||{};ui.gx[d.g]=!ui.gx[d.g];break;
   case 'open-ctask':push({type:'ctask',c:d.c,t:d.t});return;
   case 'open-csess':push({type:'csess',s:d.s});return;
   case 'open-past':push({type:'past'});return;
