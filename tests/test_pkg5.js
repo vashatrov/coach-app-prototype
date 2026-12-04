@@ -13,7 +13,7 @@ const SHOT = __dirname + '/';
   const txt = async () => p.evaluate(() => document.getElementById('ca-app').innerText);
   // tabs
   const tabs = await p.$$eval('.ca-tab span:first-of-type', e => e.map(x => x.textContent));
-  ok(tabs.join(',') === 'Клиенты,Календарь,Заметки,Настройки', 'tabs ' + tabs);
+  ok(tabs.join(',') === 'Клиенты,Календарь,Заметки,Профиль', 'tabs ' + tabs);
   // home
   const groups = await p.$$eval('.ca-gh', e => e.map(x => x.textContent));
   ok(groups.includes('Клиенты') && groups.includes('Прошедшие сессии'), 'home groups ' + groups.join(' | '));
