@@ -1,0 +1,126 @@
+// Package 15 (v19): reviews. Review only on the coach's request (COACH-146), one review of the coach, editable
+// and deletable by the client (COACH-147), review screen from «Отзывы» (COACH-148), permission to publish (COACH-143).
+const { chromium } = require('playwright');
+const SHOT = (process.env.SHOT || __dirname) + '/';
+(async () => {
+  const b = await chromium.launch();
+  const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const errs = [];
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  p.on('console', m => { if (m.type() === 'error') errs.push('console ' + m.text()) });
+  await p.goto('file://' + __dirname + '/../index.html');
+  await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
+  const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1 } else console.log('ok  ', m) };
+  const act = async (a, extra) => { await p.click(`[data-act="${a}"]${extra || ''}`); await p.waitForTimeout(350) };
+  const txt = async () => p.evaluate(() => document.getElementById('ca-app').textContent);
+  const title = async () => p.evaluate(() => (document.querySelector('.ca-nav-t') || {}).textContent || '');
+  const st = async () => p.evaluate(() => JSON.parse(localStorage.getItem('coachapp-proto-v2')));
+  const cli = async n => (await st()).clients.find(c => c.name.startsWith(n));
+  const shot = async n => p.screenshot({ path: SHOT + n + '.png' });
+  const back = async () => { await p.click('.ca-nav [data-act="back"]'); await p.waitForTimeout(350) };
+  const as = async id => { while (await p.$('.ca-nav [data-act="back"]')) await back(); await act('me'); await act('demo-as', `[data-v="${id}"]`); await p.waitForTimeout(300) };
+  const tab = async v => act('tab', `[data-v="${v}"]`);
+  const groupText = async h => p.$$eval('.ca-group', (gs, h) => { const g = gs.find(g => ((g.querySelector('.ca-gh') || {}).textContent || '').startsWith(h)); return g ? g.textContent : null }, h);
+  const go = async (a, ds) => { await p.evaluate(([a, ds]) => { const b = document.createElement('button'); b.dataset.act = a; Object.assign(b.dataset, ds || {}); document.querySelector('#ca-app main').appendChild(b); b.click() }, [a, ds]); await p.waitForTimeout(400) };
+
+  const anna = await cli('Анна'), olga = await cli('Ольга'), igor = await cli('Игорь');
+  ok(!anna.fbs.some(f => f.sid), 'demo: no per-session ratings');
+  // ---- client Анна: the coach has asked for a review
+  await as(anna.id);
+  let t = await txt();
+  ok(t.includes('Коуч просит отзыв'), 'client home: «Коуч просит отзыв» card');
+  ok(!(await p.$('[data-act="fb-star"]')), 'no session rating card');
+  await shot('p15-1-client-card');
+  await act('open-feed');
+  ok((await txt()).includes('Коуч просит оставить отзыв'), 'client feed: request event');
+  await back();
+  const past = anna.sessions.filter(s => new Date(s.date) < Date.now() && s.status === 'confirmed')[0];
+  await go('open-csess', { s: past.id });
+  ok(!(await txt()).includes('Как прошла встреча'), 'client past session: no rating');
+  await back();
+  // tap a star on the card → review form
+  await p.click('.ca-fbcard [data-act="rv-go"][data-v="5"]'); await p.waitForTimeout(400);
+  ok((await p.$$('.ca-star.on')).length === 5, 'form opens with 5 stars');
+  t = await txt();
+  ok(t.includes('Ваша оценка коучу') && t.includes('Коуч может опубликовать отзыв в соцсетях'), 'form: rating of the coach + publish switch');
+  await p.fill('[data-input="rvtext"]', 'Спокойнее говорю о деньгах, есть план.');
+  await p.check('[data-input="rvpub"]', { force: true }); await p.waitForTimeout(200);
+  ok(!(await cli('Анна')).fbs.length, 'nothing saved before «Отправить»');
+  await shot('p15-2-client-form');
+  await act('rv-send');
+  let a = await cli('Анна'), rv = a.fbs.find(f => f.id === 'rv-' + anna.id);
+  ok(rv && rv.stars === 5 && rv.pub === true && rv.text.startsWith('Спокойнее'), 'review sent with permission');
+  t = await txt();
+  ok(t.includes('Ваш отзыв') && t.includes('Изменить') && t.includes('Удалить отзыв') && t.includes('Вы разрешили коучу публиковать'), 'read-only view with edit/delete');
+  await shot('p15-3-client-sent');
+  await act('rv-edit');
+  ok((await title()).includes('Изменить отзыв'), 'edit form');
+  await act('rv-star', '[data-v="4"]');
+  await p.uncheck('[data-input="rvpub"]', { force: true }); await act('rv-send');
+  a = await cli('Анна'); rv = a.fbs.find(f => f.id === 'rv-' + anna.id);
+  ok(rv.stars === 4 && rv.pub === false, 'edited: 4 stars, no permission');
+  await back();
+  ok(!(await txt()).includes('Коуч просит отзыв'), 'home card gone after sending');
+  await tab('settings');
+  ok((await txt()).includes('Отзыв о коуче'), 'client profile: «Отзыв о коуче»');
+
+  // ---- coach
+  await as('coach');
+  await act('open-feed');
+  ok((await txt()).includes('Новый отзыв'), 'coach feed: new review');
+  await back();
+  await tab('settings');
+  t = await txt();
+  ok(t.includes('Отзывы') && !t.includes('Отзывы и оценки'), 'coach profile row «Отзывы»');
+  await act('open-reviews');
+  t = await txt();
+  ok(t.includes('Средняя оценка') && t.includes('Отзывы клиентов') && !t.includes('Оценки сессий') && t.includes('Можно публиковать'), 'reviews list');
+  await shot('p15-4-coach-list');
+  await act('open-rv', `[data-c="${igor.id}"]`);
+  ok((await title()) === 'Отзыв', 'COACH-148: row opens the review screen, not the client card');
+  t = await txt();
+  ok(t.includes('Игорь') && t.includes('Работаем два месяца') && t.includes('Клиент разрешил публиковать') && t.includes('Скопировать текст'), 'review screen: client, text, publish permission, copy');
+  await shot('p15-5-coach-review');
+  await act('open-client', `[data-c="${igor.id}"]`);
+  ok((await groupText('От клиента') || '').includes('Отзыв'), 'link to client card works');
+  await back(); await back();
+  await act('open-rv', `[data-c="${anna.id}"]`);
+  ok((await txt()).includes('не давал разрешения'), 'Анна: no permission');
+  await act('rq-send', `[data-c="${anna.id}"]`);
+  ok((await txt()).includes('Попросили обновить отзыв'), 'ask to update');
+  await back(); await back();
+  // ---- coach: Ольга has no request yet
+  await go('open-client', { c: olga.id });
+  let g = await groupText('От клиента');
+  ok(g && g.includes('Запросить отзыв'), 'client card: «Запросить отзыв»');
+  await act('rq-send', `[data-c="${olga.id}"]`);
+  g = await groupText('От клиента');
+  ok(g.includes('Отзыв запрошен') && g.includes('Отменить'), 'request shown with cancel');
+  ok(!!(await cli('Ольга')).rq, 'rq saved in client record');
+  await shot('p15-6-coach-requested');
+  await act('rq-cancel', `[data-c="${olga.id}"]`);
+  ok(!(await cli('Ольга')).rq && (await groupText('От клиента')).includes('Запросить отзыв'), 'cancel request');
+  // ---- client without a request: no review entry
+  await as(olga.id);
+  t = await txt();
+  ok(!t.includes('Коуч просит отзыв'), 'no card without request');
+  await tab('settings');
+  ok(!(await txt()).includes('Отзыв о коуче'), 'no review row in profile without request');
+  // ---- Анна: update request, then delete
+  await as(anna.id);
+  ok((await txt()).includes('Коуч просит обновить отзыв'), 'client: update request card');
+  await act('open-review');
+  await act('rv-del-ask');
+  ok((await txt()).includes('Удалить отзыв?'), 'delete confirmation');
+  await p.click('[data-act="rv-del"]'); await p.waitForTimeout(400);
+  ok(!(await cli('Анна')).fbs.length, 'review deleted');
+  ok((await txt()).includes('Ваша оценка коучу'), 'request still open: form again');
+  await as('coach');
+  await act('open-feed');
+  ok((await txt()).includes('Клиент удалил отзыв'), 'coach feed: review deleted');
+  await back();
+  await tab('settings'); await act('open-reviews');
+  ok((await groupText('Ждём отзыва') || '').includes('Анна'), 'Анна in «Ждём отзыва»');
+  await b.close();
+  ok(!errs.length, 'no page errors ' + errs.join('; '));
+})();

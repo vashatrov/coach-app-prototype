@@ -63,7 +63,7 @@ const PHOTO = process.env.PHOTO || path.join(__dirname, 'photo.jpg');
   // reviews page
   await act('open-reviews');
   t = await txt();
-  ok(t.includes('Средняя оценка') && t.includes('Отзывы о работе') && t.includes('Оценки сессий') && t.includes('Работаем месяц'), 'reviews page');
+  ok(t.includes('Средняя оценка') && t.includes('Отзывы клиентов') && !t.includes('Оценки сессий') && t.includes('Работаем два месяца'), 'reviews page (v19: reviews only)');
   await shot('p11-3-reviews');
   await back();
 
@@ -71,7 +71,7 @@ const PHOTO = process.env.PHOTO || path.join(__dirname, 'photo.jpg');
   await tab('clients');
   await p.click('[data-act="open-client"]:has-text("Анна")'); await p.waitForTimeout(400);
   let g = await groupText('От клиента');
-  ok(g && g.includes('Дневник') && g.includes('2 записи') && g.includes('Отзыв о работе'), 'client card: from client ' + g);
+  ok(g && g.includes('Дневник') && g.includes('2 записи') && g.includes('Отзыв запрошен'), 'client card: from client ' + g);
   await act('open-diary', '[data-c]');
   t = await txt();
   ok(t.includes('Настроение за 2 недели') && t.includes('черновик письма') && !t.includes('Не выспалась'), 'coach sees shared diary only');
@@ -83,10 +83,6 @@ const PHOTO = process.env.PHOTO || path.join(__dirname, 'photo.jpg');
   // coach session: rating
   const anna = await cli('Анна');
   const past1 = anna.sessions.filter(x => new Date(x.date) < Date.now() && x.status === 'confirmed').sort((a, b) => new Date(a.date) - new Date(b.date))[1];
-  await p.click(`[data-act="open-note"][data-s="${past1.id}"]`); await p.waitForTimeout(400);
-  g = await groupText('Оценка клиента');
-  ok(g && g.includes('упражнение с паузой') && (await p.$$('.ca-group .ca-star.on')).length >= 5, 'coach sees session rating');
-  await back();
 
   // ---- task photos (COACH-43), coach side
   const t0 = anna.tasks.find(x => x.title.startsWith('Записать 3 ситуации'));
@@ -140,28 +136,10 @@ const PHOTO = process.env.PHOTO || path.join(__dirname, 'photo.jpg');
   ok(t.includes('Записи') && t.includes('видит коуч') && t.includes('Не выспалась'), 'client diary list');
   await shot('p11-8-diary');
   await back();
-  // session feedback in session card
-  await p.click(`[data-act="open-csess"][data-s="${past1.id}"]`).catch(async () => { await act('open-past'); await p.click(`[data-act="open-csess"][data-s="${past1.id}"]`) }); await p.waitForTimeout(400);
-  g = await groupText('Как прошла встреча?');
-  ok(g && await p.$('[data-input="fbtext"]') !== null, 'client sees own rating with comment field');
-  await p.click('[data-act="fb-star"][data-v="3"]'); await p.waitForTimeout(300);
-  await p.fill('[data-input="fbtext"]', 'Нормально'); await p.waitForTimeout(1000);
-  a2 = (await st()).clients.find(c => c.id === anna.id);
-  ok(a2.fbs.find(f => f.sid === past1.id && f.stars === 3 && f.text === 'Нормально'), 'rating changed');
-  await back();
-  // feedback card on home for a fresh session: make the last past session recent and unrated
-  await p.evaluate(id => { const S = JSON.parse(localStorage.getItem('coachapp-proto-v2')); const c = S.clients.find(c => c.id === id); const ps = c.sessions.filter(s => new Date(s.date) < Date.now() && s.status === 'confirmed').sort((a, b) => new Date(b.date) - new Date(a.date))[0]; ps.date = new Date(Date.now() - 3 * 36e5).toISOString(); c.fbs = c.fbs.filter(f => f.sid !== ps.id); localStorage.setItem('coachapp-proto-v2', JSON.stringify(S)) }, anna.id);
-  await p.reload(); await p.waitForTimeout(500);
-  t = await txt();
-  ok(t.includes('Как прошла встреча'), 'feedback card on home');
-  await shot('p11-9-fb-card');
-  await p.click('.ca-row [data-act="fb-star"][data-v="5"]'); await p.waitForTimeout(400);
-  t = await txt();
-  ok(!t.includes('Как прошла встреча'), 'card disappears after rating');
   // client profile
   await tab('settings');
   t = await txt();
-  ok(t.includes('Мой коуч') && t.includes('Дневник') && t.includes('Анкета знакомства') && t.includes('Отзыв о работе с коучем'), 'client profile rows');
+  ok(t.includes('Мой коуч') && t.includes('Дневник') && t.includes('Анкета знакомства') && t.includes('Отзыв о коуче'), 'client profile rows');
   ok(!(await p.$('[data-input="pabout"]')), 'client has no coach fields');
   await p.fill('[data-input="pcontact"]', '@anna_new'); await p.waitForTimeout(900);
   ok((await st()).clients.find(c => c.id === anna.id).contact === '@anna_new', 'client contact saved');
@@ -170,12 +148,12 @@ const PHOTO = process.env.PHOTO || path.join(__dirname, 'photo.jpg');
   await shot('p11-10-client-profile');
   await act('open-coachp');
   t = await txt();
-  ok(t.includes('Мой коуч') && t.includes('Сертифицированный коуч') && t.includes('Записаться на сессию') && t.includes('Мой отзыв'), 'client sees coach page');
+  ok(t.includes('Мой коуч') && t.includes('Сертифицированный коуч') && t.includes('Записаться на сессию') && t.includes('Оставить отзыв'), 'client sees coach page');
   ok(await p.$('.ca-profhead .ca-avatar.img') !== null, 'client sees coach avatar');
   await shot('p11-11-my-coach');
   await act('open-review');
   await p.click('[data-act="rv-star"][data-v="4"]'); await p.waitForTimeout(300);
-  await p.fill('[data-input="rvtext"]', 'Спасибо!'); await p.waitForTimeout(1000);
+  await p.fill('[data-input="rvtext"]', 'Спасибо!'); await act('rv-send');
   const rv = (await st()).clients.find(c => c.id === anna.id).fbs.find(f => !f.sid);
   ok(rv.stars === 4 && rv.text === 'Спасибо!', 'review saved');
   // client task photo
@@ -189,7 +167,7 @@ const PHOTO = process.env.PHOTO || path.join(__dirname, 'photo.jpg');
   await as('coach');
   await act('open-feed');
   t = await txt();
-  ok(t.includes('Запись в дневнике') && t.includes('Оценка сессии') && t.includes('Отзыв о работе') && t.includes('Фото к заданию'), 'coach feed: diary, rating, review, photo');
+  ok(t.includes('Запись в дневнике') && t.includes('Новый отзыв') && t.includes('Фото к заданию'), 'coach feed: diary, rating, review, photo');
   await shot('p11-12-coach-feed');
   await back();
   // avatar of the client in the list
