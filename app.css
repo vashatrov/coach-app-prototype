@@ -413,3 +413,10 @@ button.ca-step.ca-more{font-size:14px}
 /* v17 */
 .ca-reqchev{color:var(--ter,#c4c4c6);display:flex;align-items:center;margin-left:4px;flex:none}
 .ca-reqhead .ca-tag{flex:none;align-self:flex-start;margin-top:2px}
+/* v20: goal check (COACH-152), goal archive (COACH-154) */
+.ca-goal{cursor:pointer}
+.ca-goal .ca-gcheck{margin:-4px 2px -4px -4px;width:44px;height:44px}
+.ca-goal .ca-gcheck svg{width:28px;height:28px}
+.ca-goal .ca-gcheck.on{color:var(--green)}
+.ca-goal>.ca-sub,.ca-goal>.ca-bar{margin-left:38px}
+.ca-goal.is-done .ca-grow{color:var(--sec)}
