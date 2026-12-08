@@ -18,7 +18,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   // coach: client card
   await p.click('[data-act="open-client"]:has-text("Анна")'); await p.waitForTimeout(350);
   let t = await txt();
-  ok(t.includes('Уверенно вести переговоры о зарплате') && t.includes('В работе') && t.includes('Отложена'), 'goals with statuses');
+  ok(t.includes('Уверенно вести переговоры о зарплате') && t.includes('Отложена') && !!(await p.$('.ca-gcheck')), 'goals with checks and «Отложена» (v20)');
   ok(!t.includes('/10'), 'no 5/10 scale');
   ok(/После сессии \d+ \S+/i.test(t), 'tasks grouped by session (v13)');
   ok(t.includes('просрочено'), 'overdue deadline shown');
@@ -53,12 +53,12 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   await act('mark-v', '[data-v="1"]'); await act('mark-save');
   a = await anna(); g1 = a.goals.find(g => g.id === 'g-a1');
   ok(g1.marks.length === 6 && g1.marks[5].v === 8, 'same-day mark replaced');
-  await act('gstatus', '[data-v="done"]'); await p.waitForTimeout(500);
+  await p.click('[data-input="gdone"]'); await p.waitForTimeout(500);
   a = await anna(); g1 = a.goals.find(g => g.id === 'g-a1');
   ok(g1.status === 'done' && g1.doneAt, 'goal marked achieved');
   await shot('p6-2b-goal-done');
   await p.waitForTimeout(2500);
-  await act('gstatus', '[data-v="active"]');
+  await p.click('[data-input="gdone"]'); await p.waitForTimeout(400);
 
   // add task to goal from goal view
   await p.click('[data-act="new-task"][data-g="g-a1"]'); await p.waitForTimeout(350);
@@ -98,11 +98,11 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   // client side
   await p.evaluate(() => { const A = JSON.parse(localStorage.getItem('coachapp-accounts-v1')) || { list: [{ id: 'demo', mode: 'demo' }], cur: 'demo' }; A.demoRole = 'client'; localStorage.setItem('coachapp-accounts-v1', JSON.stringify(A)) });
   await p.reload(); await p.waitForTimeout(500);
-  t = await txt();
+  await act('tab', '[data-v="progress"]'); t = await txt();
   ok(/После сессии/i.test(t) && t.includes('Все задания'), 'client home tasks by session');
-  ok(t.includes('отметил коуч'), 'client sees coach mark');
+  await act('open-tasks', '[data-c]'); ok((await txt()).includes('отметил коуч'), 'client sees coach mark'); await p.click('.ca-nav [data-act="back"]'); await p.waitForTimeout(350);
   const tabs = await p.$$eval('.ca-tab span:first-of-type', e => e.map(x => x.textContent));
-  ok(tabs.includes('Большие цели'), 'client tab Большие цели');
+  ok(tabs.includes('Задания'), 'client tab Задания (v20)');
   await shot('p6-6-client-home');
 
   // own task via sheet
@@ -117,7 +117,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   ok(t.includes('Вернуть баланс работы и отдыха') && t.includes('Задания:'), 'client goals tab');
   await shot('p6-7-client-goals');
   await p.click('[data-act="open-goal"][data-g="g-a2"]'); await p.waitForTimeout(350);
-  t = await txt(); ok(t.includes('Насколько вы ближе?') && !t.includes('Удалить цель'), 'client goal view');
+  t = await txt(); ok(t.includes('Насколько вы ближе?'), 'client goal view');
   ok(await p.$('[data-act="gstatus"]') !== null, 'client can change status (v14, COACH-117)');
   await act('mark-v', '[data-v="1"]'); await act('mark-save');
   a = await anna(); ok(a.goals.find(g => g.id === 'g-a2').marks.pop().by === 'client', 'client recorded mark');

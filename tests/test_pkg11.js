@@ -157,7 +157,7 @@ const PHOTO = process.env.PHOTO || path.join(__dirname, 'photo.jpg');
   const rv = (await st()).clients.find(c => c.id === anna.id).fbs.find(f => !f.sid);
   ok(rv.stars === 4 && rv.text === 'Спасибо!', 'review saved');
   // client task photo
-  await tab('home');
+  await tab('progress');
   await p.click(`[data-act="open-task"][data-t="${t0.id}"]`).catch(async () => { await act('open-tasks', '[data-c]'); await p.click(`[data-act="open-task"][data-t="${t0.id}"]`) }); await p.waitForTimeout(400);
   ok((await groupText('Фото')).includes('Фото · 2'), 'client sees photos (own + coach)');
   await pick('[data-act="img-add"]');

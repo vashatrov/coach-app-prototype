@@ -113,7 +113,7 @@ const SHOT = __dirname + '/';
   await p.screenshot({ path: SHOT + '8-cal-off.png' });
   // client view: booking respects template
   await act('me'); await p.click('[data-act="demo-as"] >> nth=1'); await p.waitForTimeout(400);
-  await act('tab', '[data-v="booking"]');
+  await act('open-booking');
   const avail = await p.$$eval('.ca-day', e => e.map(x => (x.disabled ? '-' : '+')));
   console.log('     booking days:', avail.join(''));
   ok(avail.includes('+'), 'client has free days');

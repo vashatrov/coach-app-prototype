@@ -75,7 +75,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   await act('visit-ok'); let a2 = await cli('Анна'); ok(a2.sessions.find(s => s.id === soon.id).visit, 'visit saved');
   t = await txt(); ok(!t.includes('Подтвердите, что придёте') && t.includes('вы подтвердили визит'), 'card gone, row says confirmed');
   // client adds own task
-  await act('new-task'); await p.fill('#sh-tt', 'Новое от клиента'); await act('sheet-ok');
+  await act('tab', '[data-v="progress"]'); await act('new-task'); await p.fill('#sh-tt', 'Новое от клиента'); await act('sheet-ok');
 
   // coach sees it
   await as('coach'); await act('open-feed'); t = await txt();
@@ -86,7 +86,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   // client Maria gets the proposal; Dmitry gets rebook card
   await as(maria.id); await act('open-feed'); t = await txt(); ok((await groupText('Ждут ответа') || '').includes('Коуч предлагает время'), 'Maria feed: proposal waits answer'); await back();
   const dima = await cli('Дмитрий');
-  await as(dima.id); t = await txt(); ok(t.includes('Запишитесь на следующую встречу') && t.includes('раз в 2 недели'), 'Dmitry sees next-booking card');
+  await as(dima.id); await act('tab', '[data-v="home"]'); t = await txt(); ok(t.includes('Запишитесь на следующую встречу') && t.includes('раз в 2 недели'), 'Dmitry sees next-booking card');
   await shot('p8-5-client-next');
   await p.click('.ca-mini.pri[data-act="book"]'); await p.waitForTimeout(300); await act('confirm-book');
   let d2 = await cli('Дмитрий'); ok(d2.sessions.some(s => s.status === 'pending' && s.by === 'client'), 'Dmitry booked from card');

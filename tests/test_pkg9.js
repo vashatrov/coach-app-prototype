@@ -90,10 +90,10 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
 
   // client side
   await act('me'); await p.click('[data-act="demo-as"]:has-text("Анна")'); await p.waitForTimeout(400);
-  t = await txt();
-  ok(await tasksCard() !== null && /После сессии/.test(t), 'client home: «Задания» by session');
+  await act('tab', '[data-v="progress"]'); t = await txt();
+  ok(/После сессии/.test(t), 'client «Задания»: tasks with sessions (v20)');
   const tabs = await p.$$eval('.ca-tab span:first-of-type', e => e.map(x => x.textContent));
-  ok(tabs.includes('Большие цели'), 'client tab «Большие цели»');
+  ok(tabs.includes('Задания'), 'client tab «Задания» (v20)');
   const tabW = await p.$eval('.ca-tab[data-v="progress"] span', e => e.scrollWidth <= e.parentNode.clientWidth + 1);
   ok(tabW, 'tab label fits');
   await shot('p9-7-client-home');
@@ -101,7 +101,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   ok(t.includes('Большие цели'), 'client goals screen title');
   await shot('p9-8-client-goals');
   // task view: percent bar
-  await act('tab', '[data-v="home"]');
+  await act('open-tasks', '[data-c]');
   await p.click('[data-act="open-task"]:has-text("Подготовить вопрос")'); await p.waitForTimeout(350);
   t = await txt(); ok(t.includes('100%') && t.includes('Выполнено'), 'task view shows percent');
   await shot('p9-9-taskview');

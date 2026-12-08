@@ -22,7 +22,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   const gh = async () => p.$$eval('.ca-gh', e => e.map(x => x.textContent));
   const groupText = async h => p.$$eval('.ca-group', (gs, h) => { const g = gs.find(g => ((g.querySelector('.ca-gh') || {}).textContent || '').startsWith(h)); return g ? g.textContent : null }, h);
   const now = Date.now();
-  await tab('settings'); ok(/v1[7-9]/.test(await txt()), 'version shown'); await tab('clients');
+  await tab('settings'); ok(/v1[7-9]|v2\d/.test(await txt()), 'version shown'); await tab('clients');
   let anna = await cli('Анна');
   const fut = anna.sessions.filter(s => new Date(s.date) > now && s.status === 'confirmed').sort((x, y) => new Date(x.date) - new Date(y.date));
   await p.evaluate(id => { const S = JSON.parse(localStorage.getItem('coachapp-proto-v2')); S.clients.forEach(c => c.sessions.forEach(s => { if (s.id === id) { s.status = 'pending'; s.wait = 'coach'; s.by = 'client'; s.comment = 'Хочу обсудить отпуск'; s.movedFrom = new Date(new Date(s.date).getTime() - 864e5).toISOString() } })); localStorage.setItem('coachapp-proto-v2', JSON.stringify(S)) }, fut[fut.length - 1].id);

@@ -20,7 +20,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   const tab = async v => act('tab', `[data-v="${v}"]`);
   const grp = async h => p.$$eval('.ca-group', (gs, h) => { const g = gs.find(g => ((g.querySelector('.ca-gh') || {}).textContent || '').startsWith(h)); return g ? { cls: g.className, text: g.textContent, bg: getComputedStyle(g.querySelector('.ca-card')).backgroundImage, sh: getComputedStyle(g.querySelector('.ca-card')).boxShadow } : null }, h);
   const taH = async sel => p.$eval(sel, e => e.getBoundingClientRect().height);
-  await tab('settings'); ok(/v1[89]/.test(await txt()), 'version shown'); await tab('clients');
+  await tab('settings'); ok(/v1[89]|v2\d/.test(await txt()), 'version shown'); await tab('clients');
 
   const LONG = Array.from({ length: 30 }, (_, i) => 'Строка ' + (i + 1) + ' длинной заметки коуча.').join('\n');
   const ids = await p.evaluate(LONG => {

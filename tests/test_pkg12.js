@@ -20,7 +20,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   const tab = async v => act('tab', `[data-v="${v}"]`);
   const anna = await cli('Анна'), annaId = anna.id;
   // ---- COACH-130: rebook buttons on one line (coach home). Make Анна need a rebook: no future sessions.
-  await as(annaId); await as('coach'); await tab('settings'); ok((await txt()).includes('v1'), 'version shown'); await tab('clients');
+  await as(annaId); await as('coach'); await tab('settings'); ok(/v[12]\d/.test(await txt()), 'version shown'); await tab('clients');
   let rb = await p.$$eval('.ca-btns4 .ca-mini', e => e.map(x => { const r = x.getBoundingClientRect(); return [Math.round(r.top), x.scrollWidth <= x.clientWidth + 1] }));
   if (rb.length) {
     ok(rb.length === 4 && new Set(rb.map(x => x[0])).size === 1, 'rebook: 4 buttons in one line ' + JSON.stringify(rb));
@@ -48,7 +48,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   await shot('p12-2-coach-card');
 
   // ---- client: own task label, steps, all-steps animation (COACH-133)
-  await as(annaId);
+  await as(annaId); await tab('progress');
   await act('new-task', `[data-c="${annaId}"]`);
   await p.fill('#sh-tt', 'Моя проверка'); await act('sheet-ok');
   t = await txt();
@@ -75,7 +75,8 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   const cele = await p.$eval('.ca-cele', e => e.textContent).catch(() => null);
   ok(cele && cele.includes('Все задания') && cele.includes('выполнены'), 'session celebration: ' + cele);
   await shot('p12-4-session-cele');
-  const spAll = await p.$$eval('.ca-sprog.full', e => e.length);
+  await p.waitForTimeout(3500); await act('open-tasks', '[data-c]');
+  const spAll = await p.$$eval('.ca-sprog.full', e => e.length); await p.click('.ca-nav [data-act="back"]'); await p.waitForTimeout(350);
   ok(spAll >= 1, 'session bar full/green');
   await p.waitForTimeout(3600);
 
@@ -112,7 +113,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   // ---- task view labels
   ok(await p.$$eval('.ca-tree .ca-step [data-act="step-tog"]', e => e.length) === 6, 'steps inside the goal tree');
   const own = (await cli('Анна')).tasks.find(x => x.title === 'Моя проверка');
-  await tab('home'); await act('open-tasks', `[data-c="${annaId}"]`);
+  await tab('progress'); await act('open-tasks', `[data-c="${annaId}"]`);
   await p.click(`[data-act="open-task"][data-t="${own.id}"]`); await p.waitForTimeout(350);
   ok((await txt()).includes('Большая цель'), 'task view field «Большая цель»');
   await b.close();
