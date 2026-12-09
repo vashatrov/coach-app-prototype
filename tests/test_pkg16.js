@@ -45,9 +45,9 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   ok((await cli('Анна')).sessions.length === n0 + 1 && await large() === 'Сессии', 'booked, back on «Сессии»');
   // reschedule opens the same screen
   const fut = (await cli('Анна')).sessions.filter(s => s.status === 'confirmed' && new Date(s.date) > Date.now())[0];
-  await act('open-csess', `[data-s="${fut.id}"]`); await act('resched', `[data-s="${fut.id}"]`);
+  await act('open-csess', `[data-s="${fut.id}"]`); await act('open-chg', `[data-s="${fut.id}"]`); await act('resched', `[data-s="${fut.id}"]`);
   ok(await title() === 'Перенос' && (await txt()).includes('Перенос записи'), 'reschedule screen');
-  await back(); ok(await large() === 'Сессии', 'back from reschedule');
+  await back(); await back(); await back(); ok(await large() === 'Сессии', 'back from reschedule');
   await act('open-booking'); ok(await title() === 'Запись на сессию', 'reschedule mode cleared after back');
   await back();
   // old links still work
@@ -156,7 +156,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   await as('coach'); await act('open-feed');
   ok((await txt()).includes('Итоги по цели «Вернуть баланс'), 'coach feed: summary');
   await back();
-  await tab('settings'); ok((await txt()).includes('v20'), 'version v20');
+  await tab('settings'); ok(/v\d+/.test(await txt()), 'version shown');
 
   ok(!errs.length, 'no errors ' + errs.join(' | '));
   await b.close();

@@ -420,3 +420,9 @@ button.ca-step.ca-more{font-size:14px}
 .ca-goal .ca-gcheck.on{color:var(--green)}
 .ca-goal>.ca-sub,.ca-goal>.ca-bar{margin-left:38px}
 .ca-goal.is-done .ca-grow{color:var(--sec)}
+/* pkg 17: format and reason */
+.ca-tag.fmt{display:inline-block;white-space:nowrap;font-size:12px;padding:1px 6px;vertical-align:1px;background:var(--fill);color:var(--sec)}
+.ca-tag.fmt.off{background:rgba(255,149,0,.15);color:var(--orange)}
+.ca-orange{color:var(--orange)}
+.ca-offnote{background:rgba(255,149,0,.08)}
+.ca-cq.ca-rsn{background:var(--client-soft)}
