@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v22 · 10 декабря 2026';
+var VERSION='v23 · 10 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -67,7 +67,7 @@ function seed(){
   var fresh={cid:anna.id,coach:['rv:'+igor.id,'dy:'+anna.id+'-'+keyOff(-2),'s:'+igor.sessions[2].id,'t:'+at[4].id,'cs:'+as[1].id,'in:'+anna.id,['t:'+at[0].id,{cm:''}],['g:g-a1',{ma:''}]],
     client:['rq:'+anna.id,'s:'+as[3].id,'sn:'+as[1].id,'t:'+at[3].id,['t:'+at[0].id,{rx:0}],['s:'+as[2].id,{st:'pending',w:'coach'}]]};
   return {fresh:fresh,prof:prof,imgs:imgs,coachName:'Владимир Шатров',clients:[anna,igor,maria,olga].concat(extra),currentClientId:anna.id,other:[],links:{},intake:defIntake(),notes:notes,
-    settings:{duration:90,buffer:0,week:[{id:uid(),days:[0,1,2,3,4],from:'10:00',to:'20:00',brk:{from:'14:00',to:'15:00'}},{id:uid(),days:[5],from:'11:00',to:'15:00'}]},
+    settings:{duration:90,buffer:0,maxM:360,week:[{id:uid(),days:[0,1,2,3,4],from:'10:00',to:'20:00',brk:{from:'14:00',to:'15:00'}},{id:uid(),days:[5],from:'11:00',to:'15:00'}]},
     days:[day(1,null,null,[['16:00','18:00']]),day(2,'12:00','21:00'),day(3,null,null,null,true)]};
 }
 var INTAKE_Q=['С каким запросом вы приходите? Что хотите изменить в своей жизни или работе?','Как вы поймёте, что коучинг сработал? Какой результат хотите увидеть через 3 месяца?','Что вы уже пробовали, чтобы с этим справиться?','Что важно знать коучу о вас и удобном формате работы?'];
@@ -106,7 +106,7 @@ function fromRows(rows,a){
   function shared(d){return {draft:d.draft!=null?d.draft:(d.text||''),text:d.text||'',sentAt:d.sentAt||null,rx:Array.isArray(d.rx)?d.rx:[],at:d.at||d.sentAt||null}}
   rows.forEach(function(r){if(r.kind==='client'){var c={id:r.id,name:r.data.name||'Без имени',archived:r.data.archived||null,every:r.data.every!=null?Number(r.data.every):null,ava:r.data.ava||'',contact:r.data.contact||'',tz:r.data.tz||'',rq:r.data.rq||null,pkgs:Array.isArray(r.data.pkgs)?r.data.pkgs:[],goals:[],tasks:[],sessions:[],fbs:[],diary:[]};cm[r.id]=c;s.clients.push(c)}});
   rows.forEach(function(r){var d=r.data||{},c=cm[d.cid];
-    if(r.kind==='profile'){s.coachName=d.coachName||'';s.prof=d.prof&&typeof d.prof==='object'?d.prof:{};if(d.settings)s.settings={duration:d.settings.duration||60,buffer:d.settings.buffer||0,week:Array.isArray(d.settings.week)?d.settings.week:[]};if(d.intake)s.intake={on:!!d.intake.on,questions:d.intake.questions||[]}}
+    if(r.kind==='profile'){s.coachName=d.coachName||'';s.prof=d.prof&&typeof d.prof==='object'?d.prof:{};if(d.settings)s.settings={duration:d.settings.duration||60,buffer:d.settings.buffer||0,maxM:Number(d.settings.maxM)||0,week:Array.isArray(d.settings.week)?d.settings.week:[]};if(d.intake)s.intake={on:!!d.intake.on,questions:d.intake.questions||[]}}
     else if(r.kind==='day')s.days.push({id:r.id,key:d.key,from:d.from||null,to:d.to||null,busy:d.busy||[],off:!!d.off,own:d.own!==false&&!!d.from});
     else if(r.kind==='goal'&&c)c.goals.push({id:r.id,title:d.title||'',status:d.status||null,deadline:d.deadline||null,marks:Array.isArray(d.marks)?d.marks:null,marksAt:d.marksAt||null,doneAt:d.doneAt||null,statusAt:d.statusAt||null,statusBy:d.statusBy||null,refl:d.refl||'',reflAt:d.reflAt||null,arch:d.arch||null,archAt:d.archAt||null,archBy:d.archBy||null,history:d.history||[],ord:d.ord||0});
     else if(r.kind==='task'&&c){var tk={id:r.id,title:d.title,done:!!d.done,comment:d.comment||'',ord:d.ord||0,by:d.by==='client'?'client':'coach',coachComment:d.coachComment||'',sid:d.sid,goal:d.goal||null,deadline:d.deadline||null,steps:Array.isArray(d.steps)?d.steps:[],stepsAt:d.stepsAt||null,doneAt:d.doneAt||null,doneBy:d.doneBy||null,rx:Array.isArray(d.rx)?d.rx:[]};
@@ -258,6 +258,12 @@ function tidyDay(d){if(!isExc(d)&&!d.busy.length){S.days=S.days.filter(function(
 function isExc(d){return !!(d&&(d.off||ownHours(d)))}
 function daysLabel(days){var a=days.slice().sort();if(a.length===7)return 'Каждый день';if(a.join()==='0,1,2,3,4')return 'Будни';if(a.join()==='5,6')return 'Выходные';
   var out=[],i=0;while(i<a.length){var j=i;while(j+1<a.length&&a[j+1]===a[j]+1)j++;out.push(j-i>=2?WDN[a[i]]+'–'+WDN[a[j]]:a.slice(i,j+1).map(function(x){return WDN[x]}).join(', '));i=j+1}return out.join(', ')||'Дни не выбраны'}
+function excSig(d){return d.off?'off':d.from+'-'+d.to}
+function excGroups(ex){var out=[],cur=null;ex.forEach(function(d){if(cur&&excSig(d)===cur.s&&addDays(cur.d[cur.d.length-1].key,1)===d.key)cur.d.push(d);else{cur={s:excSig(d),d:[d]};out.push(cur)}});return out}
+var FDM=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long'});
+function periodLbl(a,b){if(a===b)return cap(FD.format(new Date(a+'T00:00')));var da=new Date(a+'T00:00'),db=new Date(b+'T00:00');
+  return da.getMonth()===db.getMonth()&&da.getFullYear()===db.getFullYear()?da.getDate()+'–'+FDM.format(db):FDM.format(da)+' – '+FDM.format(db)}
+function keysIn(a,b){var r=[],k=a;while(k<=b&&r.length<92){r.push(k);k=addDays(k,1)}return r}
 function ruleSub(r){return r.from+'–'+r.to+(r.brk&&r.brk.from?' · перерыв '+r.brk.from+'–'+r.brk.to:'')}
 function lastPast(c){var l=c.sessions.filter(isPast).sort(byDate);return l.length?l[l.length-1]:null}
 function liveCl(){return S.clients.filter(function(c){return !c.archived})}
@@ -274,9 +280,15 @@ function endOf(s){return new Date(s.date).getTime()+(s.dur||60)*60000}
 function isPast(s){return st(s)==='confirmed'&&endOf(s)<=now()}
 function requests(){var r=[];S.clients.forEach(function(c){c.sessions.forEach(function(s){if(st(s)==='pending'&&!waitsClient(s)&&new Date(s.date)>now())r.push({c:c,s:s,date:s.date})})});return r.sort(byDate)}
 function sessionsOn(k,skip){var r=[];S.clients.forEach(function(c){c.sessions.forEach(function(s){var d=new Date(s.date);if(active(s)&&s.id!==skip&&keyOf(d)===k)r.push({c:c,s:s,start:d.getHours()*60+d.getMinutes(),dur:s.dur||60})})});return r.sort(function(a,b){return a.start-b.start})}
+/* pkg 19: daily limit of session time (settings.maxM minutes, 0 = none) */
+function maxM(){return (S.settings&&Number(S.settings.maxM))||0}
+function dayLoad(k,skip){var m=0;sessionsOn(k,skip).forEach(function(x){m+=x.dur});
+  (S.other||[]).forEach(function(o){if(o.status==='declined'||o.status==='cancelled'||o.id===skip)return;if(keyOf(new Date(o.date))===k)m+=o.dur||60});return m}
+function dayFull(k,skip,dur){var l=maxM();return !!(l&&dayLoad(k,skip)+(dur||0)>l)}
 /* free start times for a session on this day */
 function options(k,skip,dur0){
   var d=workOf(k);if(!d)return [];
+  if(dayFull(k,skip,dur0||S.settings.duration))return [];
   var dur=dur0||S.settings.duration,buf=S.settings.buffer,from=toMin(d.from),to=toMin(d.to);
   var blocks=d.busy.map(function(b){return [toMin(b.from),toMin(b.to)]});
   sessionsOn(k,skip).forEach(function(x){blocks.push([x.start-buf,x.start+x.dur+buf])});
@@ -331,7 +343,7 @@ function feedFacts(){
     c.sessions.forEach(function(x){f['s:'+x.id]={c:c.id,st:st(x),d:x.date,dur:x.dur||60,w:x.wait||'coach',b:x.by||'client',v:x.visit?1:0,db:x.declinedBy||'',l:x.late?1:0,r:x.reason||''};
       if(x.cs&&x.cs.sentAt)f['cs:'+x.id]={c:c.id,at:x.cs.sentAt,d:x.date};
       if(x.sn&&x.sn.sentAt)f['sn:'+x.id]={c:c.id,at:x.sn.sentAt,d:x.date}});
-    c.tasks.forEach(function(t){f['t:'+t.id]={c:c.id,ti:t.title,b:t.by==='client'?'client':'coach',dn:t.done?1:0,db:t.doneBy||'',rx:(t.rx||[]).length,cm:t.comment||'',cc:t.coachComment||''}});
+    c.tasks.forEach(function(t){f['t:'+t.id]={c:c.id,ti:t.title,b:t.by==='client'?'client':'coach',dn:t.done?1:0,db:t.doneBy||'',rx:(t.rx||[]).length,cm:t.comment||'',cc:t.coachComment||'',cst:(t.steps||[]).filter(function(x){return x.by==='coach'}).map(function(x){return x.id})}});
     c.goals.forEach(function(g){var m=g.marks||[],lm=m[m.length-1];f['g:'+g.id]={c:c.id,ti:g.title,st:gStatus(g),sb:g.statusBy||'',ma:lm?lm.at:'',mb:lm?(lm.by||'client'):'',mv:lm?lm.v:0,ra:g.reflAt||'',ar:g.arch?1:0,ab:g.archBy||''}});
     if(c.intake&&c.intake.sent)f['in:'+c.id]={c:c.id};
     if(ui.role==='coach')c.sessions.forEach(function(x){pnShared(x.id).forEach(function(n){f['pn:'+n.id]={c:c.id,s:x.id,at:n.sentAt,d:x.date}})});
@@ -378,6 +390,7 @@ function feedDiff(o,n){
         if(!a){if(b.b!=='client')ev('t',id,b.c,'Новое задание: '+q);return}
         if(!a.dn&&b.dn&&b.db==='coach')ev('t',id,b.c,'Отмечено выполненным: '+q);
         else if(b.rx>a.rx)ev('t',id,b.c,'🎉 за задание '+q);
+        else if((b.cst||[]).some(function(x){return (a.cst||[]).indexOf(x)<0})){var nst=b.cst.filter(function(x){return (a.cst||[]).indexOf(x)<0}).length;ev('t',id,b.c,(nst>1?'Новые шаги ('+nst+') в задании ':'Новый шаг в задании ')+q)}
         else if(b.cc&&a.cc!==b.cc)ev('t',id,b.c,'Комментарий к заданию '+q);
       }
     }else if(ty==='g'){
@@ -846,12 +859,13 @@ function calSettings(){
   body+='<section class="ca-group"><h3 class="ca-gh">Быстро заполнить</h3><div class="ca-chips"><button class="ca-chip sm" data-act="preset" data-v="wd">Будни 10–20</button><button class="ca-chip sm" data-act="preset" data-v="all">Каждый день 10–20</button></div><p class="ca-gf">Заменит шаблон недели. Исключения на отдельные даты останутся.</p></section>';
   body+=group('Сессия',
     '<div class="ca-row"><div class="ca-grow">Длительность <div class="ca-sub">'+fmtDur(st0.duration)+'</div></div>'+stepper('dur',st0.duration,30,240)+'</div>'+
-    '<div class="ca-row"><div class="ca-grow">Перерыв между сессиями <div class="ca-sub">'+(st0.buffer?fmtDur(st0.buffer):'Без перерыва')+'</div></div>'+stepper('buf',st0.buffer,0,60)+'</div>',
-    'Клиент выбирает начало с шагом 30 минут, а вы подтверждаете запись. Приложение само проверяет, что вся сессия помещается в рабочее время и не пересекается с занятым.');
+    '<div class="ca-row"><div class="ca-grow">Перерыв между сессиями <div class="ca-sub">'+(st0.buffer?fmtDur(st0.buffer):'Без перерыва')+'</div></div>'+stepper('buf',st0.buffer,0,60)+'</div>'+
+    '<div class="ca-row" id="ca-maxm"><div class="ca-grow">Не больше сессий в день <div class="ca-sub">'+(maxM()?fmtDur(maxM()):'Без лимита')+'</div></div>'+stepper('maxm',maxM(),0,720)+'</div>',
+    'Клиент выбирает начало с шагом 30 минут, а вы подтверждаете запись. Приложение само проверяет, что вся сессия помещается в рабочее время и не пересекается с занятым. Когда записей в день набралось на лимит, клиенты этот день больше не видят свободным. Сами вы можете вписать сессию и сверх лимита.');
   var t0=todayKey(),ex=S.days.filter(function(d){return d.key>=t0&&isExc(d)}).sort(function(a,b){return a.key<b.key?-1:1});
-  body+=group('Исключения',ex.map(function(d){return '<button class="ca-row" data-act="day-menu" data-k="'+d.key+'"><div class="ca-grow"><div>'+cap(dayLabel(d.key))+'</div><div class="ca-sub">'+(d.off?'Выходной':'Другое время: '+d.from+'–'+d.to)+'</div></div>'+(d.off?'<span class="ca-tag busy">Выходной</span>':'<span class="ca-val">'+d.from+'–'+d.to+'</span>')+ic.chev+'</button>'}).join('')+
-    '<button class="ca-row ca-accent" data-act="add-exc"><span style="width:22px">'+ic.plus+'</span>Выходной или другое время на дату</button>',
-    'Отпуск, выходной или другие часы на конкретный день. Шаблон эти даты не трогает. Удобнее всего ставить прямо в календаре: нажмите «Рабочее время» над шкалой дня.');
+  body+=group('Исключения',excGroups(ex).map(function(g){var d=g.d[0],one=g.d.length===1;return '<button class="ca-row" data-act="'+(one?'day-menu':'exc-range')+'" data-k="'+d.key+'" data-k2="'+g.d[g.d.length-1].key+'"><div class="ca-grow"><div>'+(one?cap(dayLabel(d.key)):periodLbl(d.key,g.d[g.d.length-1].key)+' · '+g.d.length+' '+plural(g.d.length,'день','дня','дней'))+'</div><div class="ca-sub">'+(d.off?'Выходной':'Другое время: '+d.from+'–'+d.to)+'</div></div>'+(d.off?'<span class="ca-tag busy">Выходной</span>':'<span class="ca-val">'+d.from+'–'+d.to+'</span>')+ic.chev+'</button>'}).join('')+
+    '<button class="ca-row ca-accent" data-act="add-exc"><span style="width:22px">'+ic.plus+'</span>Выходной или другое время на даты</button>',
+    'Отпуск, выходной или другие часы на день или на период «с … по …». Шаблон эти даты не трогает. Один день удобно ставить прямо в календаре: нажмите «Рабочее время» над шкалой дня.');
   return {title:'Настройки календаря',left:backBtn,body:body};
 }
 var FM=new Intl.DateTimeFormat('ru-RU',{month:'long',year:'numeric'}),FDL=new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long'});
@@ -868,7 +882,7 @@ function coachCalendar(){
     wk+='<button class="ca-wd'+(wo?' off':'')+(dk===k?' on':'')+(dk===t0?' today':'')+'" data-act="cal-day" data-k="'+dk+'" aria-label="'+FDL.format(dd)+'"><small>'+FW.format(dd)+'</small><b>'+dd.getDate()+'</b><i class="'+(has?'dot':'')+'"></i></button>'}
   body+='<div class="ca-week" data-swipe="week"><button class="ca-wnav" data-act="cal-shift" data-v="-7" aria-label="Прошлая неделя">'+ic.back+'</button>'+wk+'<button class="ca-wnav" data-act="cal-shift" data-v="7" aria-label="Следующая неделя" style="transform:scaleX(-1)">'+ic.back+'</button></div>';
   var day=workOf(k),ses=sessionsOn(k),n=ses.length,dx=dayBy(k);
-  body+='<div class="ca-dayl"><div class="ca-grow" style="min-width:0">'+cap(FDL.format(new Date(k+'T00:00')))+' · '+(n?n+' '+plural(n,'сессия','сессии','сессий'):'сессий нет')+'</div><button class="ca-mini ca-wtb'+(isExc(dx)?' exc':'')+'" data-act="day-menu" data-k="'+k+'">'+svgc(ic.clock,'ca-ico-s')+(day?day.from+'–'+day.to:'Выходной')+'</button></div></div>';
+  body+='<div class="ca-dayl"><div class="ca-grow" style="min-width:0">'+cap(FDL.format(new Date(k+'T00:00')))+' · '+(n?n+' '+plural(n,'сессия','сессии','сессий'):'сессий нет')+(maxM()&&day&&dayLoad(k)>=maxM()?' · <span class="ca-orange" style="margin:0">лимит набран</span>':'')+'</div><button class="ca-mini ca-wtb'+(isExc(dx)?' exc':'')+'" data-act="day-menu" data-k="'+k+'">'+svgc(ic.clock,'ca-ico-s')+(day?day.from+'–'+day.to:'Выходной')+'</button></div></div>';
   var tl='';
   if(day){tl+='<div class="ca-work" style="top:'+ty(toMin(day.from))+'px;height:'+(ty(toMin(day.to))-ty(toMin(day.from)))+'px"></div>';
     day.busy.forEach(function(b){tl+='<button class="ca-busy'+(b.brk?' brk':'')+'" data-act="busy-menu" data-k="'+k+'" data-b="'+b.id+'" style="top:'+ty(toMin(b.from))+'px;height:'+(ty(toMin(b.to))-ty(toMin(b.from)))+'px">'+(b.brk?'Перерыв ':'Занято ')+b.from+'–'+b.to+'</button>'})}
@@ -1507,6 +1521,9 @@ function sheetHtml(){
       (isExc(md)?'<button data-act="day-reset" data-k="'+mk+'">'+ic.back+(mr?'Вернуть как в шаблоне ('+mr.from+'–'+mr.to+')':'Убрать исключение')+'</button>':'')+
       (mw?'<button class="danger" data-act="day-off" data-k="'+mk+'">'+ic.trash+'Сделать выходным</button>':'')+
       '<button data-act="open-calset">'+ic.gear+'Шаблон недели</button>')}
+  if(sh.type==='excrange'){var rk=keysIn(sh.k,sh.k2),rd0=dayBy(sh.k),rn=0;rk.forEach(function(x){rn+=sessionsOn(x).length});
+    return actSheet(periodLbl(sh.k,sh.k2),(rd0&&rd0.off?'Выходной':'Другое время'+(rd0?': '+rd0.from+'–'+rd0.to:''))+' на '+rk.length+' '+plural(rk.length,'день','дня','дней')+'.'+(rn?'<br>В эти дни есть записи: '+rn+'. Они остаются как есть.':''),
+      '<button data-act="exc-edit">'+ic.clock+'Изменить период</button><button class="danger" data-act="range-reset">'+ic.trash+'Убрать исключение на весь период</button>')}
   if(sh.type==='busymenu'){var bw=workOf(sh.k),bb=bw&&find(bw.busy,sh.b);if(!bb)return '';
     if(bb.brk)return actSheet('Перерыв '+bb.from+'–'+bb.to,'Перерыв из шаблона недели, повторяется каждую неделю.','<button data-act="open-calset">'+ic.gear+'Изменить шаблон недели</button>');
     return actSheet('Занято '+bb.from+'–'+bb.to,cap(dayLabel(sh.k))+'. В это время к вам нельзя записаться.','<button class="danger" data-act="confirm-delbusy">'+ic.trash+'Удалить занятое время</button>',true)}
@@ -1575,11 +1592,11 @@ function sheetHtml(){
   else if(sh.type==='space'){title='Общий кабинет';content='<div class="ca-row"><input class="ca-input" id="sh-name" placeholder="Ваше имя" value="'+esc(S.coachName||'')+'" data-enter="sheet-ok" autocomplete="off"></div>';
     foot='Создадим пустой кабинет коуча с рабочим временем «будни 10–20», его можно поменять в настройках календаря. Потом добавьте клиента и отправьте ему приглашение. Демо-данные останутся на месте.'}
   else if(sh.type==='day'){title=sh.pick?'Исключение':'Время на этот день';sh.edit=true;
-    content=(sh.pick?field('Дата','<input class="ca-tin" type="date" id="sh-date" value="'+sh.k+'" min="'+todayKey()+'">'):'<div class="ca-row"><span class="ca-grow">'+cap(dayLabel(sh.k))+'</span></div>')+
-      (sh.pick?'<label class="ca-row"><span class="ca-grow">Выходной весь день</span><span class="ca-switch"><input type="checkbox" id="sh-off" '+(sh.off?'checked':'')+'><span></span></span></label>':'')+
+    content=(sh.pick?field('С','<input class="ca-tin" type="date" id="sh-date" value="'+sh.k+'" min="'+todayKey()+'">')+field('По','<input class="ca-tin" type="date" id="sh-date2" value="'+(sh.k2||sh.k)+'" min="'+todayKey()+'">'):'<div class="ca-row"><span class="ca-grow">'+cap(dayLabel(sh.k))+'</span></div>')+
+      (sh.pick?'<label class="ca-row"><span class="ca-grow">Выходной (отпуск)</span><span class="ca-switch"><input type="checkbox" id="sh-off" '+(sh.off?'checked':'')+'><span></span></span></label>':'')+
       field('С','<input class="ca-tin" type="time" id="sh-from" step="900" value="'+sh.from+'">')+field('До','<input class="ca-tin" type="time" id="sh-to" step="900" value="'+sh.to+'">');
     var dr=sh.pick?null:ruleFor(sh.k);
-    foot='Меняет время только на эту дату, шаблон недели остаётся прежним.'+(dr?' По шаблону: '+dr.from+'–'+dr.to+'.':'')+' Занятое время внутри дня добавляется отдельно.'}
+    foot=(sh.pick?'Для одного дня оставьте «По» той же датой. Для отпуска укажите период и включите «Выходной». ':'')+'Меняет время только на '+(sh.pick?'эти даты':'эту дату')+', шаблон недели остаётся прежним.'+(dr?' По шаблону: '+dr.from+'–'+dr.to+'.':'')+' Занятое время внутри дня добавляется отдельно.'}
   else if(sh.type==='rule'){title=sh.edit?'Дни и время':'Добавить дни';
     content='<div class="ca-row ca-wdts">'+WDN.map(function(n,i){return '<button class="ca-wdt'+(sh.days.indexOf(i)>=0?' on':'')+'" data-act="rule-wd" data-v="'+i+'" aria-pressed="'+(sh.days.indexOf(i)>=0)+'">'+n+'</button>'}).join('')+'</div>'+
       field('С','<input class="ca-tin" type="time" id="sh-from" step="900" value="'+sh.from+'">')+field('До','<input class="ca-tin" type="time" id="sh-to" step="900" value="'+sh.to+'">')+
@@ -1822,9 +1839,9 @@ function act(a,d){
   case 'refl-later':ui.sheet=null;toast('Итоги можно дописать на экране цели');return;
   case 'confirm-delgoal':var dgs=ui.sheet,dgc=cl(dgs.c);ui.sheet=null;if(!dgc)return;dgc.goals=dgc.goals.filter(function(x){return x.id!==dgs.g});
     dgc.tasks.concat(trashOf(dgc)).forEach(function(x){if(x.goal===dgs.g){x.goal=null;put('task',x,dgc)}});delItem(dgs.g);ui.stack.pop();ui.anim='pop';toast('Цель удалена');return;
-  case 'add-step':var stt=c&&find(c.tasks,d.t),sv=val('ca-new-step');if(!stt||!sv)return;stt.steps=(stt.steps||[]).concat([{id:uid(),t:sv.slice(0,200),done:false}]);stt.stepsAt=isoNow();if(stt.done)setDone(c,stt,false,true);put('task',stt,c);break;
+  case 'add-step':var stt=c&&find(c.tasks,d.t),sv=val('ca-new-step');if(!stt||!sv)return;stt.steps=(stt.steps||[]).concat([{id:uid(),t:sv.slice(0,200),done:false,by:ui.role==='client'?'client':'coach'}]);stt.stepsAt=isoNow();if(stt.done)setDone(c,stt,false,true);put('task',stt,c);break;
   case 'step-tog':case 'del-step':var st2=c&&find(c.tasks,d.t);if(!st2)return;
-    if(a==='del-step')st2.steps=(st2.steps||[]).filter(function(x){return x.id!==d.i});else st2.steps=(st2.steps||[]).map(function(x){return x.id===d.i?{id:x.id,t:x.t,done:!x.done}:x});
+    if(a==='del-step')st2.steps=(st2.steps||[]).filter(function(x){return x.id!==d.i});else st2.steps=(st2.steps||[]).map(function(x){return x.id===d.i?Object.assign({},x,{done:!x.done}):x});
     st2.stepsAt=isoNow();var all=st2.steps.length&&stepsDone(st2)===st2.steps.length;
     if(all&&!st2.done){ui.popStep=d.i;ui.popTask=st2.id;setDone(c,st2,true,true);toast('🎉 Все шаги готовы, задание выполнено')}else if(!all&&st2.done&&a==='step-tog')setDone(c,st2,false,true);
     put('task',st2,c);break;
@@ -1883,6 +1900,7 @@ function act(a,d){
     var pst0=new Date(pk+'T00:00');pst0.setMinutes(pt);var pns={id:uid(),date:pst0.toISOString(),dur:S.settings.duration,status:'pending',note:'',comment:'',ccomment:'',by:'coach',wait:'client'};
     c.sessions.push(pns);put('session',pns,c);toast('Предложение отправлено: '+slotLbl({k:pk,t:pt}));return;
   case 'dur':S.settings.duration=Math.max(30,Math.min(240,S.settings.duration+15*Number(d.v)));put('profile');break;
+  case 'maxm':S.settings.maxM=Math.max(0,Math.min(720,maxM()+30*Number(d.v)));put('profile');break;
   case 'buf':S.settings.buffer=Math.max(0,Math.min(60,S.settings.buffer+15*Number(d.v)));put('profile');break;
   case 'open-calset':ui.sheet=null;push({type:'calset'});return;
   case 'open-allcl':push({type:'allcl'});return;
@@ -1892,6 +1910,9 @@ function act(a,d){
   case 'csort':ui.csort=d.v;break;
   case 'sfilter':ui.sf=d.v;break;
   case 'day-menu':ui.sheet={type:'daymenu',k:d.k};break;
+  case 'exc-range':ui.sheet={type:'excrange',k:d.k,k2:d.k2};break;
+  case 'exc-edit':var eg=ui.sheet,ed=dayBy(eg.k);ui.sheet={type:'day',pick:true,k:eg.k,k2:eg.k2,old:[eg.k,eg.k2],from:ed&&ed.from||'10:00',to:ed&&ed.to||'20:00',off:!!(ed&&ed.off)};break;
+  case 'range-reset':var rg=ui.sheet;ui.sheet=null;keysIn(rg.k,rg.k2).forEach(function(x){var y=dayBy(x);if(y){y.off=false;y.own=false;y.from=y.to=null;tidyDay(y)}});toast('Исключение убрано: '+periodLbl(rg.k,rg.k2));return;
   case 'day-hours':var hw=workOf(d.k)||ruleFor(d.k)||{from:'10:00',to:'20:00'};ui.sheet={type:'day',k:d.k,from:hw.from,to:hw.to};break;
   case 'add-exc':var ek=keyOff(1),ei=1;while(isExc(dayBy(ek))&&ei<90){ei++;ek=keyOff(ei)}ui.sheet={type:'day',pick:true,k:ek,from:'10:00',to:'20:00',off:true};break;
   case 'day-off':var od=ensureDay(d.k);od.off=true;put('day',od);ui.sheet=null;toast('Выходной: '+dayLabel(d.k));return;
@@ -1959,9 +1980,15 @@ function sheetOk(){
     toast(wasPast?'Сессия добавлена в историю':sh.agreed?'Клиент записан':'Предложение отправлено клиенту');return;
   }
   if(sh.type==='client'){var nm=val('sh-name');if(!nm)return;var nc={id:uid(),name:nm,goals:[],tasks:[],sessions:[]};S.clients.push(nc);put('client',nc);ui.sheet=null;toast('Клиент добавлен');return}
-  if(sh.type==='day'&&sh.pick&&document.getElementById('sh-off')&&document.getElementById('sh-off').checked){
-    var xk=val('sh-date');if(!xk)return toast('Укажите дату',true);if(xk<todayKey())return toast('Эта дата уже прошла',true);
-    var xd=ensureDay(xk);xd.off=true;put('day',xd);ui.sheet=null;toast('Выходной: '+dayLabel(xk));return}
+  if(sh.type==='day'&&sh.pick){
+    var xk=val('sh-date'),xk2=val('sh-date2')||xk;if(!xk)return toast('Укажите дату',true);if(xk<todayKey())return toast('Эта дата уже прошла',true);
+    if(xk2<xk)return toast('«По» не может быть раньше «С»',true);if(addDays(xk,91)<xk2)return toast('Период не длиннее 3 месяцев',true);
+    var xoff=document.getElementById('sh-off').checked,xf=val('sh-from'),xt=val('sh-to');
+    if(!xoff){if(!xf||!xt)return toast('Укажите время',true);if(toMin(xt)<=toMin(xf))return toast('Конец должен быть позже начала',true)}
+    if(sh.old)keysIn(sh.old[0],sh.old[1]).forEach(function(x){if(x>=xk&&x<=xk2)return;var y=dayBy(x);if(y){y.off=false;y.own=false;y.from=y.to=null;tidyDay(y)}});
+    var xn=0;keysIn(xk,xk2).forEach(function(x){var y=ensureDay(x),r=ruleFor(x);xn+=sessionsOn(x).length;
+      if(xoff){y.off=true;put('day',y)}else{y.off=false;if(r&&r.from===xf&&r.to===xt){y.own=false;y.from=y.to=null;tidyDay(y)}else{y.own=true;y.from=xf;y.to=xt;put('day',y)}}});
+    ui.sheet=null;toast((xoff?'Выходной: ':'Время '+xf+'–'+xt+': ')+(xk===xk2?dayLabel(xk):periodLbl(xk,xk2))+(xn?'. Записи в эти дни остались: '+xn:''));return}
   var from=val('sh-from'),to=val('sh-to');
   if(!from||!to)return toast('Укажите время',true);
   if(toMin(to)<=toMin(from))return toast('Конец должен быть позже начала',true);
