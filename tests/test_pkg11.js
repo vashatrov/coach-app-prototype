@@ -32,13 +32,12 @@ const PHOTO = process.env.PHOTO || path.join(__dirname, 'photo.jpg');
   const tabs = await p.$$eval('.ca-tab span:not(.ca-badge)', e => e.map(x => x.textContent));
   ok(tabs.includes('Профиль') && !tabs.includes('Настройки'), 'tab bar ' + tabs);
   let t = await txt();
-  ok(t.includes('Контакты') && t.includes('О себе') && t.includes('Специализация и подход') && t.includes('Формат и стоимость'), 'coach profile groups');
+  ok(t.includes('Контакты') && t.includes('О себе') && t.includes('Специализация и подход') && t.includes('Стоимость') && t.includes('Формат и правила'), 'coach profile groups');
   ok(await p.$eval('[data-input="pformat"]', e => e.value) === 'Онлайн в Zoom или очно в Москве', 'demo format filled');
   await p.fill('[data-input="pcontact"]', '@coach_test'); await p.waitForTimeout(900);
   ok((await st()).prof.contact === '@coach_test', 'coach contact saved');
   await p.selectOption('[data-input="ptz"]', 'Asia/Yekaterinburg'); await p.waitForTimeout(400);
   ok((await st()).prof.tz === 'Asia/Yekaterinburg', 'coach tz saved');
-  await p.fill('[data-input="pprice"]', '6 000 ₽'); await p.waitForTimeout(900);
   // avatar: pick, crop, save
   await act('ava-menu');
   ok(await p.$('[data-act="ava-pick"]') !== null, 'avatar menu');
@@ -58,7 +57,7 @@ const PHOTO = process.env.PHOTO || path.join(__dirname, 'photo.jpg');
   await shot('p11-2-coach-profile');
   await act('open-coachp');
   t = await txt();
-  ok(t.includes('Как видят клиенты') && t.includes('6 000 ₽') && t.includes('@coach_test') && t.includes('Екатеринбург'), 'coach preview page');
+  ok(t.includes('Как видят клиенты') && t.replace(/\u00a0/g, ' ').includes('5 000 ₽') && t.includes('@coach_test') && t.includes('Екатеринбург'), 'coach preview page');
   await back();
   // reviews page
   await act('open-reviews');

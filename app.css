@@ -426,3 +426,6 @@ button.ca-step.ca-more{font-size:14px}
 .ca-orange{color:var(--orange)}
 .ca-offnote{background:rgba(255,149,0,.08)}
 .ca-cq.ca-rsn{background:var(--client-soft)}
+/* pkg 18 */
+.ca-price{color:var(--label);font-weight:500;white-space:nowrap}
+.ca-tag.fmt.pend{background:rgba(255,149,0,.15);color:var(--orange)}
