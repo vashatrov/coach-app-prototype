@@ -429,3 +429,38 @@ button.ca-step.ca-more{font-size:14px}
 /* pkg 18 */
 .ca-price{color:var(--label);font-weight:500;white-space:nowrap}
 .ca-tag.fmt.pend{background:rgba(255,149,0,.15);color:var(--orange)}
+/* new design (beta) */
+.ca-nd .ca-gf{display:none}
+.ca-nd .ca-gf.ca-ndkeep{display:block}
+.ca-nd .ca-gh{font-size:20px;line-height:25px;font-weight:700;text-transform:none;letter-spacing:.2px;color:var(--label)!important;padding:0 4px 8px}
+.ca-nd .ca-group{margin-bottom:22px}
+.ca-nd .ca-role{display:none}
+.ca-nd .ca-new{font-size:0;width:9px;height:9px;padding:0;border-radius:50%;background:#007AFF;vertical-align:1px}
+.ca-nd .ca-card{box-shadow:none!important;background:var(--card)!important}
+.ca-ndh{display:flex;justify-content:space-between;align-items:baseline;margin:4px 20px 10px;font-size:20px;line-height:25px;font-weight:700}
+.ca-ndlink{font-size:15px;font-weight:400;color:var(--accent);background:none;border:0;padding:6px 0;min-height:32px}
+.ca-ndava{background:none;border:0;padding:4px;display:flex;align-items:center}
+.ca-ndhero{padding:16px}
+.ca-ndcap{font-size:12px;letter-spacing:.4px;text-transform:uppercase;color:var(--sec);margin-bottom:8px}
+.ca-ndrow{display:flex;align-items:center;gap:12px}
+.ca-ndbig{font-size:22px;line-height:28px;font-weight:700}
+.ca-ndok{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:15px;color:#248A3D}
+.ca-ndhero .ca-ndbtns{margin-top:12px}
+.ca-ndbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.ca-ndbtns.wide .ca-mini{flex:1 1 0;padding:11px 8px}
+.ca-ndbtns .ca-mini{flex:none;padding:9px 14px;font-size:15px}
+.ca-ndwho{display:flex;align-items:center;gap:10px;padding:12px 16px 4px}
+.ca-ndit{padding:8px 16px 12px 58px;font-size:16px;line-height:21px}
+.ca-ndit+.ca-ndit{border-top:.5px solid var(--sep)}
+.ca-ndquote{font-style:italic}
+.ca-ndempty{padding:18px 16px;text-align:center;color:var(--sec);font-size:15px}
+.ca-ndtime{width:62px;flex:none;font-size:14px;line-height:18px;color:var(--sec)}
+.ca-ndbook{width:100%;display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;border-radius:14px;border:0;background:var(--accent-soft);color:var(--accent);font-size:17px;font-weight:600}
+.ca-ndbook svg{width:20px;height:20px}
+.ca-ndprof{display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 16px 16px;text-align:center}
+.ca-ndname{font-size:24px;line-height:30px;font-weight:700;margin-top:6px}
+.ca-ndq{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 16px 18px;font-style:normal}
+.ca-ndq button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 0;border:0;border-radius:12px;background:var(--card);color:var(--accent);font-size:12px;min-height:56px}
+.ca-ndq button svg{width:22px;height:22px}
+.ca-ndseg{margin:4px 16px 20px}
+.ca-nd .ca-me>.ca-avatar{display:none}
