@@ -1,118 +1,121 @@
 import Foundation
 
-public struct ClientInfo: Identifiable, Hashable, Sendable {
-    public let id: String
-    public var name: String
-    public var archived: Bool
-    public var contact: String
-    public var every: Int?
-
-    public init(id: String, name: String, archived: Bool = false, contact: String = "", every: Int? = nil) {
-        self.id = id
-        self.name = name
-        self.archived = archived
-        self.contact = contact
-        self.every = every
-    }
-
-    public var firstName: String { name.split(separator: " ").first.map(String.init) ?? name }
-}
-
-public enum SessionStatus: String, Sendable {
-    case pending, confirmed, declined, cancelled
-}
-
-public struct SessionInfo: Identifiable, Hashable, Sendable {
-    public let id: String
-    public var clientId: String
-    public var date: Date
-    public var duration: Int
-    public var status: SessionStatus
-    /// Кто должен ответить на запрос: коуч или клиент.
-    public var waitingFor: Role
-    public var online: Bool
-
-    public init(id: String, clientId: String, date: Date, duration: Int = 60,
-                status: SessionStatus = .confirmed, waitingFor: Role = .coach, online: Bool = true) {
-        self.id = id
-        self.clientId = clientId
-        self.date = date
-        self.duration = duration
-        self.status = status
-        self.waitingFor = waitingFor
-        self.online = online
-    }
-
-    public var end: Date { date.addingTimeInterval(TimeInterval(duration * 60)) }
-    public var isActive: Bool { status == .pending || status == .confirmed }
-}
-
-/// Всё, что приложение знает о кабинете после чтения с сервера.
-/// В пакете iOS-1 читаем клиентов, сессии и имя коуча; остальное добавится в следующих пакетах.
+/// Всё, что приложение знает о кабинете после чтения с сервера (`fromRows` в app.js).
 public struct SpaceSnapshot: Equatable, Sendable {
-    public var coachName: String = ""
-    public var clients: [ClientInfo] = []
-    public var sessions: [SessionInfo] = []
+    public var role: Role = .coach
+    public var profile = CoachProfile()
+    public var clients: [Client] = []
+    public var sessions: [Session] = []
+    /// Занятое время других клиентов (видит только клиент).
+    public var busy: [BusySlot] = []
+    public var tasks: [TaskItem] = []
+    public var trash: [TaskItem] = []
+    public var goals: [Goal] = []
+    public var notes: [Note] = []
+    public var diary: [DiaryEntry] = []
+    public var feedback: [Feedback] = []
+    public var intakes: [Intake] = []
+    public var photos: [TaskPhoto] = []
+    public var days: [DaySchedule] = []
     /// id клиента → код приглашения (только у коуча).
     public var links: [String: String] = [:]
+    /// false, пока с сервера или из кэша ничего не пришло.
+    public var isLoaded = false
 
     public init() {}
 
-    public static func from(rows: [Row], role: Role, clientId: String?) -> SpaceSnapshot {
+    public var coachName: String { profile.coachName }
+
+    public static func from(rows: [Row], role: Role, clientId: String?, now: Date = Date()) -> SpaceSnapshot {
         var s = SpaceSnapshot()
-        for r in rows where r.kind == "client" {
-            s.clients.append(ClientInfo(
-                id: r.id,
-                name: r["name"].string.flatMap { $0.isEmpty ? nil : $0 } ?? "Без имени",
-                archived: r["archived"].truthy,
-                contact: r["contact"].string ?? "",
-                every: r["every"].int
-            ))
+        s.role = role
+        s.isLoaded = true
+        s.clients = rows.filter { $0.kind == "client" }.map(Client.init(row:))
+        if role == .client {
+            s.clients = s.clients.filter { $0.id == clientId || s.clients.count == 1 }
         }
         let ids = Set(s.clients.map(\.id))
+        func known(_ r: Row) -> Bool { r["cid"].string.map(ids.contains) ?? false }
+
         for r in rows {
             switch r.kind {
             case "profile":
-                s.coachName = r["coachName"].string ?? ""
+                s.profile = CoachProfile(row: r)
+            case "day":
+                if let d = DaySchedule(row: r) { s.days.append(d) }
             case "session":
-                guard let cid = r["cid"].string, ids.contains(cid),
-                      let date = DateParse.parse(r["date"].string) else { continue }
-                s.sessions.append(SessionInfo(
-                    id: r.id,
-                    clientId: cid,
-                    date: date,
-                    duration: r["dur"].int ?? 60,
-                    status: SessionStatus(rawValue: r["status"].string ?? "") ?? .confirmed,
-                    waitingFor: r["wait"].string == "client" ? .client : .coach,
-                    online: r["fmt"].string != "offline"
-                ))
+                if known(r) {
+                    if let x = Session(row: r) { s.sessions.append(x) }
+                } else if let date = DateParse.parse(r["date"].string) {
+                    s.busy.append(BusySlot(date: date, duration: r["dur"].int ?? 60,
+                                           status: SessionStatus(rawValue: r["status"].string ?? "") ?? .confirmed))
+                }
+            case "note":
+                // Свободная заметка коуча может быть без клиента.
+                s.notes.append(Note(row: r, role: role))
+            case "pnote", "snote", "csnote":
+                s.notes.append(Note(row: r, role: role))
+            case "goal" where known(r):
+                if let g = Goal(row: r, now: now) { s.goals.append(g) }
+            case "task" where known(r):
+                guard let t = TaskItem(row: r) else { break }
+                if t.deletedAt == nil {
+                    s.tasks.append(t)
+                } else if role == .coach || t.createdBy == .client {
+                    s.trash.append(t)
+                }
+            case "intake" where known(r):
+                if let x = Intake(row: r) { s.intakes.append(x) }
+            case "fb" where known(r):
+                if let x = Feedback(row: r) { s.feedback.append(x) }
+            case "diary" where known(r):
+                if let x = DiaryEntry(row: r) { s.diary.append(x) }
+            case "img" where known(r):
+                if let x = TaskPhoto(row: r) { s.photos.append(x) }
             default:
                 break
             }
         }
         s.clients.sort { $0.name.localizedCompare($1.name) == .orderedAscending }
         s.sessions.sort { $0.date < $1.date }
-        if role == .client {
-            let keep = s.clients.filter { $0.id == clientId || s.clients.count == 1 }
-            s.clients = keep
-            let kept = Set(keep.map(\.id))
-            s.sessions = s.sessions.filter { kept.contains($0.clientId) }
-        }
+        s.tasks.sort { $0.order < $1.order }
+        s.goals.sort { $0.order < $1.order }
+        s.attachOldTasks(now: now)
         return s
     }
 
-    public func client(_ id: String) -> ClientInfo? { clients.first { $0.id == id } }
-    public var activeClients: [ClientInfo] { clients.filter { !$0.archived } }
-    public var archivedClients: [ClientInfo] { clients.filter(\.archived) }
+    /// Старые задания без поля `sid` привязываем к последней сессии перед созданием (`normC` в app.js).
+    private mutating func attachOldTasks(now: Date) {
+        for i in tasks.indices where tasks[i].raw["sid"] == nil {
+            let t = tasks[i]
+            let created = t.order > 1e12 ? min(Date(timeIntervalSince1970: t.order / 1000), now) : now
+            let past = sessions.filter { $0.clientId == t.clientId && $0.isPast(now) }
+            tasks[i].sessionId = (past.last { $0.end <= created } ?? past.last)?.id
+        }
+    }
+
+    public func client(_ id: String) -> Client? { clients.first { $0.id == id } }
+    public func session(_ id: String?) -> Session? { id.flatMap { id in sessions.first { $0.id == id } } }
+    public func goal(_ id: String?) -> Goal? { id.flatMap { id in goals.first { $0.id == id } } }
+    public func sessions(of clientId: String) -> [Session] { sessions.filter { $0.clientId == clientId } }
+    public func tasks(of clientId: String) -> [TaskItem] { tasks.filter { $0.clientId == clientId } }
+    public func goals(of clientId: String) -> [Goal] { goals.filter { $0.clientId == clientId } }
+    public func intake(of clientId: String) -> Intake? { intakes.first { $0.clientId == clientId } }
+    public func review(of clientId: String) -> Feedback? { feedback.first { $0.clientId == clientId && $0.sessionId == nil } }
+    public func about(_ clientId: String) -> Note? { notes.first { $0.kind == .aboutClient && $0.clientId == clientId } }
+    public func note(_ kind: NoteKind, session id: String) -> Note? { notes.first { $0.kind == kind && $0.sessionId == id } }
+
+    public var activeClients: [Client] { clients.filter { !$0.isArchived } }
+    public var archivedClients: [Client] { clients.filter(\.isArchived) }
 
     /// Ближайшие активные сессии, которые ещё не закончились.
-    public func upcoming(after now: Date = Date(), clientId: String? = nil) -> [SessionInfo] {
+    public func upcoming(after now: Date = Date(), clientId: String? = nil) -> [Session] {
         sessions.filter { $0.isActive && $0.end > now && (clientId == nil || $0.clientId == clientId) }
     }
 
     /// Запросы на запись, которые ждут ответа от этой стороны.
-    public func requests(waitingFor role: Role, after now: Date = Date()) -> [SessionInfo] {
-        sessions.filter { $0.status == .pending && $0.waitingFor == role && $0.end > now }
+    public func requests(waitingFor role: Role, after now: Date = Date()) -> [Session] {
+        sessions.filter { $0.status == .pending && $0.waitingFor == role && $0.date > now }
     }
 }
 

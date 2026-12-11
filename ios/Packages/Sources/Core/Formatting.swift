@@ -46,7 +46,7 @@ public enum Fmt {
     private static let time = make("HH:mm")
 
     public static func time(_ d: Date) -> String { time.string(from: d) }
-    public static func range(_ s: SessionInfo) -> String { "\(time(s.date))–\(time(s.end))" }
+    public static func range(_ s: Session) -> String { "\(time(s.date))–\(time(s.end))" }
 
     /// «Сегодня», «Завтра» или «пт, 12 декабря».
     public static func day(_ d: Date, now: Date = Date(), calendar: Calendar = .current) -> String {
@@ -61,7 +61,7 @@ public enum Fmt {
         return s.prefix(1).uppercased() + s.dropFirst()
     }
 
-    public static func session(_ s: SessionInfo, now: Date = Date()) -> String {
+    public static func session(_ s: Session, now: Date = Date()) -> String {
         "\(day(s.date, now: now)), \(range(s))"
     }
 
@@ -77,5 +77,78 @@ public enum Fmt {
         let parts = name.split(separator: " ").prefix(2)
         let letters = parts.compactMap { $0.first.map { String($0).uppercased() } }.joined()
         return letters.isEmpty ? "?" : letters
+    }
+
+    private static let shortMonth = make("d MMM")
+
+    /// «12 дек».
+    public static func shortDay(_ d: Date) -> String {
+        shortMonth.string(from: d).replacingOccurrences(of: ".", with: "")
+    }
+    /// «12 дек 10:00».
+    public static func stamp(_ d: Date) -> String { "\(shortDay(d)) \(time(d))" }
+    /// «пт, 12 декабря», без «Сегодня» и «Завтра»: для текстов, которые живут дольше одного дня.
+    public static func date(_ d: Date) -> String { "\(shortWeekday.string(from: d)), \(dayMonth.string(from: d))" }
+    /// «пт, 12 декабря, 10:00–11:00».
+    public static func dated(_ s: Session) -> String { "\(date(s.date)), \(range(s))" }
+    /// «Сегодня, 10:00», «Завтра, 10:00» или «пт, 12 декабря, 10:00».
+    public static func when(_ d: Date, now: Date = Date()) -> String { "\(day(d, now: now)), \(time(d))" }
+
+    /// «1 ч 30 мин».
+    public static func duration(_ minutes: Int) -> String {
+        let h = minutes / 60, m = minutes % 60
+        let parts = [h > 0 ? "\(h) ч" : nil, m > 0 ? "\(m) мин" : nil].compactMap { $0 }
+        return parts.isEmpty ? "0 мин" : parts.joined(separator: " ")
+    }
+
+    /// «1,5» часа из минут.
+    public static func hours(_ minutes: Int) -> String {
+        let tenths = Int((Double(minutes) / 6).rounded())
+        return tenths % 10 == 0 ? "\(tenths / 10)" : "\(tenths / 10),\(tenths % 10)"
+    }
+
+    /// «22 000 ₽».
+    public static func rub(_ value: Double) -> String {
+        let digits = String(Int(value.rounded()))
+        var out = ""
+        for (i, ch) in digits.enumerated() {
+            if i > 0 && (digits.count - i) % 3 == 0 && out != "-" { out.append("\u{00A0}") }
+            out.append(ch)
+        }
+        return out + "\u{00A0}₽"
+    }
+
+    public static func capitalized(_ s: String) -> String { s.prefix(1).uppercased() + s.dropFirst() }
+
+    public static func firstLine(_ s: String) -> String {
+        let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
+        return t.split(separator: "\n", maxSplits: 1).first.map(String.init) ?? t
+    }
+
+    private static let zones: [String: String] = [
+        "Europe/Kaliningrad": "Калининград", "Europe/Moscow": "Москва", "Europe/Samara": "Самара",
+        "Asia/Yekaterinburg": "Екатеринбург", "Asia/Omsk": "Омск", "Asia/Novosibirsk": "Новосибирск",
+        "Asia/Krasnoyarsk": "Красноярск", "Asia/Irkutsk": "Иркутск", "Asia/Yakutsk": "Якутск",
+        "Asia/Vladivostok": "Владивосток", "Asia/Magadan": "Магадан", "Asia/Kamchatka": "Камчатка",
+    ]
+
+    /// «Москва (UTC+3)».
+    public static func zone(_ id: String, now: Date = Date()) -> String {
+        guard !id.isEmpty else { return "" }
+        let city = zones[id] ?? id.split(separator: "/").last.map { $0.replacingOccurrences(of: "_", with: " ") } ?? id
+        guard let z = TimeZone(identifier: id) else { return city }
+        let h = Int((Double(z.secondsFromGMT(for: now)) / 3600).rounded())
+        return "\(city) (UTC\(h >= 0 ? "+" : "−")\(abs(h)))"
+    }
+
+    /// «Новосибирск (UTC+7) · сейчас 14:05 · на 4 ч позже вас».
+    public static func zoneNow(_ id: String, now: Date = Date(), local: TimeZone = .current) -> String {
+        guard let z = TimeZone(identifier: id) else { return zone(id, now: now) }
+        let f = make("HH:mm")
+        f.timeZone = z
+        var text = "\(zone(id, now: now)) · сейчас \(f.string(from: now))"
+        let diff = Int((Double(z.secondsFromGMT(for: now) - local.secondsFromGMT(for: now)) / 3600).rounded())
+        if diff != 0 { text += " · на \(abs(diff)) ч \(diff > 0 ? "позже" : "раньше") вас" }
+        return text
     }
 }

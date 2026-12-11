@@ -75,7 +75,7 @@ struct TodayView: View {
 
 struct NextSessionCard: View {
     @Environment(\.palette) private var p
-    let session: SessionInfo
+    let session: Session
     let name: String
     var showsClient: Bool = true
 

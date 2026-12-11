@@ -22,7 +22,7 @@ public struct ClientShell: View {
     enum Tab: Hashable { case home, tasks, diary, coach }
     @State private var tab: Tab = .home
 
-    private var me: ClientInfo? { snapshot.clients.first }
+    private var me: Client? { snapshot.clients.first }
     private var myName: String { me?.name ?? account.name }
     private var coachName: String { snapshot.coachName.isEmpty ? account.coachName : snapshot.coachName }
 

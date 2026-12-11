@@ -14,7 +14,7 @@ struct ClientsView: View {
     @State private var query = ""
     @State private var archive = false
 
-    private var list: [ClientInfo] {
+    private var list: [Client] {
         let base = archive ? snapshot.archivedClients : snapshot.activeClients
         let q = query.trimmingCharacters(in: .whitespaces)
         return q.isEmpty ? base : base.filter { $0.name.localizedCaseInsensitiveContains(q) }
@@ -74,7 +74,7 @@ struct ClientsView: View {
         .hiddenNavigationBar()
     }
 
-    private func subtitle(for c: ClientInfo) -> String {
+    private func subtitle(for c: Client) -> String {
         if let s = snapshot.upcoming(clientId: c.id).first {
             return Fmt.session(s)
         }
@@ -84,7 +84,7 @@ struct ClientsView: View {
 
 struct ClientCardPlaceholder: View {
     @Environment(\.palette) private var p
-    let client: ClientInfo
+    let client: Client
     let snapshot: SpaceSnapshot
 
     var body: some View {
