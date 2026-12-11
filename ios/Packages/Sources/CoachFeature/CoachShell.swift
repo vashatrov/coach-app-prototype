@@ -74,6 +74,6 @@ struct PlaceholderTab: View {
             .padding(.horizontal, 20)
         }
         .screenBackground()
-        .toolbar(.hidden, for: .navigationBar)
+        .hiddenNavigationBar()
     }
 }

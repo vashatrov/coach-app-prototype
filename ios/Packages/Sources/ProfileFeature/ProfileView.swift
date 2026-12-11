@@ -108,7 +108,7 @@ public struct ProfileView: View {
             }
             .screenBackground()
             .navigationTitle("Профиль")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Готово", action: onClose)

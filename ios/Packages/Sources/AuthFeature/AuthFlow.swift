@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 import Core
 import DesignSystem
 
@@ -109,7 +108,7 @@ struct CoachEntryView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         SectionLabel("Ссылка или код кабинета")
                         TextField("https://…#coach=k…", text: $code, axis: .vertical)
-                            .textInputAutocapitalization(.never)
+                            .noAutocapitalization()
                             .autocorrectionDisabled()
                             .lineLimit(1...3)
                             .fieldStyle()
@@ -119,7 +118,7 @@ struct CoachEntryView: View {
                     }
                     HStack(spacing: 12) {
                         Button {
-                            if let s = UIPasteboard.general.string { code = s }
+                            if let s = Clipboard.string { code = s }
                         } label: {
                             Text("Вставить")
                         }
@@ -143,7 +142,7 @@ struct CoachEntryView: View {
             .padding(.bottom, 32)
         }
         .screenBackground()
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .onChange(of: creating) { _, _ in error = nil }
     }
 
@@ -176,7 +175,7 @@ struct ClientEntryView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     SectionLabel("Приглашение от коуча")
                     TextField("https://…#join=c…", text: $code, axis: .vertical)
-                        .textInputAutocapitalization(.never)
+                        .noAutocapitalization()
                         .autocorrectionDisabled()
                         .lineLimit(1...3)
                         .fieldStyle()
@@ -186,7 +185,7 @@ struct ClientEntryView: View {
                 }
                 HStack(spacing: 12) {
                     Button {
-                        if let s = UIPasteboard.general.string { code = s }
+                        if let s = Clipboard.string { code = s }
                     } label: {
                         Text("Вставить")
                     }
@@ -214,6 +213,6 @@ struct ClientEntryView: View {
             .padding(.bottom, 32)
         }
         .screenBackground()
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
     }
 }

@@ -71,7 +71,7 @@ struct ClientsView: View {
         .refreshable { await onRefresh() }
         .scrollDismissesKeyboard(.immediately)
         .screenBackground()
-        .toolbar(.hidden, for: .navigationBar)
+        .hiddenNavigationBar()
     }
 
     private func subtitle(for c: ClientInfo) -> String {
@@ -109,6 +109,6 @@ struct ClientCardPlaceholder: View {
             .padding(.bottom, 24)
         }
         .screenBackground()
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
     }
 }

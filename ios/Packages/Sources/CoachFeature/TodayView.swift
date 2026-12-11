@@ -69,7 +69,7 @@ struct TodayView: View {
         }
         .refreshable { await onRefresh() }
         .screenBackground()
-        .toolbar(.hidden, for: .navigationBar)
+        .hiddenNavigationBar()
     }
 }
 

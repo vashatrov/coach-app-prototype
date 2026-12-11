@@ -112,7 +112,7 @@ struct ClientHomeView: View {
         }
         .refreshable { await onRefresh() }
         .screenBackground()
-        .toolbar(.hidden, for: .navigationBar)
+        .hiddenNavigationBar()
     }
 }
 
@@ -143,7 +143,7 @@ struct CoachPageView: View {
             .padding(.horizontal, 20)
         }
         .screenBackground()
-        .toolbar(.hidden, for: .navigationBar)
+        .hiddenNavigationBar()
     }
 }
 
@@ -164,6 +164,6 @@ struct ClientPlaceholder: View {
             .padding(.horizontal, 20)
         }
         .screenBackground()
-        .toolbar(.hidden, for: .navigationBar)
+        .hiddenNavigationBar()
     }
 }

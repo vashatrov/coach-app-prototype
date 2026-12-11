@@ -1,4 +1,9 @@
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#elseif canImport(AppKit)
+import AppKit
+#endif
 
 /// Кнопка-аватар в углу заголовка: открывает профиль.
 public struct ProfileButton: View {
@@ -54,5 +59,61 @@ public struct Tag: View {
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
             .background(c.opacity(0.12), in: Capsule())
+    }
+}
+
+// MARK: - Модификаторы, которые есть только на iOS
+// Пакет собирается и под macOS (для `swift test`), поэтому iOS-only вызовы
+// собраны здесь, за проверкой платформы.
+
+public extension View {
+    /// Заголовок навигации маленьким шрифтом по центру.
+    @ViewBuilder func inlineNavigationTitle() -> some View {
+        #if os(iOS)
+        navigationBarTitleDisplayMode(.inline)
+        #else
+        self
+        #endif
+    }
+
+    /// Скрыть верхнюю панель навигации.
+    @ViewBuilder func hiddenNavigationBar() -> some View {
+        #if os(iOS)
+        toolbar(.hidden, for: .navigationBar)
+        #else
+        self
+        #endif
+    }
+
+    /// Без автозаглавных букв (почта, коды).
+    @ViewBuilder func noAutocapitalization() -> some View {
+        #if os(iOS)
+        textInputAutocapitalization(.never)
+        #else
+        self
+        #endif
+    }
+
+    /// Цвет фона верхней панели и панели вкладок.
+    @ViewBuilder func barBackgrounds(nav: Color, tab: Color) -> some View {
+        #if os(iOS)
+        toolbarBackground(nav, for: .navigationBar)
+            .toolbarBackground(tab, for: .tabBar)
+        #else
+        self
+        #endif
+    }
+}
+
+/// Буфер обмена.
+public enum Clipboard {
+    public static var string: String? {
+        #if canImport(UIKit)
+        UIPasteboard.general.string
+        #elseif canImport(AppKit)
+        NSPasteboard.general.string(forType: .string)
+        #else
+        nil
+        #endif
     }
 }

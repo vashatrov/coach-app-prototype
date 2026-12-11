@@ -20,8 +20,7 @@ private struct ScreenBackground: ViewModifier {
         content
             .foregroundStyle(p.text)
             .background(p.background.ignoresSafeArea())
-            .toolbarBackground(p.background, for: .navigationBar)
-            .toolbarBackground(p.card, for: .tabBar)
+            .barBackgrounds(nav: p.background, tab: p.card)
     }
 }
 
