@@ -23,7 +23,7 @@ struct ClientsView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
-                ScreenHeader("Клиенты", subtitle: "\(snapshot.activeClients.count) активных") {
+                ScreenHeader("Клиенты", subtitle: "\(snapshot.activeClients.count) \(Fmt.plural(snapshot.activeClients.count, "активный", "активных", "активных"))") {
                     ProfileButton(initials: initials, action: onProfile)
                 }
                 if case .failed(let message) = sync {
@@ -101,7 +101,7 @@ struct ClientCardPlaceholder: View {
                 .padding(.top, 8)
 
                 if let s = snapshot.upcoming(clientId: client.id).first {
-                    NextSessionCard(session: s, name: client.name)
+                    NextSessionCard(session: s, name: client.name, showsClient: false)
                 }
                 ComingSoon("Обзор · Сессии · Цели · Заметки", package: "iOS-2", icon: "rectangle.stack")
             }

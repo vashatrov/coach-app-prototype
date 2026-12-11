@@ -54,6 +54,7 @@ public struct CoachShell: View {
             .tabItem { Label("Заметки", systemImage: "note.text") }
             .tag(Tab.notes)
         }
+        .environment(\.symbolVariants, .none)
     }
 }
 

@@ -55,6 +55,7 @@ public struct ClientShell: View {
             .tabItem { Label("Коуч", systemImage: "person.crop.circle") }
             .tag(Tab.coach)
         }
+        .environment(\.symbolVariants, .none)
     }
 }
 

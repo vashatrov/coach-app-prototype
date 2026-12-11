@@ -87,6 +87,12 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(Fmt.initials(""), "?")
     }
 
+    func testPlural() {
+        let f = { (n: Int) in Fmt.plural(n, "клиент", "клиента", "клиентов") }
+        XCTAssertEqual([1, 2, 5, 11, 12, 21, 22, 25, 111, 104].map(f),
+                       ["клиент", "клиента", "клиентов", "клиентов", "клиентов", "клиент", "клиента", "клиентов", "клиентов", "клиента"])
+    }
+
     func testChannels() {
         let a = Account(role: .coach, code: "kabc", name: "Вова")
         XCTAssertEqual(a.channels(links: ["c1": "cB", "c2": "cA"]), ["ca:kabc", "ca:cA", "ca:cB"])

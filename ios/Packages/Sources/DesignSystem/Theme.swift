@@ -42,8 +42,8 @@ public struct Palette: Equatable, Sendable {
         self.background = Color(hex: bg)
         self.card = Color(hex: card)
         self.text = Color(hex: text)
-        self.secondary = Color(hex: text, alpha: dark ? 0.62 : 0.58)
-        self.tertiary = Color(hex: text, alpha: dark ? 0.36 : 0.32)
+        self.secondary = Color(hex: text, alpha: dark ? 0.68 : 0.64)
+        self.tertiary = Color(hex: text, alpha: dark ? 0.50 : 0.46)
         self.separator = Color(hex: text, alpha: dark ? 0.14 : 0.10)
         self.fill = Color(hex: text, alpha: dark ? 0.10 : 0.05)
         self.accent = Color(hex: accent)
@@ -100,7 +100,7 @@ public enum ThemeChoice: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .system: return "Днём Лён, ночью Графит"
         case .linen: return "Тёплый светлый"
-        case .sage: return "Светлый, зеленовато-серый"
+        case .sage: return "Светлый, зеленоватый"
         case .mist: return "Холодный светлый"
         case .graphite: return "Тёмный, шампань"
         case .mocha: return "Тёплый тёмный"

@@ -77,6 +77,7 @@ struct NextSessionCard: View {
     @Environment(\.palette) private var p
     let session: SessionInfo
     let name: String
+    var showsClient: Bool = true
 
     var body: some View {
         Card(padding: 18) {
@@ -90,20 +91,30 @@ struct NextSessionCard: View {
                         Tag("ждёт ответа", color: p.warning)
                     }
                 }
-                HStack(spacing: 14) {
-                    AvatarView(initials: Fmt.initials(name), size: 52)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(name)
-                            .font(.cardTitle)
-                        Text(Fmt.session(session))
-                            .font(.subheadline)
-                            .foregroundStyle(p.secondary)
-                        Text(session.online ? "Онлайн" : "Очно")
-                            .font(.footnote)
-                            .foregroundStyle(p.tertiary)
+                if showsClient {
+                    HStack(spacing: 14) {
+                        AvatarView(initials: Fmt.initials(name), size: 52)
+                        details(title: name, subtitle: Fmt.session(session))
                     }
+                } else {
+                    details(title: Fmt.session(session), subtitle: nil)
                 }
             }
+        }
+    }
+
+    private func details(title: String, subtitle: String?) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.cardTitle)
+            if let subtitle {
+                Text(subtitle)
+                    .font(.subheadline)
+                    .foregroundStyle(p.secondary)
+            }
+            Text(session.online ? "Онлайн" : "Очно")
+                .font(.footnote)
+                .foregroundStyle(p.secondary)
         }
     }
 }
