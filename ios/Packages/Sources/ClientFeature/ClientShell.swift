@@ -32,30 +32,29 @@ public struct ClientShell: View {
                 ClientHomeView(snapshot: snapshot, sync: sync, myName: myName, coachName: coachName,
                                onProfile: onProfile, onRefresh: onRefresh)
             }
-            .tabItem { Label("Главная", systemImage: "house") }
+            .tabItem { Label { Text("Главная") } icon: { Image(systemName: "house").environment(\.symbolVariants, .none) } }
             .tag(Tab.home)
 
             NavigationStack {
                 ClientPlaceholder(title: "Задания", soon: "Задания, шаги и большие цели", package: "iOS-4",
                                   icon: "checklist", initials: Fmt.initials(myName), onProfile: onProfile)
             }
-            .tabItem { Label("Задания", systemImage: "checklist") }
+            .tabItem { Label { Text("Задания") } icon: { Image(systemName: "checklist").environment(\.symbolVariants, .none) } }
             .tag(Tab.tasks)
 
             NavigationStack {
                 ClientPlaceholder(title: "Дневник", soon: "Настроение и записи дня", package: "iOS-5",
                                   icon: "book.closed", initials: Fmt.initials(myName), onProfile: onProfile)
             }
-            .tabItem { Label("Дневник", systemImage: "book.closed") }
+            .tabItem { Label { Text("Дневник") } icon: { Image(systemName: "book.closed").environment(\.symbolVariants, .none) } }
             .tag(Tab.diary)
 
             NavigationStack {
                 CoachPageView(coachName: coachName, initials: Fmt.initials(myName), onProfile: onProfile)
             }
-            .tabItem { Label("Коуч", systemImage: "person.crop.circle") }
+            .tabItem { Label { Text("Коуч") } icon: { Image(systemName: "person.crop.circle").environment(\.symbolVariants, .none) } }
             .tag(Tab.coach)
         }
-        .environment(\.symbolVariants, .none)
     }
 }
 

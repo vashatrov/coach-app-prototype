@@ -31,30 +31,29 @@ public struct CoachShell: View {
             NavigationStack {
                 TodayView(snapshot: snapshot, sync: sync, initials: initials, onProfile: onProfile, onRefresh: onRefresh)
             }
-            .tabItem { Label("Сегодня", systemImage: "sun.max") }
+            .tabItem { Label { Text("Сегодня") } icon: { Image(systemName: "sun.max").environment(\.symbolVariants, .none) } }
             .tag(Tab.today)
 
             NavigationStack {
                 ClientsView(snapshot: snapshot, sync: sync, initials: initials, onProfile: onProfile, onRefresh: onRefresh)
             }
-            .tabItem { Label("Клиенты", systemImage: "person.2") }
+            .tabItem { Label { Text("Клиенты") } icon: { Image(systemName: "person.2").environment(\.symbolVariants, .none) } }
             .tag(Tab.clients)
 
             NavigationStack {
                 PlaceholderTab(title: "Календарь", soon: "Неделя, свободные окна и запись", package: "iOS-3",
                                icon: "calendar", initials: initials, onProfile: onProfile)
             }
-            .tabItem { Label("Календарь", systemImage: "calendar") }
+            .tabItem { Label { Text("Календарь") } icon: { Image(systemName: "calendar").environment(\.symbolVariants, .none) } }
             .tag(Tab.calendar)
 
             NavigationStack {
                 PlaceholderTab(title: "Заметки", soon: "Заметки к сессиям и о клиентах", package: "iOS-5",
                                icon: "note.text", initials: initials, onProfile: onProfile)
             }
-            .tabItem { Label("Заметки", systemImage: "note.text") }
+            .tabItem { Label { Text("Заметки") } icon: { Image(systemName: "note.text").environment(\.symbolVariants, .none) } }
             .tag(Tab.notes)
         }
-        .environment(\.symbolVariants, .none)
     }
 }
 
