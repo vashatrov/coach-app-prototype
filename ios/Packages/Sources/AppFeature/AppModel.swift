@@ -17,6 +17,9 @@ final class AppModel {
     @ObservationIgnored private let api: API
     @ObservationIgnored private let store: LocalStore
     @ObservationIgnored private let defaults: UserDefaults
+    /// Кто ставит напоминания «Придёте?». В тестах никто.
+    @ObservationIgnored private let remind: (Account, [VisitReminder]) -> Void
+    @ObservationIgnored private var reminders: [VisitReminder]?
     @ObservationIgnored private var live: LiveSignal?
     @ObservationIgnored private var pollTask: Task<Void, Never>?
     @ObservationIgnored private var generation = 0
@@ -32,7 +35,9 @@ final class AppModel {
     static let accountsKey = "coachapp.accounts"
     static let currentKey = "coachapp.current"
 
-    init(api: API = API(), defaults: UserDefaults = .standard) {
+    init(api: API = API(), defaults: UserDefaults = .standard,
+         remind: @escaping (Account, [VisitReminder]) -> Void = { _, _ in }) {
+        self.remind = remind
         self.api = api
         self.defaults = defaults
         store = LocalStore(defaults: defaults)
@@ -49,6 +54,7 @@ final class AppModel {
 
     private func openCabinet() {
         pending = []
+        reminders = nil
         writes = nil
         writeCount += 1
         guard let a = current else {
@@ -123,6 +129,7 @@ final class AppModel {
                 cabinet.feed = feed
                 store.save(feed, for: a)
             }
+            updateReminders()
             SnapshotCache.write(rows: rows, links: links, for: a)
             rememberNames(for: a, from: cabinet.snapshot)
             await live?.listen(to: a.channels(links: links)) { [weak self] in
@@ -142,6 +149,14 @@ final class AppModel {
         var s = SpaceSnapshot.from(rows: serverRows.applying(pending.map(\.change)), role: a.role, clientId: a.clientId)
         s.links = links ?? cabinet.snapshot.links
         if s != cabinet.snapshot { cabinet.snapshot = s }
+    }
+
+    private func updateReminders() {
+        guard let cabinet, cabinet.account.role == .client else { return }
+        let plan = VisitReminder.plan(cabinet.snapshot, now: Date())
+        guard plan != reminders else { return }
+        reminders = plan
+        remind(cabinet.account, plan)
     }
 
     // MARK: запись
@@ -188,6 +203,9 @@ final class AppModel {
 
     private func invite(_ clientId: String) async throws -> String {
         guard let cabinet else { return "" }
+        // Нового клиента сервер должен узнать раньше, чем мы попросим для него ссылку.
+        await writes?.value
+        guard cabinet.snapshot.client(clientId) != nil else { throw BackendError.notFound("Клиент не сохранился") }
         let code = try await api.invite(cabinet.account, clientId: clientId)
         cabinet.snapshot.links[clientId] = code
         await live?.listen(to: cabinet.account.channels(links: cabinet.snapshot.links)) { [weak self] in
@@ -251,6 +269,7 @@ final class AppModel {
         accounts.removeAll { $0.id == account.id }
         SnapshotCache.remove(account)
         store.remove(account)
+        if account.role == .client { remind(account, []) }
         if account.id == currentId {
             stop()
             currentId = nil

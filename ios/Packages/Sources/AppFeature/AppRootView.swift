@@ -7,12 +7,12 @@ import ClientFeature
 import ProfileFeature
 
 public enum AppInfo {
-    public static let version = "Версия iOS 0.2 · пакет iOS-2 · сервер: схема v14"
+    public static let version = "Версия iOS 0.3 · пакет iOS-3 · сервер: схема v14"
 }
 
 /// Корень приложения: вход, или вкладки коуча, или вкладки клиента.
 public struct AppRootView: View {
-    @State private var model = AppModel()
+    @State private var model = AppModel(remind: VisitNotifications.update)
     @State private var theme = ThemeStore()
     @State private var showProfile = false
     @State private var showAddAccount = false
