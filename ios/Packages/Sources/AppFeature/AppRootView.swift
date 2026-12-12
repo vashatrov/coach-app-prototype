@@ -7,7 +7,7 @@ import ClientFeature
 import ProfileFeature
 
 public enum AppInfo {
-    public static let version = "Версия iOS 0.3 · пакет iOS-3 · сервер: схема v14"
+    public static let version = "Версия iOS 0.3.1 · пакет iOS-3 · сервер: схема v14"
 }
 
 /// Корень приложения: вход, или вкладки коуча, или вкладки клиента.

@@ -175,7 +175,7 @@ private struct SessionContent: View {
                 }
                 if isAhead && session.status == .confirmed && session.visit == nil {
                     Text(cabinet.rules.needsVisit(session) ? "Клиент пока не подтвердил визит"
-                         : "За 30 часов до начала клиент получит напоминание подтвердить визит")
+                         : "Примерно за 30 часов до начала клиент получит напоминание подтвердить визит")
                         .font(.footnote).foregroundStyle(p.secondary)
                 }
             }

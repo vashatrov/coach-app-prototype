@@ -67,10 +67,9 @@ public struct Rules: Sendable {
     public func past(of clientId: String) -> [Session] { space.sessions(of: clientId).filter { $0.isPast(now) } }
     public func lastPast(of clientId: String) -> Session? { past(of: clientId).last }
 
-    /// За 30 часов до начала клиента просят подтвердить, что он придёт.
+    /// С момента напоминания (за 30 часов, а если это ночь, то с вечера накануне) клиента просят подтвердить визит.
     public func needsVisit(_ s: Session) -> Bool {
-        let left = s.date.timeIntervalSince(now)
-        return s.status == .confirmed && s.visit == nil && left > 0 && left <= 30 * Self.hour
+        s.status == .confirmed && s.visit == nil && s.date > now && VisitReminder.time(for: s.date, calendar: calendar) <= now
     }
 
     /// Отмена или перенос сейчас были бы поздними (меньше 24 часов).

@@ -236,7 +236,7 @@ public extension Action {
 
 // MARK: «Придёте?»
 
-/// Напоминание на телефоне клиента за 30 часов до сессии.
+/// Напоминание на телефоне клиента за 30 часов до сессии, но не ночью.
 public struct VisitReminder: Hashable, Sendable {
     public let sessionId: String
     public let at: Date
@@ -246,11 +246,25 @@ public struct VisitReminder: Hashable, Sendable {
     /// Айфон хранит не больше 64 уведомлений, берём ближайшие.
     static let limit = 30
 
+    /// Тихие часы: с 22:00 до 9:00 не беспокоим, напоминаем накануне в 21:00.
+    static let quietFrom = 22, quietTo = 9, evening = 21
+
+    /// Когда напомнить о сессии, которая начинается в `date`.
+    public static func time(for date: Date, calendar: Calendar = .current) -> Date {
+        let at = date.addingTimeInterval(-30 * Rules.hour)
+        let hour = calendar.component(.hour, from: at)
+        guard hour >= quietFrom || hour < quietTo else { return at }
+        // До 9 утра последний вечер был вчера.
+        let day = hour < quietTo ? calendar.date(byAdding: .day, value: -1, to: at) ?? at : at
+        return calendar.date(bySettingHour: evening, minute: 0, second: 0, of: day) ?? at
+    }
+
     public static func plan(_ space: SpaceSnapshot, now: Date) -> [VisitReminder] {
         guard space.role == .client else { return [] }
         return space.sessions.filter { $0.status == .confirmed && $0.visit == nil }
             .compactMap { s in
-                let at = s.date.addingTimeInterval(-30 * Rules.hour)
+                let at = time(for: s.date)
+                // Время прошло: на главной уже видна просьба подтвердить визит, повторно не шлём.
                 guard at > now else { return nil }
                 return VisitReminder(sessionId: s.id, at: at, title: "Придёте на сессию?",
                                      body: "\(Fmt.dated(s)). Подтвердите визит или перенесите, бесплатно это можно за сутки.")

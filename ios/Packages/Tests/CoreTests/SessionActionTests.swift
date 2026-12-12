@@ -158,4 +158,40 @@ final class SessionActionTests: XCTestCase {
         XCTAssertEqual(plan[0].at, at(13, 12))
         XCTAssertEqual(VisitReminder.plan(rules(rows, role: .coach).space, now: now), [])
     }
+
+    func testQuietHours() throws {
+        func fire(_ fire: Date) -> Date { VisitReminder.time(for: fire.addingTimeInterval(30 * Rules.hour)) }
+        XCTAssertEqual(fire(at(13, 12)), at(13, 12), "днём без изменений")
+        XCTAssertEqual(fire(at(13, 3)), at(12, 21), "ночью: накануне вечером")
+        XCTAssertEqual(fire(at(13, 23, 30)), at(13, 21), "поздно вечером: в 21:00 того же дня")
+        XCTAssertEqual(fire(at(13, 21, 59)), at(13, 21, 59))
+        XCTAssertEqual(fire(at(13, 22)), at(13, 21), "22:00 уже тихий час")
+        XCTAssertEqual(fire(at(13, 8, 59)), at(12, 21))
+        XCTAssertEqual(fire(at(13, 9)), at(13, 9), "9:00 уже можно")
+        XCTAssertEqual(VisitReminder.time(for: at(15, 10)), at(13, 21), "сессия в 10:00")
+    }
+
+    func testQuietHoursAcrossClockChange() throws {
+        // Берлин, ночь на 29 марта 2026: в 2:00 часы переводят на 3:00.
+        var berlin = Calendar(identifier: .gregorian)
+        berlin.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Berlin"))
+        func local(_ d: Int, _ hour: Int) throws -> Date {
+            try XCTUnwrap(berlin.date(from: DateComponents(year: 2026, month: 3, day: d, hour: hour)))
+        }
+        XCTAssertEqual(VisitReminder.time(for: try local(30, 10), calendar: berlin), try local(28, 21))
+    }
+
+    func testVisitIsAskedFromReminderOn() {
+        // Сессия 12 декабря в 20:00: 30 часов до неё будет 11-го в 14:00. Сессия 13-го в 4:00: напоминание 11-го в 21:00.
+        let rows = [h.session("day", h.iso(12, 20)), h.session("night", h.iso(13, 4))]
+        func asked(_ t: Date) -> [String] {
+            let r = Rules(rules(rows).space, now: t)
+            return r.space.sessions.filter(r.needsVisit).map(\.id)
+        }
+        XCTAssertEqual(asked(at(11, 13, 59)), [])
+        XCTAssertEqual(asked(at(11, 14)), ["day"])
+        XCTAssertEqual(asked(at(11, 20, 59)), ["day"])
+        XCTAssertEqual(asked(at(11, 21)), ["day", "night"])
+        XCTAssertEqual(VisitReminder.plan(rules(rows).space, now: at(11, 21)), [], "прошедшее время не повторяем")
+    }
 }
