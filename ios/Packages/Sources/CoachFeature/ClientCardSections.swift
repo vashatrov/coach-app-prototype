@@ -3,6 +3,7 @@ import Core
 import DesignSystem
 import SharedViews
 import TasksFeature
+import NotesFeature
 
 /// «Обзор»: задания, цели в работе, что пришло от клиента.
 struct OverviewSection: View {
@@ -27,38 +28,23 @@ struct OverviewSection: View {
         Card(padding: 14) {
             VStack(alignment: .leading, spacing: 0) {
                 let diary = rules.diary(of: client.id)
-                ValueRow("Дневник", subtitle: diary.first.map {
-                    "\(diary.count) \(Fmt.plural(diary.count, "запись", "записи", "записей")), последняя \(rules.diaryDay($0.day).lowercased())"
-                } ?? "Клиент пока не делился записями")
+                if let last = diary.first {
+                    NavigationLink(value: NoteRoute.diary(clientId: client.id)) {
+                        ValueRow("Дневник", subtitle: "\(diary.count) \(Fmt.plural(diary.count, "запись", "записи", "записей")), последняя \(rules.diaryDay(last.day).lowercased())",
+                                 value: last.mood.map { Rules.moods[$0 - 1] } ?? "", showsChevron: true)
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    ValueRow("Дневник", subtitle: "Клиент пока не делился записями")
+                }
                 RowDivider()
-                review
+                ClientReviewRow(client)
                 RowDivider()
                 NavigationLink(value: CoachRoute.about(client.id)) {
                     ValueRow("Анкета и данные", subtitle: "Ответы, заметки о клиенте, статистика", showsChevron: true)
                 }
                 .buttonStyle(.plain)
             }
-        }
-    }
-
-    @ViewBuilder private var review: some View {
-        let r = cabinet.snapshot.review(of: client.id)
-        let waiting = client.reviewRequestedAt.map { $0 > (r?.at ?? .distantPast) } ?? false
-        if let r {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Text("Отзыв")
-                    Spacer()
-                    Text(String(repeating: "★", count: max(0, min(r.stars ?? 0, 5)))).foregroundStyle(p.accent)
-                        .accessibilityLabel("\(r.stars ?? 0) из 5")
-                }
-                Text(r.text.isEmpty ? "Без текста" : r.text).font(.subheadline).foregroundStyle(p.secondary).lineLimit(3)
-                if r.publishable { Tag("Можно публиковать", color: p.success) }
-                if waiting { Text("Попросили обновить, ждём ответа").font(.footnote).foregroundStyle(p.secondary) }
-            }
-            .padding(.vertical, 11)
-        } else {
-            ValueRow("Отзыв", subtitle: waiting ? "Запрошен, ждём ответа" : "Пока нет")
         }
     }
 }
@@ -158,35 +144,26 @@ struct NotesSection: View {
         if notes.isEmpty {
             Card { Text("Заметок пока нет").foregroundStyle(p.secondary) }
         } else {
-            RowsCard(notes) { n in
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(n.title.isEmpty ? Fmt.firstLine(n.text) : n.title).lineLimit(1)
-                    if !n.title.isEmpty && !n.text.isEmpty {
-                        Text(Fmt.firstLine(n.text)).font(.subheadline).foregroundStyle(p.secondary).lineLimit(1)
-                    }
-                    Text(n.label + (n.sent ? " · отправлено" : "")).font(.footnote).foregroundStyle(n.fromClient ? p.client : p.secondary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, 10)
-            }
+            RowsCard(notes, inset: 15) { NoteRow($0) }
         }
+        NavigationLink("Новая заметка", value: NoteRoute.newNote(clientId: client.id)).buttonStyle(.secondary)
+        Hint("Заметки к сессии пишутся в её карточке")
     }
 }
 
-/// «Данные»: контакты, заметка о клиенте, анкета и статистика.
+/// «Данные о клиенте»: имя, контакты, заметки, анкета и статистика.
 struct AboutClientView: View {
     @Environment(Cabinet.self) private var cabinet
-    @Environment(\.palette) private var p
     let clientId: String
+    @State private var name = ""
     @State private var text = ""
-    @State private var loaded = false
-    @FocusState private var editing: Bool
-
-    private var saved: String { cabinet.snapshot.about(clientId)?.text ?? "" }
 
     var body: some View {
         Screen {
             if let c = cabinet.snapshot.client(clientId) {
+                SectionHeader("Имя и фамилия")
+                AutoSaveField("Имя и фамилия", text: $name, saved: c.name, limit: 100, lines: 1, stripe: false) { cabinet.rename(clientId, $0) }
+                Hint("Клиент тоже может поменять имя у себя")
                 if !c.contact.isEmpty || !c.timeZone.isEmpty {
                     SectionHeader("Контакты")
                     Card(padding: 14) {
@@ -196,61 +173,19 @@ struct AboutClientView: View {
                         }
                     }
                 }
-                SectionHeader("Заметка о клиенте")
-                TextField("Имена близких, работа, договорённости", text: $text, axis: .vertical)
-                    .lineLimit(4...)
-                    .focused($editing)
-                    .padding(.vertical, 12)
-                    .fieldStyle()
-                Text("Видите только вы").font(.footnote).foregroundStyle(p.secondary).frame(maxWidth: .infinity, alignment: .leading)
-                intake
-                stats
+                let about = cabinet.snapshot.about(clientId)
+                SectionHeader("Заметки о клиенте")
+                AutoSaveField("Имена близких, работа, важные события, гипотезы, договорённости о формате", text: $text,
+                              saved: about?.text ?? "") { cabinet.saveAbout($0, of: clientId) }
+                Hint("Видите только вы" + (about?.at.map { ". Изменено \(Fmt.stamp($0))" } ?? ""))
+                IntakeAnswers(clientId: clientId)
+                SectionHeader("Статистика")
+                StatsGrid(cabinet.rules.stats(of: clientId))
             }
         }
         .scrollDismissesKeyboard(.interactively)
-        .navigationTitle("Данные")
+        .navigationTitle("Данные о клиенте")
         .inlineNavigationTitle()
-        .toolbar {
-            if editing { ToolbarItem(placement: .confirmationAction) { Button("Готово") { editing = false } } }
-        }
-        .onAppear {
-            if !loaded {
-                text = saved
-                loaded = true
-            }
-        }
-        .onChange(of: saved) { if !editing { text = saved } }
-        .onChange(of: editing) { if !editing { save() } }
-        .onDisappear(perform: save)
-    }
-
-    private func save() {
-        guard loaded, text != saved else { return }
-        cabinet.perform(Action.saveAbout(text, of: clientId, in: cabinet.snapshot))
-    }
-
-    @ViewBuilder private var intake: some View {
-        let profile = cabinet.snapshot.profile
-        let answers = cabinet.snapshot.intake(of: clientId).flatMap { $0.sent ? $0.answers : nil }
-        if answers != nil || (profile.intakeOn && !profile.questions.isEmpty) {
-            SectionHeader("Анкета знакомства")
-            if let answers {
-                RowsCard(profile.questions) { q in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(q.text).font(.subheadline).foregroundStyle(p.secondary)
-                        Text(answers[q.id].flatMap { $0.isEmpty ? nil : $0 } ?? "Без ответа").textSelection(.enabled)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, 10)
-                }
-            } else {
-                Card { Text("Клиент ещё не заполнил анкету").foregroundStyle(p.secondary) }
-            }
-        }
-    }
-
-    @ViewBuilder private var stats: some View {
-        SectionHeader("Статистика")
-        StatsGrid(cabinet.rules.stats(of: clientId))
+        .onAppear { cabinet.markRead { $0.kind == .intake && $0.clientId == clientId } }
     }
 }

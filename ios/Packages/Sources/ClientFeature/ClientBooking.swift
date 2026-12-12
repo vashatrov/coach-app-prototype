@@ -3,6 +3,7 @@ import Core
 import DesignSystem
 import SharedViews
 import TasksFeature
+import NotesFeature
 
 /// Что клиент делает с записью: новая или изменить существующую.
 enum ClientSheet: Identifiable, Hashable {
@@ -322,6 +323,7 @@ struct ClientSessionView: View {
         .clientSheet($sheet)
         .keepsTicked()
         .onAppear { cabinet.markRead { $0.targetId == sessionId } }
+        .onChange(of: cabinet.feed.events.count) { cabinet.markRead { $0.targetId == sessionId } }
     }
 
     @ViewBuilder private func content(_ s: Session) -> some View {
@@ -348,7 +350,7 @@ struct ClientSessionView: View {
             }
         }
         .padding(.top, 8)
-        if !s.preparation.isEmpty && !past { TextSection("Подготовить к сессии", s.preparation) }
+        if !s.preparation.isEmpty && !past { TextSection("Что подготовить к сессии", s.preparation, by: .coach) }
 
         let ask = s.status == .pending && !s.waitsClient && s.date > cabinet.now
         if ask {
@@ -357,12 +359,13 @@ struct ClientSessionView: View {
                 if let current = cabinet.snapshot.session(s.id) { cabinet.perform(Action.setComment(current, text)) }
             }
         } else if !s.comment.isEmpty {
-            TextSection("Ваш комментарий", s.comment)
+            TextSection("Ваш комментарий", s.comment, by: .client)
         }
+        ReactionLine(s.commentReactions, from: "Коуч")
 
-        if let note = cabinet.snapshot.note(.coachShared, session: s.id), note.isShared {
-            TextSection("Заметка коуча", note.sharedText)
-            if let at = note.sentAt { Hint("Отправлена \(Fmt.stamp(at))") }
+        if s.status == .confirmed || s.status == .pending {
+            OtherNotes(s)
+            OwnNotes(s)
         }
         if past || cabinet.snapshot.tasks.contains(where: { $0.sessionId == s.id }) { SessionTasks(s) }
 

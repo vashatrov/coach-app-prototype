@@ -210,25 +210,6 @@ public struct EmptyState: View {
     }
 }
 
-/// Заглушка для экранов, которые появятся в следующих пакетах.
-public struct ComingSoon: View {
-    let title: String
-    let package: String
-    let icon: String
-
-    public init(_ title: String, package: String, icon: String) {
-        self.title = title
-        self.package = package
-        self.icon = icon
-    }
-
-    public var body: some View {
-        Card {
-            EmptyState(icon: icon, title: title, text: "Появится в пакете \(package)")
-        }
-    }
-}
-
 public struct PrimaryButtonStyle: ButtonStyle {
     @Environment(\.palette) private var p
     @Environment(\.isEnabled) private var enabled

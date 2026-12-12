@@ -44,7 +44,7 @@ private struct GoalContent: View {
         Screen {
             if goal.isArchived { archived.padding(.top, 8) }
             if isCoach {
-                AutoSaveField("Цель", text: $title, saved: goal.title, limit: Rules.goalTitleLimit, lines: 1) { cabinet.setGoalTitle(goal.id, $0) }
+                AutoSaveField("Цель", text: $title, saved: goal.title, limit: Rules.goalTitleLimit, lines: 1, stripe: false) { cabinet.setGoalTitle(goal.id, $0) }
                     .font(.cardTitle)
                     .padding(.top, 8)
             } else {
@@ -130,7 +130,7 @@ private struct GoalContent: View {
 
     @ViewBuilder private var reflections: some View {
         if isCoach {
-            TextSection("Что помогло, что мешало", goal.summary.isEmpty ? "Клиент пока не написал итоги" : goal.summary)
+            TextSection("Что помогло, что мешало", goal.summary.isEmpty ? "Клиент пока не написал итоги" : goal.summary, by: goal.summary.isEmpty ? nil : .client)
             if !goal.summary.isEmpty, let at = goal.summaryAt, at != .distantPast { Hint("Клиент написал \(Fmt.stamp(at))") }
         } else {
             SectionHeader("Что помогло, что мешало")

@@ -2,6 +2,7 @@ import SwiftUI
 import Core
 import DesignSystem
 import SharedViews
+import NotesFeature
 
 /// «Коуч»: страница коуча, пакет и оплата, свои сессии.
 struct CoachPageView: View {
@@ -19,7 +20,10 @@ struct CoachPageView: View {
             }
             .padding(.vertical, 4)
 
-            if let me = cabinet.me { sessions(me) }
+            if let me = cabinet.me {
+                forCoach(me)
+                sessions(me)
+            }
 
             if !profile.about.isEmpty { TextSection("О себе", profile.about) }
             if !profile.approach.isEmpty { TextSection("Специализация и подход", profile.approach) }
@@ -33,6 +37,30 @@ struct CoachPageView: View {
             if !profile.rules.isEmpty { TextSection("Правила переноса и отмены", profile.rules) }
         }
         .hiddenNavigationBar()
+    }
+
+    /// Анкета и отзыв: то, что клиент пишет коучу.
+    @ViewBuilder private func forCoach(_ me: Client) -> some View {
+        let intake = cabinet.snapshot.intake(of: me.id), review = cabinet.snapshot.review(of: me.id)
+        let hasIntake = !cabinet.snapshot.profile.questions.isEmpty, hasReview = review != nil || me.reviewRequestedAt != nil
+        if hasIntake || hasReview {
+            Card(padding: 14) {
+                VStack(spacing: 0) {
+                    if hasIntake {
+                        NavigationLink(value: NoteRoute.intake) {
+                            ValueRow("Анкета знакомства", value: intake?.sent == true ? "Отправлена" : "Не заполнена", showsChevron: true)
+                        }
+                    }
+                    if hasIntake && hasReview { RowDivider() }
+                    if hasReview {
+                        NavigationLink(value: NoteRoute.review(stars: 0)) {
+                            ValueRow("Отзыв о коуче", value: review?.stars.map { "\($0) ★" } ?? "Коуч просит", showsChevron: true)
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+        }
     }
 
     private struct Line: Identifiable {

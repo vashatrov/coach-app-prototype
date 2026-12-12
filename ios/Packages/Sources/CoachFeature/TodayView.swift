@@ -3,6 +3,7 @@ import Core
 import DesignSystem
 import SharedViews
 import TasksFeature
+import NotesFeature
 
 /// «Сегодня»: следующая сессия, «Нужно решить», «Что нового», ближайшие сессии.
 struct TodayView: View {
@@ -126,12 +127,24 @@ struct EventsCard: View {
         }
     }
 
-    /// Событие о задании или цели открывает их, остальные карточку клиента.
+    /// Событие открывает то, о чём оно; если этого уже нет, карточку клиента.
     @ViewBuilder private func link<C: View>(_ e: FeedEvent, @ViewBuilder _ label: () -> C) -> some View {
         if e.kind == .task, cabinet.snapshot.task(e.targetId) != nil {
             NavigationLink(value: WorkRoute.task(e.targetId), label: label)
         } else if e.kind == .goal, cabinet.snapshot.goal(e.targetId) != nil {
             NavigationLink(value: WorkRoute.goal(e.targetId), label: label)
+        } else if e.kind == .session || e.kind == .clientNote, cabinet.snapshot.session(e.targetId) != nil {
+            NavigationLink(value: CoachRoute.session(e.targetId), label: label)
+        } else if e.kind == .intake {
+            NavigationLink(value: CoachRoute.about(e.clientId), label: label)
+        } else if e.kind == .review, cabinet.snapshot.review(of: e.clientId) != nil {
+            NavigationLink(value: NoteRoute.clientReview(e.clientId), label: label)
+        } else if e.kind == .diary {
+            if let day = cabinet.rules.diary(of: e.clientId).first(where: { $0.id == e.targetId })?.day {
+                NavigationLink(value: NoteRoute.day(clientId: e.clientId, day), label: label)
+            } else {
+                NavigationLink(value: NoteRoute.diary(clientId: e.clientId), label: label)
+            }
         } else {
             NavigationLink(value: CoachRoute.client(e.clientId), label: label)
         }
@@ -149,7 +162,7 @@ struct FeedView: View {
         let old = events.filter { !fresh.contains($0.id) && $0.isRead }
         Screen {
             if events.isEmpty {
-                Card { EmptyState(icon: "bell", title: "Пока ничего нового", text: "Здесь появятся запросы на запись, новые задания и заметки клиентов") }
+                Card { EmptyState(icon: "bell", title: "Пока ничего нового", text: "Здесь появятся запросы на запись, новые задания и заметки, дневник и отзывы клиентов") }
             }
             if !new.isEmpty {
                 SectionHeader("Новое")

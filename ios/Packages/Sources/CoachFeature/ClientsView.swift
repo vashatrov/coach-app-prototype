@@ -2,6 +2,7 @@ import SwiftUI
 import Core
 import DesignSystem
 import SharedViews
+import NotesFeature
 
 /// «Клиенты»: поиск, активные и архив.
 struct ClientsView: View {
@@ -56,6 +57,7 @@ struct ClientsView: View {
                     .buttonStyle(.plain)
                 }
             }
+            if !cabinet.snapshot.clients.isEmpty && query.isEmpty { ReviewsLink() }
         }
         .scrollDismissesKeyboard(.immediately)
         .hiddenNavigationBar()

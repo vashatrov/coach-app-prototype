@@ -162,7 +162,7 @@ private struct TaskContent: View {
         let mine = cabinet.rules.isMine(task)
         Screen {
             if mine {
-                AutoSaveField("Задание", text: $title, saved: task.title, limit: Rules.taskTitleLimit, lines: 1) { cabinet.setTitle(task.id, $0) }
+                AutoSaveField("Задание", text: $title, saved: task.title, limit: Rules.taskTitleLimit, lines: 1, stripe: false) { cabinet.setTitle(task.id, $0) }
                     .font(.cardTitle)
                     .padding(.top, 8)
             } else {
@@ -308,7 +308,7 @@ private struct TaskContent: View {
 
     @ViewBuilder private var comments: some View {
         if isCoach {
-            if !task.comment.isEmpty { TextSection("Комментарий клиента", task.comment) }
+            if !task.comment.isEmpty { TextSection("Комментарий клиента", task.comment, by: .client) }
             SectionHeader("Ваш комментарий")
             AutoSaveField("Поддержите, уточните или предложите следующий шаг", text: $comment, saved: task.coachComment,
                           limit: Rules.summaryLimit, lines: 2) { cabinet.setComment(task.id, $0) }
@@ -318,7 +318,7 @@ private struct TaskContent: View {
             AutoSaveField("Что получилось, что было трудно, что заметили", text: $comment, saved: task.comment,
                           limit: Rules.textLimit, lines: 2) { cabinet.setComment(task.id, $0) }
             Hint("Коуч увидит комментарий в вашей карточке")
-            if !task.coachComment.isEmpty { TextSection("Комментарий коуча", task.coachComment) }
+            if !task.coachComment.isEmpty { TextSection("Комментарий коуча", task.coachComment, by: .coach) }
         }
     }
 }

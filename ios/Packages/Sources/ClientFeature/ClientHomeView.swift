@@ -3,6 +3,7 @@ import Core
 import DesignSystem
 import SharedViews
 import TasksFeature
+import NotesFeature
 
 /// «Главная» клиента: следующая встреча, «Нужно от вас», три задания, настроение.
 struct ClientHomeView: View {
@@ -10,7 +11,6 @@ struct ClientHomeView: View {
     @Environment(\.palette) private var p
     let onProfile: () -> Void
     let onTasks: () -> Void
-    @State private var stub: Stub?
     @State private var sheet: ClientSheet?
 
     var body: some View {
@@ -23,7 +23,6 @@ struct ClientHomeView: View {
         }
         .keepsTicked()
         .hiddenNavigationBar()
-        .stubSheet($stub)
         .clientSheet($sheet)
     }
 
@@ -37,7 +36,7 @@ struct ClientHomeView: View {
         let actions = rules.clientActions(me)
         if !actions.isEmpty {
             SectionHeader("Нужно от вас")
-            ForEach(actions) { ClientActionCard(action: $0, stub: $stub, sheet: $sheet) }
+            ForEach(actions) { ClientActionCard(action: $0, sheet: $sheet) }
         }
 
         let open = Array(rules.openTasks(of: me.id).prefix(3))
@@ -49,12 +48,13 @@ struct ClientHomeView: View {
         }
 
         SectionHeader("Как вы сегодня?")
+        let today = rules.diary(of: me.id).first { $0.day == rules.today }
         Card(padding: 14) {
-            HStack {
-                ForEach(["😞", "😕", "😐", "🙂", "😄"], id: \.self) { m in
-                    Button { stub = .mood } label: { Text(m).font(.system(size: 30)).frame(maxWidth: .infinity, minHeight: 44) }
-                        .buttonStyle(.plain)
-                }
+            VStack(spacing: 6) {
+                MoodPicker(day: rules.today)
+                RowDivider()
+                DiaryTodayLink(clientId: me.id, day: rules.today,
+                               title: today?.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false ? "Дописать запись" : "Записать мысли")
             }
         }
     }
@@ -65,7 +65,10 @@ struct ClientHomeView: View {
                 NavigationLink(value: ClientRoute.session(s.id)) {
                     HStack {
                         VStack(alignment: .leading, spacing: 10) {
-                            Text("Следующая сессия").font(.subheadline).foregroundStyle(p.secondary)
+                            HStack(spacing: 8) {
+                                Text("Следующая сессия").font(.subheadline).foregroundStyle(p.secondary)
+                                NewTag(id: s.id)
+                            }
                             Text(Fmt.session(s, now: cabinet.now)).font(.cardTitle)
                             Text(s.place + (cabinet.coachName.isEmpty ? "" : " · \(cabinet.coachName)")).font(.subheadline).foregroundStyle(p.secondary)
                             PreparationLine(session: s)
@@ -90,10 +93,15 @@ struct ClientHomeView: View {
 }
 
 struct PreparationLine: View {
+    @Environment(\.palette) private var p
     let session: Session
     var body: some View {
         if !session.preparation.isEmpty {
-            (Text("Подготовить: ").fontWeight(.semibold) + Text(session.preparation)).font(.subheadline)
+            (Text("Подготовить: ").fontWeight(.semibold).foregroundColor(p.coach) + Text(session.preparation))
+                .font(.subheadline)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(10)
+                .background(p.coach.opacity(0.13), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
     }
 }
@@ -118,7 +126,6 @@ private struct ClientActionCard: View {
     @Environment(Cabinet.self) private var cabinet
     @Environment(\.palette) private var p
     let action: Rules.ClientAction
-    @Binding var stub: Stub?
     @Binding var sheet: ClientSheet?
 
     var body: some View {
@@ -128,7 +135,7 @@ private struct ClientActionCard: View {
                 case .intake:
                     let n = cabinet.snapshot.profile.questions.count
                     title("Анкета знакомства", "\(n) \(Fmt.plural(n, "вопрос", "вопроса", "вопросов")) от коуча до первой встречи")
-                    Button("Заполнить") { stub = .intake }.buttonStyle(.miniPrimary)
+                    NavigationLink("Заполнить", value: NoteRoute.intake).buttonStyle(.miniPrimary)
                 case .offer(let s): offer(s)
                 case .visit(let s):
                     title(Fmt.session(s, now: cabinet.now), "Подтвердите, что придёте")
@@ -142,14 +149,7 @@ private struct ClientActionCard: View {
                         Button("Выбрать время") { sheet = .book(r.slot) }.buttonStyle(.miniPrimary)
                     }
                 case .review(let update):
-                    title(update ? "Коуч просит обновить отзыв" : "Коуч просит отзыв", "Отзыв увидит только коуч")
-                    HStack(spacing: 8) {
-                        Button("Не сейчас") {
-                            if let asked = cabinet.me?.reviewRequestedAt { cabinet.hide(cabinet.rules.reviewKey(asked)) }
-                        }
-                        .buttonStyle(.mini)
-                        Button(update ? "Открыть отзыв" : "Написать") { stub = .review }.buttonStyle(.miniPrimary)
-                    }
+                    ReviewAsk(isUpdate: update)
                 }
             }
         }

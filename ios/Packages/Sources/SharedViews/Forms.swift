@@ -171,7 +171,7 @@ public struct TextBox: View {
     }
     public var body: some View {
         TextField(placeholder, text: $text, axis: .vertical)
-            .lineLimit(lines...)
+            .lineLimit(lines...max(lines, 10))
             .padding(.vertical, 12)
             .fieldStyle()
             .onChange(of: text) { if text.count > limit { text = String(text.prefix(limit)) } }
@@ -185,32 +185,36 @@ public struct AutoSaveField: View {
     let saved: String
     let limit: Int
     let lines: Int
+    let stripe: Bool
     let save: (String) -> Void
     @Binding var text: String
     @State private var loaded = false
     @FocusState private var editing: Bool
 
-    public init(_ placeholder: String, text: Binding<String>, saved: String, limit: Int = 15000, lines: Int = 4,
-                save: @escaping (String) -> Void) {
+    public init(_ placeholder: String, text: Binding<String>, saved: String, limit: Int = Rules.noteLimit, lines: Int = 4,
+                stripe: Bool = true, save: @escaping (String) -> Void) {
         self.placeholder = placeholder
         _text = text
         self.saved = saved
         self.limit = limit
         self.lines = lines
+        self.stripe = stripe
         self.save = save
     }
 
     public var body: some View {
         TextField(placeholder, text: $text, axis: .vertical)
-            .lineLimit(lines...)
+            // Растёт вместе с текстом до 10 строк, дальше прокручивается внутри.
+            .lineLimit(lines...max(lines, 10))
             .focused($editing)
             .padding(.vertical, 12)
             .fieldStyle()
+            .authorStripe(stripe)
             .toolbar {
                 if editing {
                     ToolbarItemGroup(placement: .keyboard) {
                         Spacer()
-                        Button("Готово") { editing = false }
+                        Button("Готово") { editing = false }.font(.body.weight(.semibold))
                     }
                 }
             }
@@ -219,7 +223,11 @@ public struct AutoSaveField: View {
                 loaded = true
             }
             .onChange(of: saved) { if !editing { text = saved } }
-            .onChange(of: text) { if text.count > limit { text = String(text.prefix(limit)) } }
+            .onChange(of: text) {
+                // Длинный текст из веб-версии не обрезаем, только не даём ему расти.
+                let most = max(limit, saved.count)
+                if text.count > most { text = String(text.prefix(most)) }
+            }
             .onChange(of: editing) { if !editing { flush() } }
             .onChange(of: phase) { if phase != .active { flush() } }
             .onDisappear(perform: flush)

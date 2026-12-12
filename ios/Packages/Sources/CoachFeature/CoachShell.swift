@@ -3,6 +3,7 @@ import Core
 import DesignSystem
 import SharedViews
 import TasksFeature
+import NotesFeature
 
 /// Экраны, которые открываются поверх вкладок коуча.
 enum CoachRoute: Hashable {
@@ -31,8 +32,7 @@ public struct CoachShell: View {
                 CalendarView(onProfile: onProfile)
             }
             page("Заметки", "note.text", .notes) {
-                PlaceholderTab(title: "Заметки", soon: "Заметки к сессиям и о клиентах", package: "iOS-5",
-                               icon: "note.text", onProfile: onProfile)
+                NotesTab(onProfile: onProfile)
             }
         }
         .notices()
@@ -50,25 +50,33 @@ public struct CoachShell: View {
                 }
             }
             .workDestinations()
+            .noteDestinations { place in
+                switch place {
+                case .session(let id): SessionView(sessionId: id)
+                case .client(let id): ClientCardView(clientId: id)
+                case .about(let id): AboutClientView(clientId: id)
+                }
+            }
         }
         .tabItem { Label { Text(title) } icon: { TabIcon(icon) } }
         .tag(tag)
     }
 }
 
-struct PlaceholderTab: View {
+/// «Заметки»: свои и те, которыми поделились клиенты.
+struct NotesTab: View {
     @Environment(Cabinet.self) private var cabinet
-    let title: String
-    let soon: String
-    let package: String
-    let icon: String
     let onProfile: () -> Void
 
     var body: some View {
-        Screen(spacing: 20) {
-            ScreenHeader(title) { ProfileButton(initials: Fmt.initials(cabinet.myName), action: onProfile) }
-            ComingSoon(soon, package: package, icon: icon)
+        Screen {
+            ScreenHeader("Заметки") {
+                NewNoteButton()
+                ProfileButton(initials: Fmt.initials(cabinet.myName), action: onProfile)
+            }
+            NotesList()
         }
+        .scrollDismissesKeyboard(.immediately)
         .hiddenNavigationBar()
     }
 }

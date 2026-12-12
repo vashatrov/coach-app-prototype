@@ -3,6 +3,7 @@ import Core
 import DesignSystem
 import SharedViews
 import TasksFeature
+import NotesFeature
 
 /// Метки сессии: статус и оплата.
 struct SessionTag: Identifiable, Hashable {
@@ -68,12 +69,10 @@ private struct SessionContent: View {
     let session: Session
     let client: Client
 
-    private enum Dialog { case cancel, delete, revoke }
+    private enum Dialog { case cancel, delete }
     @State private var dialog: Dialog?
     @State private var timing = false
     @State private var preparation = ""
-    @State private var own = ""
-    @State private var shared = ""
 
     private var isAhead: Bool { session.isActive && session.date > cabinet.now }
     private var isOver: Bool { session.isPast(cabinet.now) }
@@ -81,7 +80,6 @@ private struct SessionContent: View {
     private var current: Session { cabinet.snapshot.session(session.id) ?? session }
 
     var body: some View {
-        let note = cabinet.snapshot.note(.coachShared, session: session.id)
         Screen {
             header
             if cabinet.rules.requests().contains(where: { $0.id == session.id }) {
@@ -91,27 +89,15 @@ private struct SessionContent: View {
             }
             if isAhead { prepare }
 
-            SectionHeader("Для себя")
-            AutoSaveField("О чём говорили, что важно запомнить", text: $own,
-                          saved: cabinet.snapshot.note(.coachSession, session: session.id)?.text ?? "") { text in
-                cabinet.perform(Action.saveNote(text, to: current, shared: false, in: cabinet.snapshot))
-            }
-            Hint("Видите только вы")
-
-            SectionHeader("Для клиента")
-            AutoSaveField("Итоги, выводы, ссылки", text: $shared, saved: note?.text ?? "") { text in
-                cabinet.perform(Action.saveNote(text, to: current, shared: true, in: cabinet.snapshot))
-            }
-            share(note)
-
-            clientNotes
+            OtherNotes(session)
+            OwnNotes(session)
             if isOver || cabinet.snapshot.tasks.contains(where: { $0.sessionId == session.id }) { SessionTasks(session) }
         }
         .keepsTicked()
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Сессия")
         .inlineNavigationTitle()
-        .toolbar { ToolbarItem(placement: .primaryAction) { menu(note) } }
+        .toolbar { ToolbarItem(placement: .primaryAction) { menu } }
         .sheet(isPresented: $timing) { SessionTimeSheet(session: current, fixing: !isAhead) }
         .confirmationDialog(dialogTitle, isPresented: Binding(get: { dialog != nil }, set: { if !$0 { dialog = nil } }),
                             titleVisibility: .visible, presenting: dialog) { d in
@@ -125,17 +111,11 @@ private struct SessionContent: View {
                     dismiss()
                 }
                 Button("Не удалять", role: .cancel) {}
-            case .revoke:
-                Button("Отозвать", role: .destructive) {
-                    if let note { cabinet.perform(Action.revoke(note), notice: "Заметка отозвана") }
-                }
-                Button("Не отзывать", role: .cancel) {}
             }
         } message: { d in
             switch d {
             case .cancel: Text("\(client.name), \(Fmt.dated(session)). Клиент увидит, что вы не сможете в это время, и выберет другое.")
             case .delete: Text("\(client.name), \(Fmt.dated(session)). Заметки к ней тоже удалятся.")
-            case .revoke: Text("Клиент больше не увидит эту заметку. Если её уже прочитали, этого не отменить. Текст останется у вас.")
             }
         }
         .onAppear { cabinet.markRead { $0.targetId == session.id } }
@@ -145,7 +125,6 @@ private struct SessionContent: View {
         switch dialog {
         case .cancel: return "Отменить сессию?"
         case .delete: return "Удалить сессию?"
-        case .revoke: return "Отозвать заметку?"
         case nil: return ""
         }
     }
@@ -200,9 +179,12 @@ private struct SessionContent: View {
     /// Что клиент написал при записи, переносе или отмене.
     @ViewBuilder private var fromClient: some View {
         if !session.comment.isEmpty || !session.reason.isEmpty {
-            Card(padding: 14) {
-                VStack(alignment: .leading, spacing: 8) {
-                    if !session.comment.isEmpty { quote("Комментарий клиента", session.comment) }
+            AuthorCard(.client) {
+                VStack(alignment: .leading, spacing: 10) {
+                    if !session.comment.isEmpty {
+                        quote("Комментарий", session.comment)
+                        ReactionPicker(session.commentReactions) { cabinet.react(toComment: session.id, $0) }
+                    }
                     if !session.reason.isEmpty { quote(session.status == .cancelled ? "Причина отмены" : "Причина переноса", session.reason) }
                 }
             }
@@ -210,12 +192,12 @@ private struct SessionContent: View {
     }
     private func quote(_ title: String, _ text: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.footnote).foregroundStyle(p.client)
-            Text(text).textSelection(.enabled)
+            Text(title).font(.footnote).foregroundStyle(p.secondary)
+            LongText(text)
         }
     }
 
-    // MARK: заметки
+    // MARK: подготовка
 
     @ViewBuilder private var prepare: some View {
         SectionHeader("Что подготовить к сессии")
@@ -226,49 +208,9 @@ private struct SessionContent: View {
         Hint("Клиент увидит это у себя на главной")
     }
 
-    @ViewBuilder private func share(_ note: Note?) -> some View {
-        let empty = shared.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        let edited = note?.isShared == true && shared != note?.sharedText
-        if let at = note?.sentAt {
-            HStack(spacing: 6) {
-                Hint(edited ? "Есть правки, клиент видит прежний текст" : "Отправлено клиенту, \(Fmt.stamp(at))", color: edited ? p.warning : p.success)
-                if let rx = note?.reactions, !rx.isEmpty { Text(rx.joined()) }
-            }
-        } else {
-            Hint("Клиент увидит заметку, только когда вы её отправите")
-        }
-        if note?.isShared != true || edited {
-            Button(edited ? "Отправить изменения" : "Отправить клиенту") {
-                cabinet.perform(Action.share(shared, to: current, in: cabinet.snapshot),
-                                notice: edited ? "Изменения отправлены" : "Заметка отправлена клиенту")
-            }
-            .buttonStyle(.secondary)
-            .disabled(empty)
-            .opacity(empty ? 0.5 : 1)
-        }
-    }
-
-    @ViewBuilder private var clientNotes: some View {
-        let notes = cabinet.rules.noteEntries(of: client.id).filter { n in
-            n.fromClient && cabinet.snapshot.notes.first { $0.id == n.id }?.sessionId == session.id
-        }
-        if !notes.isEmpty {
-            SectionHeader("От клиента")
-            RowsCard(notes) { n in
-                VStack(alignment: .leading, spacing: 4) {
-                    if !n.title.isEmpty { Text(n.title).fontWeight(.semibold) }
-                    Text(n.text).textSelection(.enabled)
-                    if let at = n.at { Text("Отправлено \(Fmt.stamp(at))").font(.footnote).foregroundStyle(p.secondary) }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, 10)
-            }
-        }
-    }
-
     // MARK: «…»
 
-    private func menu(_ note: Note?) -> some View {
+    private var menu: some View {
         Menu {
             if isAhead {
                 Button("Перенести", systemImage: "calendar") { timing = true }
@@ -296,9 +238,6 @@ private struct SessionContent: View {
                     cabinet.perform(Action.setNoShow(session, !session.noShow), notice: session.noShow ? "Отметка о неявке снята" : "Отмечена неявка")
                 }
                 Button("Исправить время", systemImage: "clock.arrow.circlepath") { timing = true }
-            }
-            if note?.isShared == true {
-                Button("Отозвать заметку", systemImage: "arrow.uturn.backward") { dialog = .revoke }
             }
             if isAhead && !(session.status == .pending && !session.waitsClient) {
                 Button("Отменить сессию", systemImage: "xmark.circle", role: .destructive) { dialog = .cancel }

@@ -24,8 +24,10 @@ let package = Package(
         .target(name: "AuthFeature", dependencies: ["Core", "DesignSystem"]),
         // Задания, шаги и большие цели: экраны, общие для коуча и клиента.
         .target(name: "TasksFeature", dependencies: ["Core", "DesignSystem", "SharedViews"]),
-        .target(name: "CoachFeature", dependencies: ["Core", "DesignSystem", "SharedViews", "TasksFeature"]),
-        .target(name: "ClientFeature", dependencies: ["Core", "DesignSystem", "SharedViews", "TasksFeature"]),
+        // Заметки, дневник, отзывы и анкета: экраны, общие для коуча и клиента.
+        .target(name: "NotesFeature", dependencies: ["Core", "DesignSystem", "SharedViews"]),
+        .target(name: "CoachFeature", dependencies: ["Core", "DesignSystem", "SharedViews", "TasksFeature", "NotesFeature"]),
+        .target(name: "ClientFeature", dependencies: ["Core", "DesignSystem", "SharedViews", "TasksFeature", "NotesFeature"]),
         .target(name: "ProfileFeature", dependencies: ["Core", "DesignSystem", "SharedViews"]),
         .target(name: "AppFeature", dependencies: [
             "Core", "Backend", "DesignSystem", "SharedViews",

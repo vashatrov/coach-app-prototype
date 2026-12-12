@@ -3,6 +3,7 @@ import Core
 import DesignSystem
 import SharedViews
 import TasksFeature
+import NotesFeature
 
 /// Клиент: Главная / Задания / Дневник / Коуч, профиль по аватару.
 public struct ClientShell: View {
@@ -21,7 +22,7 @@ public struct ClientShell: View {
                 ClientTasksView(onProfile: onProfile)
             }
             page("Дневник", "book.closed", .diary) {
-                ClientPlaceholder(title: "Дневник", soon: "Настроение и записи дня", package: "iOS-5", icon: "book.closed", onProfile: onProfile)
+                DiaryTab(onProfile: onProfile)
             }
             page("Коуч", "person.crop.circle", .coach) { CoachPageView(onProfile: onProfile) }
         }
@@ -39,6 +40,10 @@ public struct ClientShell: View {
                 }
             }
             .workDestinations()
+            .noteDestinations { place in
+                // У клиента свои заметки и отзывы ведут только к его сессиям.
+                if case .session(let id) = place { ClientSessionView(sessionId: id) }
+            }
         }
             .tabItem { Label { Text(title) } icon: { TabIcon(icon) } }
             .tag(tag)
@@ -66,19 +71,26 @@ struct ClientTasksView: View {
     }
 }
 
-struct ClientPlaceholder: View {
+/// «Дневник»: настроение и записи дня, рядом свои заметки.
+struct DiaryTab: View {
     @Environment(Cabinet.self) private var cabinet
-    let title: String
-    let soon: String
-    let package: String
-    let icon: String
     let onProfile: () -> Void
+    @State private var notes = false
 
     var body: some View {
-        Screen(spacing: 20) {
-            ScreenHeader(title) { ProfileButton(initials: Fmt.initials(cabinet.myName), action: onProfile) }
-            ComingSoon(soon, package: package, icon: icon)
+        Screen {
+            ScreenHeader("Дневник") {
+                if notes { NewNoteButton() }
+                ProfileButton(initials: Fmt.initials(cabinet.myName), action: onProfile)
+            }
+            Picker("Раздел", selection: $notes) {
+                Text("Записи дня").tag(false)
+                Text("Заметки").tag(true)
+            }
+            .pickerStyle(.segmented)
+            if notes { NotesList() } else { DiaryView() }
         }
+        .scrollDismissesKeyboard(.immediately)
         .hiddenNavigationBar()
     }
 }

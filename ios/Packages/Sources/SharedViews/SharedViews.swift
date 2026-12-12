@@ -25,36 +25,9 @@ public struct Screen<Content: View>: View {
     }
 }
 
-/// Что появится позже: кнопка уже на месте, по нажатию говорим, в каком пакете.
-public struct Stub: Identifiable, Hashable, Sendable {
-    public var id: String { title }
-    let title: String
-    let package: String
-    let icon: String
-
-    public static let mood = Stub(title: "Настроение дня", package: "iOS-5", icon: "face.smiling")
-    public static let review = Stub(title: "Отзыв о коуче", package: "iOS-5", icon: "star")
-    public static let intake = Stub(title: "Анкета знакомства", package: "iOS-5", icon: "square.and.pencil")
-}
-
 public extension View {
-    func stubSheet(_ stub: Binding<Stub?>) -> some View {
-        sheet(item: stub) { s in
-            StubView(stub: s).presentationDetents([.height(260)]).presentationDragIndicator(.visible)
-        }
-    }
     /// Сообщения «Запись подтверждена» и ошибки сети внизу экрана.
     func notices() -> some View { modifier(NoticeModifier()) }
-}
-
-private struct StubView: View {
-    @Environment(\.palette) private var p
-    let stub: Stub
-    var body: some View {
-        EmptyState(icon: stub.icon, title: stub.title, text: "Появится в пакете \(stub.package)")
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(p.background.ignoresSafeArea())
-    }
 }
 
 private struct NoticeModifier: ViewModifier {

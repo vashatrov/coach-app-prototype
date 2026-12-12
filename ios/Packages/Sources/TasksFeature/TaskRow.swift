@@ -45,15 +45,6 @@ private struct SparksModifier: ViewModifier {
     }
 }
 
-struct NewTag: View {
-    @Environment(Cabinet.self) private var cabinet
-    @Environment(\.palette) private var p
-    let id: String
-    var body: some View {
-        if cabinet.isNew(id) { Tag("Новое", color: p.accent) }
-    }
-}
-
 /// Задание в списке: галочка, чьё оно, цель, срок, полоса шагов.
 public struct TaskRow: View {
     @Environment(Cabinet.self) private var cabinet

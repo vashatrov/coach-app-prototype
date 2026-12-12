@@ -12,16 +12,22 @@ public struct TariffsCard: View {
     }
 }
 
-/// Абзац в карточке с подписью сверху.
+/// Абзац в карточке с подписью сверху. С автором карточка окрашена как его слова.
 public struct TextSection: View {
     let title: String
     let text: String
-    public init(_ title: String, _ text: String) {
+    let author: Role?
+    public init(_ title: String, _ text: String, by author: Role? = nil) {
         self.title = title
         self.text = text
+        self.author = author
     }
     public var body: some View {
         SectionHeader(title)
-        Card { Text(text).lineSpacing(3).textSelection(.enabled) }
+        if let author {
+            AuthorCard(author) { LongText(text) }
+        } else {
+            Card { Text(text).lineSpacing(3).textSelection(.enabled) }
+        }
     }
 }

@@ -141,28 +141,53 @@ private struct RulesView: View {
 private struct IntakeSettings: View {
     @Environment(Cabinet.self) private var cabinet
     @Environment(\.palette) private var p
+    @State private var question = ""
+    @FocusState private var typing: Bool
 
     var body: some View {
         let profile = cabinet.snapshot.profile
         SettingsScreen(title: "Анкета") {
             Card(padding: 14) {
-                Toggle("Выдавать новым клиентам", isOn: Binding(get: { profile.intakeOn }, set: { on in
-                    var changed = cabinet.snapshot.profile
-                    changed.intakeOn = on
-                    cabinet.perform(changed.change)
-                }))
-                .tint(p.accent)
-                .disabled(!cabinet.snapshot.isLoaded)
+                Toggle("Выдавать новым клиентам", isOn: Binding(get: { profile.intakeOn }, set: { cabinet.setIntake(on: $0) }))
+                    .tint(p.accent)
             }
+            Hint("Новый клиент получит анкету сразу после приглашения. Ответы появятся в его карточке до первой встречи.")
             SectionHeader("Вопросы")
-            if profile.questions.isEmpty {
-                Card { Text("Вопросов нет").foregroundStyle(p.secondary) }
-            } else {
-                RowsCard(profile.questions) { q in
-                    Text(q.text).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 11)
+            Card(padding: 14) {
+                VStack(spacing: 0) {
+                    ForEach(Array(profile.questions.enumerated()), id: \.element.id) { i, q in
+                        HStack(alignment: .top, spacing: 8) {
+                            Text("\(i + 1). \(q.text)").frame(maxWidth: .infinity, alignment: .leading)
+                            Button { cabinet.removeQuestion(q.id) } label: {
+                                Image(systemName: "trash").font(.footnote).foregroundStyle(p.tertiary).frame(width: 36, height: 28)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Удалить вопрос: \(q.text)")
+                        }
+                        .padding(.vertical, 11)
+                        RowDivider()
+                    }
+                    HStack(spacing: 10) {
+                        Image(systemName: "plus").foregroundStyle(p.accent).frame(width: 24)
+                        TextField("Новый вопрос", text: $question, axis: .vertical).focused($typing).lineLimit(1...4)
+                        if !question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            Button("Добавить") {
+                                cabinet.addQuestion(question)
+                                question = ""
+                                typing = false
+                            }
+                            .font(.subheadline.weight(.semibold)).foregroundStyle(p.accent)
+                        }
+                    }
+                    .frame(minHeight: 46)
                 }
             }
+            Hint("Пишите вопросы так, как задали бы их на первой встрече. Клиент отвечает текстом.")
+            if profile.questions != NewCabinet.defaultQuestions {
+                Button("Вернуть вопросы по умолчанию") { cabinet.resetQuestions() }.foregroundStyle(p.accent).frame(minHeight: 44)
+            }
         }
+        .disabled(!cabinet.snapshot.isLoaded)
     }
 }
 
