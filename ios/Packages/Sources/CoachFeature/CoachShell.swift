@@ -1,79 +1,73 @@
 import SwiftUI
 import Core
 import DesignSystem
+import SharedViews
+
+/// Экраны, которые открываются поверх вкладок коуча.
+enum CoachRoute: Hashable {
+    case client(String)
+    case about(String)
+    case feed
+    case tasks(String)
+    case sessions(clientId: String?, past: Bool)
+}
 
 /// Коуч: четыре вкладки нового дизайна, профиль по аватару.
 public struct CoachShell: View {
-    let snapshot: SpaceSnapshot
-    let account: Account
-    let sync: SyncState
+    @Environment(Cabinet.self) private var cabinet
     let onProfile: () -> Void
-    let onRefresh: () async -> Void
 
-    public init(snapshot: SpaceSnapshot, account: Account, sync: SyncState,
-                onProfile: @escaping () -> Void, onRefresh: @escaping () async -> Void) {
-        self.snapshot = snapshot
-        self.account = account
-        self.sync = sync
-        self.onProfile = onProfile
-        self.onRefresh = onRefresh
-    }
+    public init(onProfile: @escaping () -> Void) { self.onProfile = onProfile }
 
     enum Tab: Hashable { case today, clients, calendar, notes }
     @State private var tab: Tab = .today
 
-    private var initials: String {
-        Fmt.initials(snapshot.coachName.isEmpty ? account.name : snapshot.coachName)
-    }
-
     public var body: some View {
         TabView(selection: $tab) {
-            NavigationStack {
-                TodayView(snapshot: snapshot, sync: sync, initials: initials, onProfile: onProfile, onRefresh: onRefresh)
-            }
-            .tabItem { Label { Text("Сегодня") } icon: { Image(systemName: "sun.max").environment(\.symbolVariants, .none) } }
-            .tag(Tab.today)
-
-            NavigationStack {
-                ClientsView(snapshot: snapshot, sync: sync, initials: initials, onProfile: onProfile, onRefresh: onRefresh)
-            }
-            .tabItem { Label { Text("Клиенты") } icon: { Image(systemName: "person.2").environment(\.symbolVariants, .none) } }
-            .tag(Tab.clients)
-
-            NavigationStack {
+            page("Сегодня", "sun.max", .today) { TodayView(onProfile: onProfile) }
+            page("Клиенты", "person.2", .clients) { ClientsView(onProfile: onProfile) }
+            page("Календарь", "calendar", .calendar) {
                 PlaceholderTab(title: "Календарь", soon: "Неделя, свободные окна и запись", package: "iOS-3",
-                               icon: "calendar", initials: initials, onProfile: onProfile)
+                               icon: "calendar", onProfile: onProfile)
             }
-            .tabItem { Label { Text("Календарь") } icon: { Image(systemName: "calendar").environment(\.symbolVariants, .none) } }
-            .tag(Tab.calendar)
-
-            NavigationStack {
+            page("Заметки", "note.text", .notes) {
                 PlaceholderTab(title: "Заметки", soon: "Заметки к сессиям и о клиентах", package: "iOS-5",
-                               icon: "note.text", initials: initials, onProfile: onProfile)
+                               icon: "note.text", onProfile: onProfile)
             }
-            .tabItem { Label { Text("Заметки") } icon: { Image(systemName: "note.text").environment(\.symbolVariants, .none) } }
-            .tag(Tab.notes)
         }
+        .notices()
+    }
+
+    private func page<C: View>(_ title: String, _ icon: String, _ tag: Tab, @ViewBuilder content: () -> C) -> some View {
+        NavigationStack {
+            content().navigationDestination(for: CoachRoute.self) { route in
+                switch route {
+                case .client(let id): ClientCardView(clientId: id)
+                case .about(let id): AboutClientView(clientId: id)
+                case .feed: FeedView()
+                case .tasks(let id): AllTasksView(clientId: id)
+                case .sessions(let id, let past): SessionsView(clientId: id, past: past)
+                }
+            }
+        }
+        .tabItem { Label { Text(title) } icon: { TabIcon(icon) } }
+        .tag(tag)
     }
 }
 
 struct PlaceholderTab: View {
+    @Environment(Cabinet.self) private var cabinet
     let title: String
     let soon: String
     let package: String
     let icon: String
-    let initials: String
     let onProfile: () -> Void
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 20) {
-                ScreenHeader(title) { ProfileButton(initials: initials, action: onProfile) }
-                ComingSoon(soon, package: package, icon: icon)
-            }
-            .padding(.horizontal, 20)
+        Screen(spacing: 20) {
+            ScreenHeader(title) { ProfileButton(initials: Fmt.initials(cabinet.myName), action: onProfile) }
+            ComingSoon(soon, package: package, icon: icon)
         }
-        .screenBackground()
         .hiddenNavigationBar()
     }
 }

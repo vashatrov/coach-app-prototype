@@ -106,6 +106,21 @@ public final class API: Sendable {
         _ = try await call("ca_create_space", ["p_code": .string(code)])
     }
 
+    /// Код приглашения клиента: сервер вернёт прежний, если он уже есть.
+    public func invite(_ account: Account, clientId: String) async throws -> String {
+        let data = try await call("ca_invite", ["p_code": .string(account.code), "p_client_id": .string(clientId),
+                                                "p_new": .string("c" + Codes.randomHex(bytes: 16))])
+        guard let code = try decode(JSONValue.self, data).string else { throw BackendError.server("непонятный ответ") }
+        return code
+    }
+
+    public func send(_ change: Change, for account: Account) async throws {
+        switch change {
+        case .put(let id, let kind, let data): try await put(account, id: id, kind: kind, data: data)
+        case .delete(let id): try await delete(account, id: id)
+        }
+    }
+
     public func put(_ account: Account, id: String, kind: String, data: JSONValue) async throws {
         switch account.role {
         case .coach:

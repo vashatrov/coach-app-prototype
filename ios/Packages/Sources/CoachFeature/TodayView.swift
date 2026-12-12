@@ -1,120 +1,204 @@
 import SwiftUI
 import Core
 import DesignSystem
+import SharedViews
 
-/// «Сегодня»: следующая сессия, «Нужно решить», ближайшие сессии.
-/// В пакете iOS-1 только показываем; кнопки действий появятся в iOS-2 и iOS-3.
+/// «Сегодня»: следующая сессия, «Нужно решить», «Что нового», ближайшие сессии.
 struct TodayView: View {
+    @Environment(Cabinet.self) private var cabinet
     @Environment(\.palette) private var p
-    let snapshot: SpaceSnapshot
-    let sync: SyncState
-    let initials: String
     let onProfile: () -> Void
-    let onRefresh: () async -> Void
 
     var body: some View {
-        let upcoming = snapshot.upcoming()
-        let requests = snapshot.requests(waitingFor: .coach)
-        ScrollView {
-            VStack(spacing: 16) {
-                ScreenHeader("Сегодня", subtitle: Fmt.longDay(Date())) {
-                    ProfileButton(initials: initials, action: onProfile)
-                }
-                if case .failed(let message) = sync {
-                    OfflineBanner(message)
-                }
+        let rules = cabinet.rules
+        let upcoming = rules.upcoming()
+        let decisions = rules.decisions()
+        Screen {
+            ScreenHeader("Сегодня", subtitle: Fmt.longDay(Date())) {
+                ProfileButton(initials: Fmt.initials(cabinet.myName), action: onProfile)
+            }
 
-                if let next = upcoming.first(where: { $0.status == .confirmed }) ?? upcoming.first {
-                    NextSessionCard(session: next, name: snapshot.client(next.clientId)?.name ?? "Клиент")
-                } else {
-                    Card {
-                        EmptyState(icon: "calendar.badge.plus", title: "Сессий пока нет",
-                                   text: snapshot.clients.isEmpty ? "Добавьте первого клиента в веб-версии, скоро и здесь" : nil)
-                    }
-                }
+            if let next = upcoming.first, let c = cabinet.snapshot.client(next.clientId) {
+                NavigationLink(value: CoachRoute.client(c.id)) { NextSessionCard(session: next, name: c.name) }
+                    .buttonStyle(.plain)
+            } else if cabinet.snapshot.isLoaded && cabinet.snapshot.clients.isEmpty {
+                Card { EmptyState(icon: "person.2", title: "Клиентов пока нет", text: "Добавьте первого в веб-версии, скоро и здесь") }
+            }
 
-                if !requests.isEmpty {
-                    SectionLabel("Нужно решить")
-                    Card(padding: 12) {
-                        VStack(spacing: 0) {
-                            ForEach(Array(requests.enumerated()), id: \.element.id) { i, s in
-                                if i > 0 { RowDivider(inset: 52) }
-                                let name = snapshot.client(s.clientId)?.name ?? "Клиент"
-                                ListRow(name, subtitle: "Запрос на запись · " + Fmt.session(s), showsChevron: false) {
-                                    AvatarView(initials: Fmt.initials(name), size: 40)
-                                }
-                            }
+            SectionHeader("Нужно решить")
+            if decisions.isEmpty {
+                Card { Text("Всё решено").foregroundStyle(p.secondary) }
+            }
+            ForEach(decisions) { group in
+                Card(padding: 14) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        NavigationLink(value: CoachRoute.client(group.client.id)) {
+                            ListRow(group.client.name) { AvatarView(initials: Fmt.initials(group.client.name), size: 32) }
                         }
-                    }
-                }
-
-                let rest = Array(upcoming.filter { $0.status == .confirmed }.dropFirst().prefix(5))
-                if !rest.isEmpty {
-                    SectionLabel("Ближайшие")
-                    Card(padding: 12) {
-                        VStack(spacing: 0) {
-                            ForEach(Array(rest.enumerated()), id: \.element.id) { i, s in
-                                if i > 0 { RowDivider(inset: 52) }
-                                let name = snapshot.client(s.clientId)?.name ?? "Клиент"
-                                ListRow(name, subtitle: Fmt.session(s), showsChevron: false) {
-                                    AvatarView(initials: Fmt.initials(name), size: 40)
-                                }
-                            }
+                        .buttonStyle(.plain)
+                        ForEach(group.items) { item in
+                            RowDivider()
+                            DecisionRow(item: item, client: group.client)
                         }
                     }
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 24)
+
+            let events = Array(cabinet.feed.events.prefix(3))
+            if !events.isEmpty {
+                SectionHeader("Что нового") { NavigationLink("Все", value: CoachRoute.feed) }
+                EventsCard(events: events, isNew: { !$0.isRead })
+            }
+
+            let rest = Array(upcoming.dropFirst().prefix(3))
+            if !rest.isEmpty {
+                SectionHeader("Ближайшие сессии") { NavigationLink("Все", value: CoachRoute.sessions(clientId: nil, past: false)) }
+                SessionsCard(sessions: rest)
+            }
         }
-        .refreshable { await onRefresh() }
-        .screenBackground()
         .hiddenNavigationBar()
     }
 }
 
+/// Карточка «Следующая сессия».
 struct NextSessionCard: View {
+    @Environment(Cabinet.self) private var cabinet
     @Environment(\.palette) private var p
     let session: Session
     let name: String
-    var showsClient: Bool = true
 
     var body: some View {
         Card(padding: 18) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    Text("Следующая сессия")
-                        .font(.subheadline)
-                        .foregroundStyle(p.secondary)
-                    Spacer()
-                    if session.status == .pending {
-                        Tag("ждёт ответа", color: p.warning)
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Следующая сессия").font(.subheadline).foregroundStyle(p.secondary)
+                HStack(spacing: 14) {
+                    AvatarView(initials: Fmt.initials(name), size: 52)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(Fmt.when(session.date, now: cabinet.now)).font(.cardTitle)
+                        Text("\(name) · \(Fmt.duration(session.duration)) · \(session.place.lowercased())")
+                            .font(.subheadline)
+                            .foregroundStyle(p.secondary)
                     }
                 }
-                if showsClient {
-                    HStack(spacing: 14) {
-                        AvatarView(initials: Fmt.initials(name), size: 52)
-                        details(title: name, subtitle: Fmt.session(session))
-                    }
-                } else {
-                    details(title: Fmt.session(session), subtitle: nil)
+                if session.visit != nil {
+                    Label("Подтвердил(а), что придёт", systemImage: "checkmark").font(.subheadline).foregroundStyle(p.success)
                 }
             }
         }
     }
+}
 
-    private func details(title: String, subtitle: String?) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .font(.cardTitle)
-            if let subtitle {
-                Text(subtitle)
-                    .font(.subheadline)
-                    .foregroundStyle(p.secondary)
+/// Список сессий с именами клиентов.
+struct SessionsCard: View {
+    @Environment(Cabinet.self) private var cabinet
+    let sessions: [Session]
+
+    var body: some View {
+        RowsCard(sessions, inset: 48) { s in
+            let name = cabinet.snapshot.client(s.clientId)?.name ?? "Клиент"
+            NavigationLink(value: CoachRoute.client(s.clientId)) {
+                ListRow(name, subtitle: Fmt.when(s.date, now: cabinet.now) + " · " + (s.visit != nil ? "придёт" : s.place.lowercased())) {
+                    AvatarView(initials: Fmt.initials(name), size: 36)
+                }
             }
-            Text(session.online ? "Онлайн" : "Очно")
-                .font(.footnote)
-                .foregroundStyle(p.secondary)
+            .buttonStyle(.plain)
         }
+    }
+}
+
+struct EventsCard: View {
+    @Environment(Cabinet.self) private var cabinet
+    let events: [FeedEvent]
+    let isNew: (FeedEvent) -> Bool
+
+    var body: some View {
+        RowsCard(events, inset: 48) { e in
+            NavigationLink(value: CoachRoute.client(e.clientId)) {
+                EventRow(e, name: cabinet.snapshot.client(e.clientId)?.name ?? "Клиент", isNew: isNew(e))
+            }
+            .buttonStyle(.plain)
+        }
+    }
+}
+
+/// Лента событий за 30 дней. Открыли экран, значит прочитали.
+struct FeedView: View {
+    @Environment(Cabinet.self) private var cabinet
+    @State private var fresh: Set<String> = []
+
+    var body: some View {
+        let events = cabinet.feed.events
+        let new = events.filter { fresh.contains($0.id) || !$0.isRead }
+        let old = events.filter { !fresh.contains($0.id) && $0.isRead }
+        Screen {
+            if events.isEmpty {
+                Card { EmptyState(icon: "bell", title: "Пока ничего нового", text: "Здесь появятся запросы на запись, новые задания и заметки клиентов") }
+            }
+            if !new.isEmpty {
+                SectionHeader("Новое")
+                EventsCard(events: new, isNew: { _ in true })
+            }
+            if !old.isEmpty {
+                SectionHeader(new.isEmpty ? "Последние события" : "Раньше")
+                EventsCard(events: old, isNew: { _ in false })
+            }
+        }
+        .navigationTitle("Что нового")
+        .inlineNavigationTitle()
+        .onAppear(perform: read)
+        .onChange(of: cabinet.feed.events.count) { read() }
+    }
+
+    private func read() {
+        fresh.formUnion(cabinet.feed.unread.map(\.id))
+        cabinet.markRead()
+    }
+}
+
+/// Все будущие или прошедшие сессии, по месяцам.
+struct SessionsView: View {
+    @Environment(Cabinet.self) private var cabinet
+    let clientId: String?
+    @State var past: Bool
+
+    private struct Month: Identifiable {
+        let id: String
+        var sessions: [Session]
+    }
+
+    private var months: [Month] {
+        var out: [Month] = []
+        let all = cabinet.snapshot.sessions.filter { s in
+            (clientId == nil || s.clientId == clientId) && (past ? s.isPast(cabinet.now) : s.isActive && s.end > cabinet.now)
+        }
+        for s in past ? all.reversed() : all {
+            let title = s.date.formatted(.dateTime.month(.wide).year().locale(Locale(identifier: "ru_RU")))
+            if out.last?.id == title { out[out.count - 1].sessions.append(s) } else { out.append(Month(id: title, sessions: [s])) }
+        }
+        return out
+    }
+
+    var body: some View {
+        Screen {
+            Picker("", selection: $past) {
+                Text("Будущие").tag(false)
+                Text("Прошедшие").tag(true)
+            }
+            .pickerStyle(.segmented)
+            .padding(.top, 8)
+            if months.isEmpty {
+                Card { EmptyState(icon: "calendar", title: past ? "Проведённых сессий нет" : "Будущих сессий нет") }
+            }
+            ForEach(months) { m in
+                SectionHeader("\(m.id) · \(m.sessions.count)")
+                if clientId == nil {
+                    SessionsCard(sessions: m.sessions)
+                } else {
+                    RowsCard(m.sessions) { ClientSessionRow(session: $0) }
+                }
+            }
+        }
+        .navigationTitle(clientId.flatMap { cabinet.snapshot.client($0)?.name } ?? "Все сессии")
+        .inlineNavigationTitle()
     }
 }

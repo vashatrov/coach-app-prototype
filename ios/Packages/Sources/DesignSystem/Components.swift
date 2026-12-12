@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 public extension Font {
     /// Крупные заголовки экранов: шрифт с засечками, спокойный и «дорогой».
@@ -276,4 +279,141 @@ public struct FieldStyle: ViewModifier {
 
 public extension View {
     func fieldStyle() -> some View { modifier(FieldStyle()) }
+}
+
+/// Небольшая кнопка действия внутри карточки: «Подтвердить», «Позже».
+public struct MiniButtonStyle: ButtonStyle {
+    @Environment(\.palette) private var p
+    let primary: Bool
+    public init(primary: Bool) { self.primary = primary }
+    public func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.subheadline.weight(.semibold))
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .foregroundStyle(primary ? p.onAccent : p.accent)
+            .padding(.horizontal, 6)
+            .frame(maxWidth: .infinity, minHeight: 40)
+            .background(primary ? p.accent : p.accentSoft, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+            .opacity(configuration.isPressed ? 0.7 : 1)
+            .contentShape(Rectangle())
+    }
+}
+
+public extension ButtonStyle where Self == MiniButtonStyle {
+    static var mini: MiniButtonStyle { MiniButtonStyle(primary: false) }
+    static var miniPrimary: MiniButtonStyle { MiniButtonStyle(primary: true) }
+}
+
+/// Подпись над блоком с необязательной ссылкой справа: «Что нового … Все».
+public struct SectionHeader<Trailing: View>: View {
+    @Environment(\.palette) private var p
+    let text: String
+    let trailing: Trailing
+    public init(_ text: String, @ViewBuilder trailing: () -> Trailing) {
+        self.text = text
+        self.trailing = trailing()
+    }
+    public var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            SectionLabel(text)
+            trailing
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(p.accent)
+                .padding(.trailing, 4)
+        }
+        .padding(.top, 8)
+    }
+}
+
+public extension SectionHeader where Trailing == EmptyView {
+    init(_ text: String) { self.init(text) { EmptyView() } }
+}
+
+/// Строка «подпись слева, значение справа».
+public struct ValueRow: View {
+    @Environment(\.palette) private var p
+    let title: String
+    let subtitle: String?
+    let value: String
+    let showsChevron: Bool
+    public init(_ title: String, subtitle: String? = nil, value: String = "", showsChevron: Bool = false) {
+        self.title = title
+        self.subtitle = subtitle
+        self.value = value
+        self.showsChevron = showsChevron
+    }
+    public var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).foregroundStyle(p.text)
+                if let subtitle { Text(subtitle).font(.subheadline).foregroundStyle(p.secondary) }
+            }
+            Spacer(minLength: 8)
+            Text(value).foregroundStyle(p.secondary).multilineTextAlignment(.trailing)
+            if showsChevron {
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(p.tertiary)
+            }
+        }
+        .padding(.vertical, 11)
+        .contentShape(Rectangle())
+    }
+}
+
+/// Карточка со строками, между строками тонкая линия.
+public struct RowsCard<Item: Identifiable, Content: View>: View {
+    let items: [Item]
+    let inset: CGFloat
+    let row: (Item) -> Content
+    public init(_ items: [Item], inset: CGFloat = 0, @ViewBuilder row: @escaping (Item) -> Content) {
+        self.items = items
+        self.inset = inset
+        self.row = row
+    }
+    public var body: some View {
+        Card(padding: 14) {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
+                    if i > 0 { RowDivider(inset: inset) }
+                    row(item)
+                }
+            }
+        }
+    }
+}
+
+/// Тонкая полоса прогресса.
+public struct ThinProgress: View {
+    @Environment(\.palette) private var p
+    let value: Double
+    public init(_ value: Double) { self.value = min(max(value, 0), 1) }
+    public var body: some View {
+        GeometryReader { g in
+            ZStack(alignment: .leading) {
+                Capsule().fill(p.fill)
+                Capsule().fill(p.accent).frame(width: g.size.width * value)
+            }
+        }
+        .frame(height: 4)
+        .accessibilityElement()
+        .accessibilityLabel("Прогресс")
+        .accessibilityValue("\(Int(value * 100))%")
+    }
+}
+
+/// Значок вкладки тонкой линией: сама панель вкладок подставляет закрашенные варианты.
+public struct TabIcon: View {
+    let name: String
+    public init(_ name: String) { self.name = name }
+    public var body: some View {
+        #if canImport(UIKit)
+        if let image = UIImage(systemName: name) {
+            Image(uiImage: image.withRenderingMode(.alwaysTemplate))
+        }
+        #else
+        Image(systemName: name)
+        #endif
+    }
 }

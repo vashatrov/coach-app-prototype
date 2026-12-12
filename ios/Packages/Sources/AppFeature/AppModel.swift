@@ -3,7 +3,7 @@ import Observation
 import Core
 import Backend
 
-/// Состояние приложения: входы, данные текущего кабинета, связь с сервером.
+/// Состояние приложения: входы, открытый кабинет, связь с сервером.
 /// Работает как веб-версия: читает всё через `ca_get` / `ca_client_get`,
 /// слушает сигнал «chg» через Realtime и на всякий случай перечитывает раз в 20 секунд.
 @MainActor
@@ -11,15 +11,23 @@ import Backend
 final class AppModel {
     private(set) var accounts: [Account] = []
     private(set) var currentId: String?
-    private(set) var snapshot = SpaceSnapshot()
-    private(set) var sync: SyncState = .idle
+    /// Открытый кабинет. Новый объект на каждый вход, чтобы данные разных входов не смешались.
+    private(set) var cabinet: Cabinet?
 
     @ObservationIgnored private let api: API
+    @ObservationIgnored private let store: LocalStore
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var live: LiveSignal?
     @ObservationIgnored private var pollTask: Task<Void, Never>?
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var refreshing = false
+
+    // Что ответил сервер и что ещё не дошло до него. Экран показывает одно поверх другого.
+    @ObservationIgnored private var serverRows: [Row] = []
+    @ObservationIgnored private var pending: [(id: UUID, change: Change)] = []
+    @ObservationIgnored private var writes: Task<Void, Never>?
+    /// Растёт с каждой записью: ответ, прочитанный до записи, показывать уже нельзя.
+    @ObservationIgnored private var writeCount = 0
 
     static let accountsKey = "coachapp.accounts"
     static let currentKey = "coachapp.current"
@@ -27,16 +35,42 @@ final class AppModel {
     init(api: API = API(), defaults: UserDefaults = .standard) {
         self.api = api
         self.defaults = defaults
+        store = LocalStore(defaults: defaults)
         if let data = defaults.data(forKey: Self.accountsKey),
            let list = try? JSONDecoder().decode([Account].self, from: data) {
             accounts = list
         }
         currentId = defaults.string(forKey: Self.currentKey)
         if current == nil { currentId = accounts.first?.id }
-        if let a = current { snapshot = SnapshotCache.read(a) ?? SpaceSnapshot() }
+        openCabinet()
     }
 
     var current: Account? { accounts.first { $0.id == currentId } }
+
+    private func openCabinet() {
+        pending = []
+        writes = nil
+        writeCount += 1
+        guard let a = current else {
+            serverRows = []
+            cabinet = nil
+            return
+        }
+        let cached = SnapshotCache.read(a)
+        serverRows = cached?.rows ?? []
+        let c = Cabinet(account: a, feed: store.feed(a), hidden: store.hidden(a))
+        if let cached {
+            c.snapshot = .from(rows: cached.rows, role: a.role, clientId: a.clientId)
+            c.snapshot.links = cached.links
+        }
+        let store = self.store
+        c.actions.send = { [weak self] in self?.send($0) }
+        c.actions.refresh = { [weak self] in await self?.refresh() }
+        c.actions.invite = { [weak self] in try await self?.invite($0) ?? "" }
+        c.actions.storeFeed = { store.save($0, for: a) }
+        c.actions.storeHidden = { store.save($0, for: a) }
+        cabinet = c
+    }
 
     // MARK: жизненный цикл
 
@@ -56,6 +90,7 @@ final class AppModel {
         pollTask?.cancel()
         pollTask = nil
         generation += 1
+        refreshing = false
         if let live {
             Task { await live.stop() }
         }
@@ -63,33 +98,102 @@ final class AppModel {
     }
 
     func refresh() async {
-        guard let a = current, !refreshing else { return }
+        // Пока записи не дошли до сервера, читать рано: после них обновимся сами.
+        guard let cabinet, !refreshing, pending.isEmpty else { return }
+        let a = cabinet.account
         refreshing = true
-        defer { refreshing = false }
         generation += 1
-        let my = generation
-        if case .idle = sync { sync = .loading }
+        let my = generation, writesBefore = writeCount
+        defer { if my == generation { refreshing = false } }
+        if case .idle = cabinet.sync { cabinet.sync = .loading }
         do {
             let (rows, links) = try await api.load(a)
-            guard my == generation, currentId == a.id else { return }
+            guard my == generation, writesBefore == writeCount else { return }
             if a.role == .client && !rows.contains(where: { $0.kind == "client" }) {
-                snapshot = SpaceSnapshot()
-                sync = .failed("Приглашение больше не действует. Попросите у коуча новое")
+                cabinet.snapshot = SpaceSnapshot()
+                cabinet.sync = .failed("Приглашение больше не действует. Попросите у коуча новое")
                 return
             }
-            var s = SpaceSnapshot.from(rows: rows, role: a.role, clientId: a.clientId)
-            s.links = links
-            if s != snapshot { snapshot = s }
-            sync = .ok
+            serverRows = rows
+            show(links: links)
+            cabinet.sync = .ok
+            var feed = cabinet.feed
+            feed.sync(cabinet.snapshot)
+            if feed != cabinet.feed {
+                cabinet.feed = feed
+                store.save(feed, for: a)
+            }
             SnapshotCache.write(rows: rows, links: links, for: a)
-            rememberNames(for: a, from: s)
+            rememberNames(for: a, from: cabinet.snapshot)
             await live?.listen(to: a.channels(links: links)) { [weak self] in
                 Task { await self?.refresh() }
             }
         } catch {
             guard my == generation else { return }
-            sync = .failed((error as? LocalizedError)?.errorDescription ?? "Нет связи с сервером")
+            cabinet.sync = .failed((error as? LocalizedError)?.errorDescription ?? "Нет связи с сервером")
         }
+    }
+
+    /// Собрать снимок: ответ сервера плюс записи, которые ещё в пути.
+    private func show(links: [String: String]? = nil) {
+        guard let cabinet else { return }
+        let a = cabinet.account
+        cabinet.now = Date()
+        var s = SpaceSnapshot.from(rows: serverRows.applying(pending.map(\.change)), role: a.role, clientId: a.clientId)
+        s.links = links ?? cabinet.snapshot.links
+        if s != cabinet.snapshot { cabinet.snapshot = s }
+    }
+
+    // MARK: запись
+
+    /// Экран меняется сразу, запись уходит на сервер по очереди.
+    /// Если не дошла, возвращаем как было и говорим об этом.
+    private func send(_ changes: [Change]) {
+        guard let cabinet else { return }
+        let items = changes.map { (id: UUID(), change: $0) }
+        pending += items
+        writeCount += 1
+        show()
+        let previous = writes
+        writes = Task { [weak self, api] in
+            await previous?.value
+            for item in items {
+                var failed = false
+                do {
+                    try await api.send(item.change, for: cabinet.account)
+                } catch {
+                    failed = true
+                }
+                guard let self, self.cabinet === cabinet else { continue }
+                self.pending.removeAll { $0.id == item.id }
+                if failed {
+                    cabinet.notice = Notice("Не сохранилось. Проверьте интернет или VPN", isError: true)
+                } else {
+                    self.serverRows = self.serverRows.applying([item.change])
+                }
+                self.show()
+            }
+            guard let self, self.cabinet === cabinet, self.pending.isEmpty else { return }
+            await self.live?.notify()
+            self.restartRefresh()
+            await self.refresh()
+        }
+    }
+
+    /// Чтение, начатое до записи, уже устарело: его ответ отбросим и прочитаем заново.
+    private func restartRefresh() {
+        generation += 1
+        refreshing = false
+    }
+
+    private func invite(_ clientId: String) async throws -> String {
+        guard let cabinet else { return "" }
+        let code = try await api.invite(cabinet.account, clientId: clientId)
+        cabinet.snapshot.links[clientId] = code
+        await live?.listen(to: cabinet.account.channels(links: cabinet.snapshot.links)) { [weak self] in
+            Task { await self?.refresh() }
+        }
+        return code
     }
 
     // MARK: входы
@@ -138,8 +242,7 @@ final class AppModel {
         guard account.id != currentId else { return }
         stop()
         currentId = account.id
-        snapshot = SnapshotCache.read(account) ?? SpaceSnapshot()
-        sync = .idle
+        openCabinet()
         save()
         start()
     }
@@ -147,11 +250,11 @@ final class AppModel {
     func signOut(_ account: Account) {
         accounts.removeAll { $0.id == account.id }
         SnapshotCache.remove(account)
+        store.remove(account)
         if account.id == currentId {
             stop()
             currentId = nil
-            snapshot = SpaceSnapshot()
-            sync = .idle
+            openCabinet()
             if let next = accounts.first { switchTo(next) }
         }
         save()
@@ -201,12 +304,9 @@ enum SnapshotCache {
             .appendingPathComponent("space-\(a.code).json")
     }
 
-    static func read(_ a: Account) -> SpaceSnapshot? {
-        guard let url = url(for: a), let data = try? Data(contentsOf: url),
-              let stored = try? JSONDecoder().decode(Stored.self, from: data) else { return nil }
-        var s = SpaceSnapshot.from(rows: stored.rows, role: a.role, clientId: a.clientId)
-        s.links = stored.links
-        return s
+    static func read(_ a: Account) -> Stored? {
+        guard let url = url(for: a), let data = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode(Stored.self, from: data)
     }
 
     static func write(rows: [Row], links: [String: String], for a: Account) {
@@ -217,5 +317,26 @@ enum SnapshotCache {
     static func remove(_ a: Account) {
         guard let url = url(for: a) else { return }
         try? FileManager.default.removeItem(at: url)
+    }
+}
+
+/// Что хранится только на этом телефоне: лента «Что нового» и скрытые подсказки. У каждого входа своё.
+struct LocalStore {
+    let defaults: UserDefaults
+
+    private func feedKey(_ a: Account) -> String { "coachapp.feed.\(a.code)" }
+    private func hiddenKey(_ a: Account) -> String { "coachapp.hidden.\(a.code)" }
+
+    func feed(_ a: Account) -> Feed {
+        defaults.data(forKey: feedKey(a)).flatMap { try? JSONDecoder().decode(Feed.self, from: $0) } ?? Feed()
+    }
+    func save(_ feed: Feed, for a: Account) {
+        if let data = try? JSONEncoder().encode(feed) { defaults.set(data, forKey: feedKey(a)) }
+    }
+    func hidden(_ a: Account) -> Set<String> { Set(defaults.stringArray(forKey: hiddenKey(a)) ?? []) }
+    func save(_ hidden: Set<String>, for a: Account) { defaults.set(hidden.sorted(), forKey: hiddenKey(a)) }
+    func remove(_ a: Account) {
+        defaults.removeObject(forKey: feedKey(a))
+        defaults.removeObject(forKey: hiddenKey(a))
     }
 }

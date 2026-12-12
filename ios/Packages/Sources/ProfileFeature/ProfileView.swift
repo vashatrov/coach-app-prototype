@@ -1,9 +1,9 @@
 import SwiftUI
 import Core
 import DesignSystem
+import SharedViews
 
-/// Профиль по аватару. В пакете iOS-1: тема, входы, версия.
-/// Шесть строк профиля коуча (страница для клиентов, цены, правила, анкета, режим работы) придут в iOS-2.
+/// Профиль по аватару: у коуча шесть строк настроек, у клиента тема; ниже входы и версия.
 public struct ProfileView: View {
     @Environment(\.palette) private var p
     let account: Account
@@ -42,8 +42,12 @@ public struct ProfileView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.top, 8)
 
-                    SectionLabel("Тема")
-                    ThemePicker(theme: theme)
+                    if account.role == .coach {
+                        CoachSettingsRows(theme: theme)
+                    } else {
+                        SectionLabel("Тема")
+                        ThemePicker(theme: theme)
+                    }
 
                     SectionLabel("Входы на этом телефоне")
                     Card(padding: 12) {

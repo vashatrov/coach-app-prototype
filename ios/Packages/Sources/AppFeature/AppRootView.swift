@@ -7,7 +7,7 @@ import ClientFeature
 import ProfileFeature
 
 public enum AppInfo {
-    public static let version = "Версия iOS 0.1 · пакет iOS-1 · сервер: схема v14"
+    public static let version = "Версия iOS 0.2 · пакет iOS-2 · сервер: схема v14"
 }
 
 /// Корень приложения: вход, или вкладки коуча, или вкладки клиента.
@@ -25,7 +25,7 @@ public struct AppRootView: View {
             content
                 .sheet(isPresented: $showProfile) {
                     ThemedRoot(store: theme) {
-                        if let a = model.current {
+                        if let a = model.current, let cabinet = model.cabinet {
                             ProfileView(
                                 account: a,
                                 accounts: model.accounts,
@@ -42,6 +42,8 @@ public struct AppRootView: View {
                                 },
                                 onClose: { showProfile = false }
                             )
+                            .notices()
+                            .environment(cabinet)
                             .sheet(isPresented: $showAddAccount) {
                                 ThemedRoot(store: theme) {
                                     AuthFlow(actions: actions(closing: true), onCancel: { showAddAccount = false })
@@ -60,20 +62,15 @@ public struct AppRootView: View {
     }
 
     @ViewBuilder private var content: some View {
-        if let a = model.current {
+        if let cabinet = model.cabinet {
             Group {
-                switch a.role {
-                case .coach:
-                    CoachShell(snapshot: model.snapshot, account: a, sync: model.sync,
-                               onProfile: { showProfile = true },
-                               onRefresh: { await model.refresh() })
-                case .client:
-                    ClientShell(snapshot: model.snapshot, account: a, sync: model.sync,
-                                onProfile: { showProfile = true },
-                                onRefresh: { await model.refresh() })
+                switch cabinet.account.role {
+                case .coach: CoachShell(onProfile: { showProfile = true })
+                case .client: ClientShell(onProfile: { showProfile = true })
                 }
             }
-            .id(a.id)
+            .environment(cabinet)
+            .id(cabinet.account.id)
         } else {
             AuthFlow(actions: actions(closing: false))
         }

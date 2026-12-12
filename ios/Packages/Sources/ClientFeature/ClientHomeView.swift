@@ -1,0 +1,164 @@
+import SwiftUI
+import Core
+import DesignSystem
+import SharedViews
+
+/// «Главная» клиента: следующая встреча, «Нужно от вас», три задания, настроение.
+struct ClientHomeView: View {
+    @Environment(Cabinet.self) private var cabinet
+    @Environment(\.palette) private var p
+    let onProfile: () -> Void
+    let onTasks: () -> Void
+    @State private var stub: Stub?
+
+    var body: some View {
+        let name = cabinet.me?.firstName ?? cabinet.account.name
+        Screen {
+            ScreenHeader("Здравствуйте, \(name)", subtitle: Fmt.longDay(Date())) {
+                ProfileButton(initials: Fmt.initials(cabinet.myName), action: onProfile)
+            }
+            if let me = cabinet.me { content(me) }
+        }
+        .hiddenNavigationBar()
+        .stubSheet($stub)
+    }
+
+    @ViewBuilder private func content(_ me: Client) -> some View {
+        let rules = cabinet.rules
+        let next = rules.clientNext(me)
+        if let next { nextCard(next, rules) }
+        Button(next == nil ? "Записаться на сессию" : "Записаться ещё") { stub = .booking }
+            .buttonStyle(.primary)
+
+        let actions = rules.clientActions(me)
+        if !actions.isEmpty {
+            SectionHeader("Нужно от вас")
+            ForEach(actions) { ClientActionCard(action: $0, stub: $stub) }
+        }
+
+        let open = Array(rules.openTasks(of: me.id).prefix(3))
+        SectionHeader("Задания") { Button("Все", action: onTasks) }
+        if open.isEmpty {
+            Card { Text("Открытых заданий нет").foregroundStyle(p.secondary) }
+        } else {
+            RowsCard(open, inset: 36) { TaskRow($0) }
+        }
+
+        SectionHeader("Как вы сегодня?")
+        Card(padding: 14) {
+            HStack {
+                ForEach(["😞", "😕", "😐", "🙂", "😄"], id: \.self) { m in
+                    Button { stub = .mood } label: { Text(m).font(.system(size: 30)).frame(maxWidth: .infinity, minHeight: 44) }
+                        .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    private func nextCard(_ s: Session, _ rules: Rules) -> some View {
+        Card(padding: 18) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Следующая сессия").font(.subheadline).foregroundStyle(p.secondary)
+                Text(Fmt.session(s, now: cabinet.now)).font(.cardTitle)
+                Text(s.place + (cabinet.coachName.isEmpty ? "" : " · \(cabinet.coachName)")).font(.subheadline).foregroundStyle(p.secondary)
+                PreparationLine(session: s)
+                if rules.needsVisit(s) {
+                    VisitButtons(session: s, stub: $stub)
+                } else if s.visit != nil {
+                    Label("Вы подтвердили, что придёте", systemImage: "checkmark").font(.subheadline).foregroundStyle(p.success)
+                } else if s.status == .pending {
+                    Tag("ждёт подтверждения коуча", color: p.warning)
+                }
+            }
+        }
+    }
+}
+
+private struct PreparationLine: View {
+    let session: Session
+    var body: some View {
+        if !session.preparation.isEmpty {
+            (Text("Подготовить: ").fontWeight(.semibold) + Text(session.preparation)).font(.subheadline)
+        }
+    }
+}
+
+private struct VisitButtons: View {
+    @Environment(Cabinet.self) private var cabinet
+    let session: Session
+    @Binding var stub: Stub?
+    var body: some View {
+        HStack(spacing: 8) {
+            Button("Не приду") { stub = .cancelling }.buttonStyle(.mini)
+            Button("Приду") {
+                cabinet.perform(Action.willCome(session), notice: "Коуч увидит, что вы придёте")
+            }
+            .buttonStyle(.miniPrimary)
+        }
+    }
+}
+
+/// Одна карточка из «Нужно от вас».
+private struct ClientActionCard: View {
+    @Environment(Cabinet.self) private var cabinet
+    @Environment(\.palette) private var p
+    let action: Rules.ClientAction
+    @Binding var stub: Stub?
+    @State private var rejecting = false
+
+    var body: some View {
+        Card {
+            VStack(alignment: .leading, spacing: 10) {
+                switch action {
+                case .intake:
+                    let n = cabinet.snapshot.profile.questions.count
+                    title("Анкета знакомства", "\(n) \(Fmt.plural(n, "вопрос", "вопроса", "вопросов")) от коуча до первой встречи")
+                    Button("Заполнить") { stub = .intake }.buttonStyle(.miniPrimary)
+                case .offer(let s): offer(s)
+                case .visit(let s):
+                    title(Fmt.session(s, now: cabinet.now), "Подтвердите, что придёте")
+                    VisitButtons(session: s, stub: $stub)
+                case .rebook(let r):
+                    title("Запишитесь на следующую встречу",
+                          (r.every.map { "Коуч предлагает встречаться \(Frequency.title($0).lowercased()). " } ?? "")
+                          + (r.slot?.date().map { "Ближайшее подходящее время: \(Fmt.when($0, now: cabinet.now))." } ?? ""))
+                    HStack(spacing: 8) {
+                        Button("Не сейчас") { cabinet.hide(cabinet.rules.rebookKey(r.last)) }.buttonStyle(.mini)
+                        Button("Записаться") { stub = .booking }.buttonStyle(.miniPrimary)
+                    }
+                case .review(let update):
+                    title(update ? "Коуч просит обновить отзыв" : "Коуч просит отзыв", "Отзыв увидит только коуч")
+                    HStack(spacing: 8) {
+                        Button("Не сейчас") {
+                            if let asked = cabinet.me?.reviewRequestedAt { cabinet.hide(cabinet.rules.reviewKey(asked)) }
+                        }
+                        .buttonStyle(.mini)
+                        Button(update ? "Открыть отзыв" : "Написать") { stub = .review }.buttonStyle(.miniPrimary)
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func offer(_ s: Session) -> some View {
+        title("Коуч предлагает время", "\(Fmt.session(s, now: cabinet.now)) · \(s.place.lowercased())")
+        PreparationLine(session: s)
+        HStack(spacing: 8) {
+            Button("Отклонить") { rejecting = true }.buttonStyle(.mini)
+            Button("Подтвердить") { cabinet.perform(Action.accept(s), notice: "Сессия подтверждена") }.buttonStyle(.miniPrimary)
+        }
+        .confirmationDialog("Отклонить предложение?", isPresented: $rejecting, titleVisibility: .visible) {
+            Button("Отклонить", role: .destructive) { cabinet.perform(Action.reject(s), notice: "Вы отклонили предложение") }
+            Button("Не отклонять", role: .cancel) {}
+        } message: {
+            Text("\(Fmt.session(s, now: cabinet.now)). Время освободится, коуч увидит, что вы отказались.")
+        }
+    }
+
+    private func title(_ t: String, _ sub: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(t).fontWeight(.semibold)
+            if !sub.isEmpty { Text(sub).font(.subheadline).foregroundStyle(p.secondary).fixedSize(horizontal: false, vertical: true) }
+        }
+    }
+}
