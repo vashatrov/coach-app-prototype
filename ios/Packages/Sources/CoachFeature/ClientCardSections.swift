@@ -55,6 +55,8 @@ struct SessionsSection: View {
     @Environment(\.palette) private var p
     let client: Client
     let onFrequency: () -> Void
+    @State private var addingPackage = false
+    @State private var managed: SessionPackage?
 
     var body: some View {
         let all = cabinet.snapshot.sessions(of: client.id)
@@ -93,9 +95,36 @@ struct SessionsSection: View {
         if packages.isEmpty && money.isEmpty && finished == 0 {
             Card { Text("Пакетов и долгов нет").foregroundStyle(p.secondary) }
         }
-        if !packages.isEmpty { RowsCard(packages) { PackageRow($0, left: use.left($0), showsPrice: true) } }
+        if !packages.isEmpty {
+            RowsCard(packages) { k in
+                Button { managed = k } label: {
+                    HStack(spacing: 10) {
+                        PackageRow(k, left: use.left(k), showsPrice: true)
+                        Image(systemName: "ellipsis").foregroundStyle(p.tertiary)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
         if finished > 0 { Card { ValueRow("Завершённых пакетов", value: "\(finished)") } }
         if !money.isEmpty { RowsCard(money) { DecisionRow(item: $0, client: client) } }
+        Button("Добавить пакет сессий") { addingPackage = true }.buttonStyle(.secondary)
+            .sheet(isPresented: $addingPackage) { NewPackageSheet(client: client) }
+            .confirmationDialog(managed?.title ?? "", isPresented: Binding(get: { managed != nil }, set: { if !$0 { managed = nil } }),
+                                titleVisibility: .visible, presenting: managed) { k in
+                Button(k.paid ? "Отметить неоплаченным" : "Отметить оплаченным") {
+                    cabinet.perform(Action.markPaid(k, of: client, !k.paid), notice: k.paid ? "Пакет ждёт оплаты" : "Пакет оплачен", undo: client.change)
+                }
+                Button("Удалить пакет", role: .destructive) {
+                    cabinet.perform(Action.delete(k, of: client), notice: "Пакет удалён", undo: client.change)
+                }
+                Button("Отмена", role: .cancel) {}
+            } message: { k in
+                Text("С \(DayKey.date(k.start).map(Fmt.shortDay) ?? k.start) · прошло \(k.count - use.left(k)) из \(k.count)"
+                     + (k.price > 0 ? " · \(Fmt.rub(k.price))" : "") + (k.paidAt.map { "\nОплачен \(Fmt.stamp($0))" } ?? ""))
+            }
+        Hint("Сессии списываются с пакета по порядку, начиная с его даты. Неявка тоже списывается. Клиент видит остаток и отметки об оплате.")
     }
 }
 
@@ -114,6 +143,7 @@ struct ClientSessionRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .sessionSwipe(session)
     }
 
     private var content: some View {
@@ -168,7 +198,7 @@ struct AboutClientView: View {
                     SectionHeader("Контакты")
                     Card(padding: 14) {
                         VStack(spacing: 0) {
-                            if !c.contact.isEmpty { ValueRow("Связь", value: c.contact).textSelection(.enabled) }
+                            if !c.contact.isEmpty { ContactRow(c.contact) }
                             if !c.timeZone.isEmpty { ValueRow("Часовой пояс", value: Fmt.zoneNow(c.timeZone, now: cabinet.now)) }
                         }
                     }

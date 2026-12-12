@@ -14,12 +14,14 @@ struct ClientHomeView: View {
     @State private var sheet: ClientSheet?
 
     var body: some View {
-        let name = cabinet.me?.firstName ?? cabinet.account.name
+        let name = cabinet.me?.firstName ?? cabinet.account.name.split(separator: " ").first.map(String.init) ?? ""
         Screen {
             ScreenHeader("Здравствуйте, \(name)", subtitle: Fmt.longDay(Date())) {
-                ProfileButton(initials: Fmt.initials(cabinet.myName), action: onProfile)
+                ProfileButton(action: onProfile)
             }
-            if let me = cabinet.me { content(me) }
+            if let me = cabinet.me { content(me) } else if case .failed = cabinet.sync {
+                Card { EmptyState(icon: "link", title: "Данных нет", text: "Если приглашение не действует, попросите у коуча новую ссылку и добавьте вход в профиле") }
+            }
         }
         .keepsTicked()
         .hiddenNavigationBar()

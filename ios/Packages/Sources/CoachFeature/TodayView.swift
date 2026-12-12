@@ -18,11 +18,11 @@ struct TodayView: View {
         let decisions = rules.decisions()
         Screen {
             ScreenHeader("Сегодня", subtitle: Fmt.longDay(Date())) {
-                ProfileButton(initials: Fmt.initials(cabinet.myName), action: onProfile)
+                ProfileButton(action: onProfile)
             }
 
             if let next = upcoming.first, let c = cabinet.snapshot.client(next.clientId) {
-                NavigationLink(value: CoachRoute.session(next.id)) { NextSessionCard(session: next, name: c.name) }
+                NavigationLink(value: CoachRoute.session(next.id)) { NextSessionCard(session: next, client: c) }
                     .buttonStyle(.plain)
             } else if cabinet.snapshot.isLoaded && cabinet.snapshot.clients.isEmpty {
                 Card {
@@ -41,7 +41,7 @@ struct TodayView: View {
                 Card(padding: 14) {
                     VStack(alignment: .leading, spacing: 0) {
                         NavigationLink(value: CoachRoute.client(group.client.id)) {
-                            ListRow(group.client.name) { AvatarView(initials: Fmt.initials(group.client.name), size: 32) }
+                            ListRow(group.client.name) { PersonAvatar(group.client, size: 32) }
                         }
                         .buttonStyle(.plain)
                         ForEach(group.items) { item in
@@ -74,17 +74,17 @@ struct NextSessionCard: View {
     @Environment(Cabinet.self) private var cabinet
     @Environment(\.palette) private var p
     let session: Session
-    let name: String
+    let client: Client
 
     var body: some View {
         Card(padding: 18) {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Следующая сессия").font(.subheadline).foregroundStyle(p.secondary)
                 HStack(spacing: 14) {
-                    AvatarView(initials: Fmt.initials(name), size: 52)
+                    PersonAvatar(client, size: 52)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(Fmt.when(session.date, now: cabinet.now)).font(.cardTitle)
-                        Text("\(name) · \(Fmt.duration(session.duration)) · \(session.place.lowercased())")
+                        Text("\(client.name) · \(Fmt.duration(session.duration)) · \(session.place.lowercased())")
                             .font(.subheadline)
                             .foregroundStyle(p.secondary)
                     }
@@ -104,13 +104,14 @@ struct SessionsCard: View {
 
     var body: some View {
         RowsCard(sessions, inset: 48) { s in
-            let name = cabinet.snapshot.client(s.clientId)?.name ?? "Клиент"
+            let client = cabinet.snapshot.client(s.clientId)
             NavigationLink(value: CoachRoute.session(s.id)) {
-                ListRow(name, subtitle: Fmt.when(s.date, now: cabinet.now) + " · " + (s.visit != nil ? "придёт" : s.place.lowercased())) {
-                    AvatarView(initials: Fmt.initials(name), size: 36)
+                ListRow(client?.name ?? "Клиент", subtitle: Fmt.when(s.date, now: cabinet.now) + " · " + (s.visit != nil ? "придёт" : s.place.lowercased())) {
+                    PersonAvatar(client?.name ?? "Клиент", photo: client?.photo ?? "", size: 36)
                 }
             }
             .buttonStyle(.plain)
+            .sessionSwipe(s)
         }
     }
 }
@@ -122,7 +123,7 @@ struct EventsCard: View {
 
     var body: some View {
         RowsCard(events, inset: 48) { e in
-            link(e) { EventRow(e, name: cabinet.snapshot.client(e.clientId)?.name ?? "Клиент", isNew: isNew(e)) }
+            link(e) { EventRow(e, from: cabinet.snapshot.client(e.clientId), isNew: isNew(e)) }
                 .buttonStyle(.plain)
         }
     }

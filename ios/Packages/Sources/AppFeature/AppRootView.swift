@@ -7,7 +7,7 @@ import ClientFeature
 import ProfileFeature
 
 public enum AppInfo {
-    public static let version = "Версия iOS 0.5 · пакет iOS-5 · сервер: схема v14"
+    public static let version = "Версия iOS 0.6 · пакет iOS-6 · сервер: схема v14"
 }
 
 /// Корень приложения: вход, или вкладки коуча, или вкладки клиента.
@@ -53,6 +53,8 @@ public struct AppRootView: View {
                     }
                 }
         }
+        // Крупнее этого сетка времени и неделя уже не помещаются в ширину экрана.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .task { model.start() }
         .onChange(of: phase) { _, newPhase in
             if newPhase == .active {

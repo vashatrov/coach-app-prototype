@@ -71,6 +71,7 @@ public final class Cabinet {
     public var coachName: String { snapshot.coachName.isEmpty ? (account.role == .coach ? account.name : account.coachName) : snapshot.coachName }
     /// Клиент, под которым вошли.
     public var me: Client? { account.role == .client ? snapshot.clients.first : nil }
+    public var myPhoto: String { account.role == .coach ? snapshot.profile.photo : me?.photo ?? "" }
     public var myName: String { account.role == .coach ? coachName : me?.name ?? account.name }
 
     public func perform(_ change: Change, notice text: String? = nil, undo: Change? = nil) {

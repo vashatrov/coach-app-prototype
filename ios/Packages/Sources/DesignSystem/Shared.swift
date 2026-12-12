@@ -5,25 +5,6 @@ import UIKit
 import AppKit
 #endif
 
-/// Кнопка-аватар в углу заголовка: открывает профиль.
-public struct ProfileButton: View {
-    let initials: String
-    let action: () -> Void
-
-    public init(initials: String, action: @escaping () -> Void) {
-        self.initials = initials
-        self.action = action
-    }
-
-    public var body: some View {
-        Button(action: action) {
-            AvatarView(initials: initials, size: 40)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Профиль")
-    }
-}
-
 /// Плашка «Нет связи» поверх данных из кэша.
 public struct OfflineBanner: View {
     @Environment(\.palette) private var p
@@ -77,9 +58,10 @@ public extension View {
     }
 
     /// Скрыть верхнюю панель навигации.
+    /// Под часами и вырезом камеры остаётся фон: текст при прокрутке туда не заезжает.
     @ViewBuilder func hiddenNavigationBar() -> some View {
         #if os(iOS)
-        toolbar(.hidden, for: .navigationBar)
+        toolbar(.hidden, for: .navigationBar).modifier(StatusBarCover())
         #else
         self
         #endif
@@ -94,6 +76,15 @@ public extension View {
         #endif
     }
 
+    /// Цифровая клавиатура.
+    @ViewBuilder func numberKeyboard() -> some View {
+        #if os(iOS)
+        keyboardType(.numberPad)
+        #else
+        self
+        #endif
+    }
+
     /// Цвет фона верхней панели и панели вкладок.
     @ViewBuilder func barBackgrounds(nav: Color, tab: Color) -> some View {
         #if os(iOS)
@@ -102,6 +93,15 @@ public extension View {
         #else
         self
         #endif
+    }
+}
+
+private struct StatusBarCover: ViewModifier {
+    @Environment(\.palette) private var p
+    func body(content: Content) -> some View {
+        content.safeAreaInset(edge: .top, spacing: 0) {
+            Color.clear.frame(height: 0).background(p.background, ignoresSafeAreaEdges: .top)
+        }
     }
 }
 

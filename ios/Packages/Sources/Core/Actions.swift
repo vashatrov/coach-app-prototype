@@ -23,12 +23,24 @@ public enum Action {
         return s.change
     }
 
-    public static func markPaid(_ p: SessionPackage, of c: Client, now: Date = Date()) -> Change {
+    public static func markPaid(_ p: SessionPackage, of c: Client, _ paid: Bool = true, now: Date = Date()) -> Change {
         var c = c
         if let i = c.packages.firstIndex(where: { $0.id == p.id }) {
-            c.packages[i].paid = true
-            c.packages[i].paidAt = now
+            c.packages[i].paid = paid
+            c.packages[i].paidAt = paid ? now : nil
         }
+        return c.change
+    }
+
+    public static func add(_ p: SessionPackage, to c: Client) -> Change {
+        var c = c
+        c.packages.append(p)
+        return c.change
+    }
+
+    public static func delete(_ p: SessionPackage, of c: Client) -> Change {
+        var c = c
+        c.packages.removeAll { $0.id == p.id }
         return c.change
     }
 

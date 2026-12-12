@@ -17,6 +17,8 @@ public struct Client: Identifiable, Hashable, Sendable {
     public var packages: [SessionPackage]
     /// Когда коуч попросил отзыв.
     public var reviewRequestedAt: Date?
+    /// Фото профиля: `data:image/…` или пусто. Ставит сам клиент.
+    public var photo = ""
     public var raw: JSONValue
 
     public init(id: String, name: String, archivedAt: Date? = nil, contact: String = "", timeZone: String = "",
@@ -44,6 +46,7 @@ public struct Client: Identifiable, Hashable, Sendable {
             reviewRequestedAt: DateParse.parse(r["rq"].string),
             raw: r.data ?? [:]
         )
+        photo = r["ava"].string ?? ""
     }
 
     public var isArchived: Bool { archivedAt != nil }
@@ -54,7 +57,7 @@ public struct Client: Identifiable, Hashable, Sendable {
             "name": .string(name),
             "archived": .date(archivedAt, keeping: raw["archived"]),
             "every": every.map { .number(Double($0)) } ?? .null,
-            "ava": raw["ava"] ?? "",
+            "ava": .string(photo),
             "contact": .string(contact),
             "tz": .string(timeZone),
             "rq": .date(reviewRequestedAt, keeping: raw["rq"]),
@@ -74,6 +77,22 @@ public struct SessionPackage: Identifiable, Hashable, Sendable {
     public var paid: Bool
     public var paidAt: Date?
     public var raw: JSONValue
+
+    public static let counts = 2...50
+
+    /// Новый пакет.
+    public init(id: String = "pk-" + NewId.make(), name: String = "", count: Int, duration: Int, price: Double,
+                start: String, paid: Bool, now: Date = Date()) {
+        self.id = id
+        self.name = name
+        self.count = count
+        self.price = price
+        self.start = start
+        self.paid = paid
+        paidAt = paid ? now : nil
+        raw = ["id": .string(id), "name": .string(name), "n": .number(Double(count)), "dur": .number(Double(duration)),
+               "price": .number(price), "at": .string(start)]
+    }
 
     init?(json: JSONValue) {
         guard let id = json["id"]?.string else { return nil }

@@ -144,6 +144,30 @@ public struct DurationField: View {
     }
 }
 
+/// «Цена, ₽»: целые рубли.
+public struct MoneyField: View {
+    @Binding var text: String
+    let example: String
+    public init(_ text: Binding<String>, example: String) {
+        _text = text
+        self.example = example
+    }
+    public var body: some View {
+        FieldRow("Цена, ₽") {
+            TextField(example, text: $text)
+                .numberKeyboard()
+                .multilineTextAlignment(.trailing)
+                .frame(maxWidth: 160)
+                .accessibilityLabel("Цена в рублях")
+                .onChange(of: text) {
+                    let digits = String(text.filter { $0.isASCII && $0.isNumber }.prefix(8))
+                    if digits != text { text = digits }
+                }
+        }
+    }
+    public static func value(_ text: String) -> Double { Double(text) ?? 0 }
+}
+
 /// «Онлайн / Очно».
 public struct PlacePicker: View {
     @Binding var online: Bool
@@ -189,7 +213,10 @@ public struct AutoSaveField: View {
     let save: (String) -> Void
     @Binding var text: String
     @State private var loaded = false
+    /// Что было на сервере до последней записи и что записывали: если связь пропала, написанное остаётся в поле.
+    @State private var sent: (before: String, text: String)?
     @FocusState private var editing: Bool
+    @Environment(Cabinet.self) private var cabinet
 
     public init(_ placeholder: String, text: Binding<String>, saved: String, limit: Int = Rules.noteLimit, lines: Int = 4,
                 stripe: Bool = true, save: @escaping (String) -> Void) {
@@ -222,7 +249,15 @@ public struct AutoSaveField: View {
                 if !loaded { text = saved }
                 loaded = true
             }
-            .onChange(of: saved) { if !editing { text = saved } }
+            .onChange(of: saved) {
+                if let sent, saved == sent.before, text == sent.text { return }
+                if !editing { text = saved }
+            }
+            .onChange(of: cabinet.sync) {
+                // Связь вернулась: дописываем то, что не дошло.
+                guard cabinet.sync == .ok, sent != nil else { return }
+                if text == saved { sent = nil } else { flush() }
+            }
             .onChange(of: text) {
                 // Длинный текст из веб-версии не обрезаем, только не даём ему расти.
                 let most = max(limit, saved.count)
@@ -238,7 +273,9 @@ public struct AutoSaveField: View {
     }
 
     private func flush() {
-        if loaded, text != saved { save(text) }
+        guard loaded, text != saved else { return }
+        sent = (saved, text)
+        save(text)
     }
 }
 

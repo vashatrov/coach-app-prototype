@@ -177,7 +177,7 @@ struct BookingView: View {
                         Button { key = day.key } label: {
                             VStack(spacing: 2) {
                                 Text(Weekday.names[DayKey.weekday(day.key) ?? 0]).font(.caption2)
-                                Text("\(Int(day.key.suffix(2)) ?? 0)").font(.system(size: 17, weight: .semibold))
+                                Text("\(Int(day.key.suffix(2)) ?? 0)").font(.body.weight(.semibold))
                             }
                             .frame(width: 46)
                             .padding(.vertical, 8)

@@ -35,7 +35,7 @@ public struct ProfileView: View {
             ScrollView {
                 VStack(spacing: 20) {
                     VStack(spacing: 8) {
-                        AvatarView(initials: Fmt.initials(account.name), size: 76)
+                        PhotoHeader()
                         Text(account.name).font(.screenTitle).multilineTextAlignment(.center)
                         Tag(account.role == .coach ? "Коуч" : "Клиент", color: p.accent)
                     }
@@ -45,6 +45,15 @@ public struct ProfileView: View {
                     if account.role == .coach {
                         CoachSettingsRows(theme: theme)
                     } else {
+                        Card(padding: 14) {
+                            NavigationLink { ClientDataEditor() } label: {
+                                HStack(spacing: 12) {
+                                    Image(systemName: "person.text.rectangle").foregroundStyle(p.accent).frame(width: 24)
+                                    ValueRow("Мои данные", subtitle: "Имя, связь, часовой пояс", showsChevron: true)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                        }
                         SectionLabel("Тема")
                         ThemePicker(theme: theme)
                     }

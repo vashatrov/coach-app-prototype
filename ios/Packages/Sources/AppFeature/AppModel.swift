@@ -74,7 +74,8 @@ final class AppModel {
         }
         let store = self.store
         c.actions.send = { [weak self] in self?.send($0) }
-        c.actions.refresh = { [weak self] in await self?.refresh() }
+        // Экран, который потянули вниз, может отменить свою задачу при перерисовке: чтение от этого не прерываем.
+        c.actions.refresh = { [weak self] in await Task { await self?.refresh() }.value }
         c.actions.invite = { [weak self] in try await self?.invite($0) ?? "" }
         c.actions.storeFeed = { store.save($0, for: a) }
         c.actions.storeHidden = { store.save($0, for: a) }

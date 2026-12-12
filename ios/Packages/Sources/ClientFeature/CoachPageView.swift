@@ -9,13 +9,13 @@ struct CoachPageView: View {
     @Environment(Cabinet.self) private var cabinet
     @Environment(\.palette) private var p
     let onProfile: () -> Void
+    @State private var sheet: ClientSheet?
 
     var body: some View {
-        let profile = cabinet.snapshot.profile
         Screen {
-            ScreenHeader("Коуч") { ProfileButton(initials: Fmt.initials(cabinet.myName), action: onProfile) }
+            ScreenHeader("Коуч") { ProfileButton(action: onProfile) }
             VStack(spacing: 10) {
-                AvatarView(initials: Fmt.initials(cabinet.coachName), size: 84)
+                PersonAvatar(cabinet.coachName, photo: cabinet.snapshot.profile.photo, size: 84)
                 Text(cabinet.coachName.isEmpty ? "Ваш коуч" : cabinet.coachName).font(.cardTitle)
             }
             .padding(.vertical, 4)
@@ -25,18 +25,10 @@ struct CoachPageView: View {
                 sessions(me)
             }
 
-            if !profile.about.isEmpty { TextSection("О себе", profile.about) }
-            if !profile.approach.isEmpty { TextSection("Специализация и подход", profile.approach) }
-
-            SectionHeader("Формат работы")
-            RowsCard(format(profile)) { ValueRow($0.id, value: $0.value) }
-            if !profile.tariffs.isEmpty {
-                SectionHeader("Стоимость")
-                TariffsCard(profile.tariffs)
-            }
-            if !profile.rules.isEmpty { TextSection("Правила переноса и отмены", profile.rules) }
+            CoachInfo()
         }
         .hiddenNavigationBar()
+        .clientSheet($sheet)
     }
 
     /// Анкета и отзыв: то, что клиент пишет коучу.
@@ -61,19 +53,6 @@ struct CoachPageView: View {
                 .buttonStyle(.plain)
             }
         }
-    }
-
-    private struct Line: Identifiable {
-        let id: String
-        let value: String
-    }
-
-    private func format(_ c: CoachProfile) -> [Line] {
-        [Line(id: "Длительность сессии", value: Fmt.duration(c.duration)),
-         Line(id: "Формат", value: c.format),
-         Line(id: "Стоимость", value: c.tariffs.isEmpty ? c.priceText : ""),
-         Line(id: "Связь", value: c.contact),
-         Line(id: "Часовой пояс", value: Fmt.zone(c.timeZone, now: cabinet.now))].filter { !$0.value.isEmpty }
     }
 
     @ViewBuilder private func sessions(_ me: Client) -> some View {
@@ -106,6 +85,8 @@ struct CoachPageView: View {
                     ValueRow(Fmt.session(s, now: cabinet.now), subtitle: s.place + " · " + s.clientStatus, showsChevron: true)
                 }
                 .buttonStyle(.plain)
+                .swipeActions(rules.canChange(s) ? [SwipeAction("Изменить", icon: "calendar") { sheet = .change(s.id, declining: false) }]
+                              : s.status == .declined ? [SwipeAction("Убрать", icon: "xmark") { cabinet.hide(s.id) }] : [])
             }
         }
         if !past.isEmpty {

@@ -17,6 +17,7 @@ struct CheckButton: View {
         Button(action: action) {
             Image(systemName: done ? "checkmark.circle.fill" : "circle")
                 .font(small ? .body : .title3)
+                .dynamicTypeSize(...DynamicTypeSize.xLarge)
                 .foregroundStyle(done ? p.accent : p.tertiary)
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: 24, height: 24)
@@ -93,6 +94,7 @@ public struct TaskRow: View {
             .padding(.vertical, 10)
             if showsSteps && !task.steps.isEmpty { StepTree(task: task).padding(.leading, 36).padding(.bottom, 10) }
         }
+        .swipeActions(cabinet.rules.isMine(task) ? [SwipeAction("Удалить", icon: "trash", destructive: true) { cabinet.delete(task) }] : [])
         .contextMenu {
             if cabinet.rules.isMine(task) {
                 Button("Удалить задание", systemImage: "trash", role: .destructive) { cabinet.delete(task) }

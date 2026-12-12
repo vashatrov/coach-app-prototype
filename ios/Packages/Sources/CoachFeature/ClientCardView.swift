@@ -76,7 +76,7 @@ struct ClientCardView: View {
             }
             Button("Отмена", role: .cancel) {}
         } message: {
-            Text(archiveText(c, rules))
+            Text(cabinet.archiveText(c))
         }
         .sheet(isPresented: $booking) { BookingSheet(clientId: c.id) }
         .sheet(isPresented: $addingTask) { NewTaskSheet(clientId: c.id) }
@@ -85,12 +85,6 @@ struct ClientCardView: View {
         .sheet(item: $invite) { InviteView(code: $0.code, name: c.firstName) }
         .onAppear { cabinet.markRead { $0.clientId == clientId } }
         .onChange(of: cabinet.feed.events.count) { cabinet.markRead { $0.clientId == clientId } }
-    }
-
-    private func archiveText(_ c: Client, _ rules: Rules) -> String {
-        let ahead = cabinet.snapshot.sessions(of: c.id).filter { $0.isActive && $0.date > cabinet.now }.count
-        return "Клиент пропадёт с главной и из списка. Сессии, цели, задания и заметки сохранятся, вернуть клиента можно из архива."
-            + (ahead > 0 ? " Будущие записи (\(ahead)) останутся в календаре, отмените их отдельно, если нужно." : "")
     }
 
     private func menu(_ c: Client) -> some View {
@@ -134,7 +128,7 @@ struct ClientCardView: View {
     private func header(_ c: Client) -> some View {
         let contact = [c.contact, Fmt.zone(c.timeZone, now: cabinet.now)].filter { !$0.isEmpty }.joined(separator: " · ")
         return VStack(spacing: 8) {
-            AvatarView(initials: Fmt.initials(c.name), size: 76)
+            PersonAvatar(c, size: 76)
             Text(c.name).font(.screenTitle).multilineTextAlignment(.center)
             if !contact.isEmpty {
                 Text(contact).font(.subheadline).foregroundStyle(p.secondary).multilineTextAlignment(.center)
@@ -201,6 +195,15 @@ struct ClientCardView: View {
                 }
             }
         }
+    }
+}
+
+extension Cabinet {
+    /// Что будет с клиентом в архиве.
+    func archiveText(_ c: Client) -> String {
+        let ahead = snapshot.sessions(of: c.id).filter { $0.isActive && $0.date > now }.count
+        return "Клиент пропадёт с главной и из списка. Сессии, цели, задания и заметки сохранятся, вернуть клиента можно из архива."
+            + (ahead > 0 ? " Будущие записи (\(ahead)) останутся в календаре, отмените их отдельно, если нужно." : "")
     }
 }
 

@@ -4,27 +4,6 @@ import Core
 import DesignSystem
 import SharedViews
 
-/// Картинка из `data:image/…`. Декодируется один раз, не на каждую перерисовку.
-private struct DataImage: View {
-    @Environment(\.palette) private var p
-    let url: String
-    let fills: Bool
-    @State private var image: CGImage?
-    var body: some View {
-        Group {
-            if let image {
-                Image(decorative: image, scale: 1).resizable().aspectRatio(contentMode: fills ? .fill : .fit)
-            } else {
-                p.fill
-            }
-        }
-        .task(id: url) {
-            let url = self.url
-            image = await Task.detached { PhotoData.image(url) }.value
-        }
-    }
-}
-
 /// «Фото» на экране задания.
 struct PhotoSection: View {
     @Environment(Cabinet.self) private var cabinet

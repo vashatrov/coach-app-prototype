@@ -298,7 +298,7 @@ struct ReviewsScreen: View {
                 RowsCard(waiting, inset: 48) { c in
                     NavigationLink(value: PlaceRoute.client(c.id)) {
                         ListRow(c.name, subtitle: c.reviewRequestedAt.map { "Запрошен \(Fmt.stamp($0))" }) {
-                            AvatarView(initials: Fmt.initials(c.name), size: 36)
+                            PersonAvatar(c, size: 36)
                         }
                     }
                     .buttonStyle(.plain)
@@ -323,7 +323,7 @@ struct ClientReviewScreen: View {
             if let c = cabinet.snapshot.client(clientId) {
                 Card(padding: 14) {
                     NavigationLink(value: PlaceRoute.client(c.id)) {
-                        ListRow(c.name, subtitle: "Открыть карточку клиента") { AvatarView(initials: Fmt.initials(c.name), size: 40) }
+                        ListRow(c.name, subtitle: "Открыть карточку клиента") { PersonAvatar(c, size: 40) }
                     }
                     .buttonStyle(.plain)
                 }

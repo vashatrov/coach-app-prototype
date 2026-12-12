@@ -137,7 +137,7 @@ private struct SessionContent: View {
             VStack(alignment: .leading, spacing: 12) {
                 NavigationLink(value: CoachRoute.client(client.id)) {
                     HStack(spacing: 12) {
-                        AvatarView(initials: Fmt.initials(client.name), size: 44)
+                        PersonAvatar(client, size: 44)
                         Text(client.name).font(.body.weight(.semibold)).lineLimit(1)
                         Spacer(minLength: 0)
                         Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(p.tertiary)

@@ -76,6 +76,19 @@ public struct Tariff: Identifiable, Hashable, Sendable {
     public var count: Int
     public var duration: Int
     public var price: Double
+    public var raw: JSONValue
+
+    public static let nameLimit = 60
+    public static let counts = 1...20
+
+    public init(id: String = NewId.make(), name: String = "", count: Int = 1, duration: Int = 60, price: Double = 0) {
+        self.id = id
+        self.name = name
+        self.count = count
+        self.duration = duration
+        self.price = price
+        raw = ["id": .string(id)]
+    }
 
     init?(json: JSONValue) {
         guard let price = json["price"]?.double, price > 0, let n = json["n"]?.int, n > 0 else { return nil }
@@ -84,6 +97,11 @@ public struct Tariff: Identifiable, Hashable, Sendable {
         duration = json["dur"]?.int ?? 60
         name = json["name"]?.string ?? ""
         id = json["id"]?.string ?? "\(n)-\(duration)-\(price)"
+        raw = json
+    }
+
+    var json: JSONValue {
+        raw.setting(["id": .string(id), "n": .number(Double(count)), "dur": .number(Double(duration)), "price": .number(price), "name": .string(name)])
     }
 
     public var title: String {
@@ -105,7 +123,6 @@ public struct IntakeQuestion: Identifiable, Hashable, Sendable {
 }
 
 /// Строка `profile`: имя коуча, расписание, анкета и страница для клиентов.
-/// Цены здесь только читаются, поэтому остаются в `raw` как есть.
 public struct CoachProfile: Hashable, Sendable {
     public var coachName = ""
     public var duration = 60
@@ -123,6 +140,8 @@ public struct CoachProfile: Hashable, Sendable {
     public var priceText = ""
     public var rules = ""
     public var tariffs: [Tariff] = []
+    /// Фото профиля: `data:image/…` или пусто.
+    public var photo = ""
     public var raw: JSONValue = [:]
 
     public init() {}
@@ -167,15 +186,41 @@ public struct CoachProfile: Hashable, Sendable {
         questions = (intake["questions"]?.array ?? []).compactMap { q in
             q["id"]?.string.map { IntakeQuestion(id: $0, text: q["text"]?.string ?? "") }
         }
-        contact = prof["contact"]?.string ?? ""
-        timeZone = prof["tz"]?.string ?? ""
-        about = prof["about"]?.string ?? ""
-        approach = prof["approach"]?.string ?? ""
-        format = prof["format"]?.string ?? ""
+        for (key, field) in Self.pageFields { self[keyPath: field] = prof[key]?.string ?? "" }
         priceText = prof["price"]?.string ?? ""
-        rules = prof["rules"]?.string ?? ""
-        tariffs = (prof["prices"]?.array ?? []).compactMap(Tariff.init(json:))
+        tariffs = Self.tariffs(prof)
+    }
+
+    /// Тексты страницы для клиентов и их ключи в `prof`.
+    private static var pageFields: [(String, WritableKeyPath<CoachProfile, String>)] {
+        [("contact", \.contact), ("tz", \.timeZone), ("about", \.about), ("approach", \.approach),
+         ("format", \.format), ("rules", \.rules), ("ava", \.photo)]
+    }
+
+    private static func tariffs(_ prof: JSONValue?) -> [Tariff] {
+        (prof?["prices"]?.array ?? []).compactMap(Tariff.init(json:))
             .sorted { ($0.count, $0.duration) < ($1.count, $1.duration) }
+    }
+
+    /// Страница для клиентов: пишем только то, что поменяли.
+    private var page: JSONValue {
+        let old = raw["prof"]
+        var out = old ?? [:]
+        for (key, field) in Self.pageFields where self[keyPath: field] != (old?[key]?.string ?? "") {
+            out = out.setting([key: .string(self[keyPath: field])])
+        }
+        if tariffs != Self.tariffs(old) {
+            // Порядок и незнакомые варианты сохраняем, новые добавляем в конец.
+            var rest = tariffs
+            var list: [JSONValue] = (old?["prices"]?.array ?? []).compactMap { item in
+                guard let known = Tariff(json: item) else { return item }
+                guard let i = rest.firstIndex(where: { $0.id == known.id }) else { return nil }
+                return rest.remove(at: i).json
+            }
+            list += rest.map(\.json)
+            out = out.setting(["prices": .array(list)])
+        }
+        return out
     }
 
     public var data: JSONValue {
@@ -186,7 +231,7 @@ public struct CoachProfile: Hashable, Sendable {
             "coachName": .string(coachName),
             "settings": settings,
             "intake": (raw["intake"] ?? [:]).setting(["on": .bool(intakeOn), "questions": .array(list)]),
-            "prof": (raw["prof"] ?? [:]).setting(["about": .string(about)]),
+            "prof": page,
         ])
     }
     public var change: Change { .put(id: "profile", kind: "profile", data: data) }

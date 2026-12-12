@@ -164,9 +164,16 @@ public extension Rules {
 
     func tree(_ tasks: [TaskItem], expanded: Bool, limit: Int = 3) -> Tree {
         let open = byDeadline(tasks.filter(isOpen))
-        let shown = expanded ? ordered(tasks) : Array(open.prefix(limit))
+        // Отмеченные в этом просмотре остаются на месте, но не занимают места открытых.
+        var left = limit
+        let short = open.filter { t in
+            if t.done { return true }
+            left -= 1
+            return left >= 0
+        }
+        let shown = expanded ? ordered(tasks) : short
         let rest = tasks.count - shown.count
-        let onlyDone = open.count <= limit
+        let onlyDone = open.count == short.count
         return Tree(shown: shown,
                     more: rest > 0 ? "ещё \(rest)" + (onlyDone ? " " + Fmt.plural(rest, "выполненное", "выполненных", "выполненных") : "") : nil,
                     canCollapse: expanded && tasks.count > limit)

@@ -13,6 +13,7 @@ struct ClientsView: View {
     @State private var query = ""
     @State private var archive = false
     @State private var adding = false
+    @State private var archiving: Client?
 
     private var list: [Client] {
         let base = archive ? cabinet.snapshot.archivedClients : cabinet.snapshot.activeClients
@@ -29,7 +30,7 @@ struct ClientsView: View {
                     Image(systemName: "plus").font(.title3).foregroundStyle(p.accent).frame(width: 40, height: 40)
                 }
                 .accessibilityLabel("Добавить клиента")
-                ProfileButton(initials: Fmt.initials(cabinet.myName), action: onProfile)
+                ProfileButton(action: onProfile)
             }
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").foregroundStyle(p.tertiary)
@@ -52,12 +53,34 @@ struct ClientsView: View {
             } else {
                 RowsCard(list, inset: 52) { c in
                     NavigationLink(value: CoachRoute.client(c.id)) {
-                        ListRow(c.name, subtitle: subtitle(for: c)) { AvatarView(initials: Fmt.initials(c.name), size: 40) }
+                        ListRow(c.name, subtitle: subtitle(for: c)) { PersonAvatar(c, size: 40) }
+                    }
+                    .buttonStyle(.plain)
+                    .swipeActions([archive ? SwipeAction("Вернуть", icon: "arrow.uturn.backward") {
+                        cabinet.perform(Action.setArchived(c, false), notice: "\(c.firstName) снова в списке клиентов", undo: c.change)
+                    } : SwipeAction("В архив", icon: "archivebox") { archiving = c }])
+                }
+                .confirmationDialog("Убрать клиента в архив?", isPresented: Binding(get: { archiving != nil }, set: { if !$0 { archiving = nil } }),
+                                    titleVisibility: .visible, presenting: archiving) { c in
+                    Button("Убрать в архив", role: .destructive) {
+                        cabinet.perform(Action.setArchived(c, true), notice: "\(c.firstName) в архиве", undo: c.change)
+                    }
+                    Button("Отмена", role: .cancel) {}
+                } message: { c in
+                    Text(cabinet.archiveText(c))
+                }
+            }
+            if !cabinet.snapshot.clients.isEmpty && query.isEmpty {
+                ReviewsLink()
+                Card(padding: 14) {
+                    let t = cabinet.rules.totals()
+                    NavigationLink(value: CoachRoute.stats) {
+                        ValueRow("Статистика", subtitle: "\(t.sessions) \(Fmt.plural(t.sessions, "сессия", "сессии", "сессий")) · \(Fmt.hours(t.minutes)) ч · задания \(t.givenDone) из \(t.given)",
+                                 showsChevron: true)
                     }
                     .buttonStyle(.plain)
                 }
             }
-            if !cabinet.snapshot.clients.isEmpty && query.isEmpty { ReviewsLink() }
         }
         .scrollDismissesKeyboard(.immediately)
         .hiddenNavigationBar()

@@ -27,7 +27,7 @@ struct CalendarView: View {
                 if key != today {
                     Button("Сегодня") { select(today) }.font(.subheadline.weight(.medium)).foregroundStyle(p.accent)
                 }
-                ProfileButton(initials: Fmt.initials(cabinet.myName), action: onProfile)
+                ProfileButton(action: onProfile)
             }
             strip(rules, today)
             DayView(agenda: rules.agenda(key), sheet: $sheet)

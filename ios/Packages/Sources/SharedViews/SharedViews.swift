@@ -76,24 +76,38 @@ private struct NoticeModifier: ViewModifier {
 
 /// Плитки «Статистика»: сессии, часы, цели, задания.
 public struct StatsGrid: View {
-    @Environment(\.palette) private var p
     let stats: Rules.Stats
     public init(_ stats: Rules.Stats) { self.stats = stats }
+    public var body: some View {
+        StatTiles([.init("\(stats.sessions)", "Сессий проведено"), .init(Fmt.hours(stats.minutes), "Часов сессий"),
+                   .init("\(stats.goalsDone) из \(stats.goals)", "Больших целей достигнуто"),
+                   .init("\(stats.tasksDone) из \(stats.tasks)", "Заданий выполнено")])
+    }
+}
+
+/// Числа с подписями по две в ряд.
+public struct StatTiles: View {
+    @Environment(\.palette) private var p
+    public struct Tile: Identifiable {
+        let value: String
+        public let id: String
+        public init(_ value: String, _ label: String) {
+            self.value = value
+            id = label
+        }
+    }
+    let tiles: [Tile]
+    public init(_ tiles: [Tile]) { self.tiles = tiles }
 
     public var body: some View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
-            tile("\(stats.sessions)", "Сессий проведено")
-            tile(Fmt.hours(stats.minutes), "Часов сессий")
-            tile("\(stats.goalsDone) из \(stats.goals)", "Больших целей достигнуто")
-            tile("\(stats.tasksDone) из \(stats.tasks)", "Заданий выполнено")
-        }
-    }
-
-    private func tile(_ value: String, _ label: String) -> some View {
-        Card {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(value).font(.system(size: 24, weight: .semibold, design: .serif))
-                Text(label).font(.footnote).foregroundStyle(p.secondary).lineLimit(2, reservesSpace: true)
+            ForEach(tiles) { t in
+                Card {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(t.value).font(.system(.title2, design: .serif, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.6)
+                        Text(t.id).font(.footnote).foregroundStyle(p.secondary).lineLimit(2, reservesSpace: true).minimumScaleFactor(0.8)
+                    }
+                }
             }
         }
     }
@@ -134,18 +148,19 @@ public struct PackageRow: View {
 public struct EventRow: View {
     @Environment(\.palette) private var p
     let event: FeedEvent
-    let name: String
+    let client: Client?
     let isNew: Bool
+    private var name: String { client?.name ?? "Клиент" }
 
-    public init(_ event: FeedEvent, name: String, isNew: Bool) {
+    public init(_ event: FeedEvent, from client: Client?, isNew: Bool) {
         self.event = event
-        self.name = name
+        self.client = client
         self.isNew = isNew
     }
 
     public var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            AvatarView(initials: Fmt.initials(name), size: 36)
+            PersonAvatar(name, photo: client?.photo ?? "", size: 36)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(name).font(.subheadline.weight(.semibold)).lineLimit(1)

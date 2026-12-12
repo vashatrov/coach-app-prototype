@@ -134,17 +134,34 @@ public enum Fmt {
         return t.split(separator: "\n", maxSplits: 1).first.map(String.init) ?? t
     }
 
-    private static let zones: [String: String] = [
-        "Europe/Kaliningrad": "Калининград", "Europe/Moscow": "Москва", "Europe/Samara": "Самара",
-        "Asia/Yekaterinburg": "Екатеринбург", "Asia/Omsk": "Омск", "Asia/Novosibirsk": "Новосибирск",
-        "Asia/Krasnoyarsk": "Красноярск", "Asia/Irkutsk": "Иркутск", "Asia/Yakutsk": "Якутск",
-        "Asia/Vladivostok": "Владивосток", "Asia/Magadan": "Магадан", "Asia/Kamchatka": "Камчатка",
+    private static let cities: [(id: String, name: String)] = [
+        ("Europe/Kaliningrad", "Калининград"), ("Europe/Moscow", "Москва"), ("Europe/Samara", "Самара"),
+        ("Asia/Yekaterinburg", "Екатеринбург"), ("Asia/Omsk", "Омск"), ("Asia/Novosibirsk", "Новосибирск"),
+        ("Asia/Krasnoyarsk", "Красноярск"), ("Asia/Irkutsk", "Иркутск"), ("Asia/Yakutsk", "Якутск"),
+        ("Asia/Vladivostok", "Владивосток"), ("Asia/Magadan", "Магадан"), ("Asia/Kamchatka", "Камчатка"),
     ]
+
+    /// Пояса для выбора: города России, выбранный сейчас и пояс телефона.
+    public static func zoneChoices(_ current: String, local: String = TimeZone.current.identifier) -> [String] {
+        var list = cities.map(\.id)
+        for id in [current, local] where !id.isEmpty && !list.contains(id) { list.append(id) }
+        return list
+    }
+
+    /// Куда ведёт контакт: Telegram, сайт или звонок. nil, если это просто текст.
+    public static func contactURL(_ text: String) -> URL? {
+        let v = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if v.range(of: "^@[A-Za-z0-9_]{3,}$", options: .regularExpression) != nil { return URL(string: "https://t.me/" + v.dropFirst()) }
+        if v.hasPrefix("https://") || v.hasPrefix("http://") { return URL(string: v) }
+        let digits = v.filter { $0.isASCII && ($0.isNumber || $0 == "+") }
+        guard digits.count >= 10, v.range(of: "^[0-9+\\s()-]+$", options: .regularExpression) != nil else { return nil }
+        return URL(string: "tel:" + digits)
+    }
 
     /// «Москва (UTC+3)».
     public static func zone(_ id: String, now: Date = Date()) -> String {
         guard !id.isEmpty else { return "" }
-        let city = zones[id] ?? id.split(separator: "/").last.map { $0.replacingOccurrences(of: "_", with: " ") } ?? id
+        let city = cities.first { $0.id == id }?.name ?? id.split(separator: "/").last.map { $0.replacingOccurrences(of: "_", with: " ") } ?? id
         guard let z = TimeZone(identifier: id) else { return city }
         let h = Int((Double(z.secondsFromGMT(for: now)) / 3600).rounded())
         return "\(city) (UTC\(h >= 0 ? "+" : "−")\(abs(h)))"

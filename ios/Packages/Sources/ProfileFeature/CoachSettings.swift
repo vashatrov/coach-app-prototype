@@ -17,7 +17,7 @@ struct CoachSettingsRows: View {
                 RowDivider(inset: 36)
                 link("Стоимость", "rublesign.circle", profile.tariffs.isEmpty ? "" : "\(profile.tariffs.count)") { PricesView() }
                 RowDivider(inset: 36)
-                link("Правила отмены", "calendar.badge.exclamationmark") { RulesView() }
+                link("Правила отмены", "calendar.badge.exclamationmark", profile.rules.isEmpty ? "Не заданы" : "") { RulesView() }
                 RowDivider(inset: 36)
                 link("Анкета", "square.and.pencil", profile.intakeOn ? "Включена" : "Выключена") { IntakeSettings() }
                 RowDivider(inset: 36)
@@ -62,80 +62,6 @@ struct SettingsScreen<Content: View>: View {
 struct ThemeScreen: View {
     let theme: ThemeStore
     var body: some View { SettingsScreen(title: "Тема") { ThemePicker(theme: theme) } }
-}
-
-private struct CoachPageEditor: View {
-    @Environment(Cabinet.self) private var cabinet
-    @Environment(\.dismiss) private var dismiss
-    @State private var name = ""
-    @State private var about = ""
-    @State private var loaded = false
-
-    private var cleanName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var changed: Bool { cleanName != cabinet.snapshot.profile.coachName || about != cabinet.snapshot.profile.about }
-
-    var body: some View {
-        SettingsScreen(title: "Моя страница") {
-            SectionHeader("Имя")
-            TextField("Ваше имя", text: $name).fieldStyle()
-            SectionHeader("О себе")
-            TextField("Опыт, образование, с чем приходят клиенты", text: $about, axis: .vertical)
-                .lineLimit(5...)
-                .padding(.vertical, 12)
-                .fieldStyle()
-                .onChange(of: about) { if about.count > 2000 { about = String(about.prefix(2000)) } }
-        }
-        .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Сохранить") {
-                    var profile = cabinet.snapshot.profile
-                    profile.coachName = cleanName
-                    profile.about = about
-                    cabinet.perform(profile.change, notice: "Сохранено")
-                    dismiss()
-                }
-                .disabled(!cabinet.snapshot.isLoaded || cleanName.isEmpty || !changed)
-            }
-        }
-        .onAppear {
-            guard !loaded else { return }
-            name = cabinet.snapshot.profile.coachName
-            about = cabinet.snapshot.profile.about
-            loaded = true
-        }
-    }
-}
-
-private struct PricesView: View {
-    @Environment(Cabinet.self) private var cabinet
-    var body: some View {
-        let profile = cabinet.snapshot.profile
-        SettingsScreen(title: "Стоимость") {
-            if !profile.tariffs.isEmpty {
-                TariffsCard(profile.tariffs)
-            } else if !profile.priceText.isEmpty {
-                Card { Text(profile.priceText) }
-            } else {
-                Card { EmptyState(icon: "rublesign.circle", title: "Цен пока нет", text: "Добавить их можно в веб-версии, здесь появится позже") }
-            }
-        }
-    }
-}
-
-private struct RulesView: View {
-    @Environment(Cabinet.self) private var cabinet
-    var body: some View {
-        let rules = cabinet.snapshot.profile.rules
-        SettingsScreen(title: "Правила отмены") {
-            Card {
-                if rules.isEmpty {
-                    EmptyState(icon: "calendar.badge.exclamationmark", title: "Правила не заданы", text: "Добавить их можно в веб-версии, здесь появится позже")
-                } else {
-                    Text(rules).lineSpacing(3)
-                }
-            }
-        }
-    }
 }
 
 private struct IntakeSettings: View {

@@ -5,9 +5,9 @@ import UIKit
 
 public extension Font {
     /// Крупные заголовки экранов: шрифт с засечками, спокойный и «дорогой».
-    static let screenTitle = Font.system(size: 34, weight: .semibold, design: .serif)
-    static let cardTitle = Font.system(size: 20, weight: .semibold, design: .serif)
-    static let sectionLabel = Font.system(size: 13, weight: .semibold)
+    static let screenTitle = Font.system(.largeTitle, design: .serif, weight: .semibold)
+    static let cardTitle = Font.system(.title3, design: .serif, weight: .semibold)
+    static let sectionLabel = Font.footnote.weight(.semibold)
 }
 
 public extension View {
@@ -123,6 +123,7 @@ public struct AvatarView: View {
 /// Строка списка: аватар или значок слева, текст, справа подпись и стрелка.
 public struct ListRow<Leading: View>: View {
     @Environment(\.palette) private var p
+    @Environment(\.dynamicTypeSize) private var type
     let title: String
     let subtitle: String?
     let showsChevron: Bool
@@ -142,12 +143,12 @@ public struct ListRow<Leading: View>: View {
                 Text(title)
                     .font(.body)
                     .foregroundStyle(p.text)
-                    .lineLimit(1)
+                    .lineLimit(type.isAccessibilitySize ? 3 : 1)
                 if let subtitle, !subtitle.isEmpty {
                     Text(subtitle)
                         .font(.subheadline)
                         .foregroundStyle(p.secondary)
-                        .lineLimit(1)
+                        .lineLimit(type.isAccessibilitySize ? 3 : 1)
                 }
             }
             Spacer(minLength: 0)

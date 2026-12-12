@@ -12,6 +12,7 @@ enum CoachRoute: Hashable {
     case feed
     case sessions(clientId: String?, past: Bool)
     case session(String)
+    case stats
 }
 
 /// Коуч: четыре вкладки нового дизайна, профиль по аватару.
@@ -47,6 +48,7 @@ public struct CoachShell: View {
                 case .feed: FeedView()
                 case .sessions(let id, let past): SessionsView(clientId: id, past: past)
                 case .session(let id): SessionView(sessionId: id)
+                case .stats: StatsView()
                 }
             }
             .workDestinations()
@@ -72,7 +74,7 @@ struct NotesTab: View {
         Screen {
             ScreenHeader("Заметки") {
                 NewNoteButton()
-                ProfileButton(initials: Fmt.initials(cabinet.myName), action: onProfile)
+                ProfileButton(action: onProfile)
             }
             NotesList()
         }

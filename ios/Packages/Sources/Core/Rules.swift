@@ -407,6 +407,30 @@ public struct Rules: Sendable {
                      goals: goals.count, goalsDone: goals.filter { $0.status == .done }.count,
                      tasks: tasks.count, tasksDone: tasks.filter(\.done).count)
     }
+
+    /// Статистика коуча по всем клиентам, включая архив (`coachTotals` в app.js).
+    public struct Totals: Equatable, Sendable {
+        public var sessions = 0, minutes = 0, noShows = 0
+        public var given = 0, givenDone = 0, own = 0, reactions = 0
+        public var goals = 0, goalsDone = 0
+    }
+
+    public func totals() -> Totals {
+        var r = Totals()
+        for c in space.clients {
+            let s = stats(of: c.id), tasks = space.tasks(of: c.id), given = tasks.filter { $0.createdBy != .client }
+            r.sessions += s.sessions
+            r.minutes += s.minutes
+            r.noShows += past(of: c.id).filter(\.noShow).count
+            r.given += given.count
+            r.givenDone += given.filter(\.done).count
+            r.own += tasks.count - given.count
+            r.reactions += tasks.filter { $0.done && !$0.reactions.isEmpty }.count
+            r.goals += s.goals
+            r.goalsDone += s.goalsDone
+        }
+        return r
+    }
 }
 
 /// День как строка `yyyy-MM-dd` в часовом поясе телефона (`keyOf` в app.js).

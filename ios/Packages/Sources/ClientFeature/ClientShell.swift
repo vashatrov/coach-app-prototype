@@ -63,7 +63,7 @@ struct ClientTasksView: View {
 
     var body: some View {
         Screen {
-            ScreenHeader("Задания") { ProfileButton(initials: Fmt.initials(cabinet.myName), action: onProfile) }
+            ScreenHeader("Задания") { ProfileButton(action: onProfile) }
             if let me = cabinet.me { ClientWork(clientId: me.id) }
         }
         .keepsTicked()
@@ -81,7 +81,7 @@ struct DiaryTab: View {
         Screen {
             ScreenHeader("Дневник") {
                 if notes { NewNoteButton() }
-                ProfileButton(initials: Fmt.initials(cabinet.myName), action: onProfile)
+                ProfileButton(action: onProfile)
             }
             Picker("Раздел", selection: $notes) {
                 Text("Записи дня").tag(false)
