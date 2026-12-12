@@ -10,6 +10,7 @@ enum CoachRoute: Hashable {
     case feed
     case tasks(String)
     case sessions(clientId: String?, past: Bool)
+    case session(String)
 }
 
 /// Коуч: четыре вкладки нового дизайна, профиль по аватару.
@@ -27,8 +28,7 @@ public struct CoachShell: View {
             page("Сегодня", "sun.max", .today) { TodayView(onProfile: onProfile) }
             page("Клиенты", "person.2", .clients) { ClientsView(onProfile: onProfile) }
             page("Календарь", "calendar", .calendar) {
-                PlaceholderTab(title: "Календарь", soon: "Неделя, свободные окна и запись", package: "iOS-3",
-                               icon: "calendar", onProfile: onProfile)
+                CalendarView(onProfile: onProfile)
             }
             page("Заметки", "note.text", .notes) {
                 PlaceholderTab(title: "Заметки", soon: "Заметки к сессиям и о клиентах", package: "iOS-5",
@@ -47,6 +47,7 @@ public struct CoachShell: View {
                 case .feed: FeedView()
                 case .tasks(let id): AllTasksView(clientId: id)
                 case .sessions(let id, let past): SessionsView(clientId: id, past: past)
+                case .session(let id): SessionView(sessionId: id)
                 }
             }
         }

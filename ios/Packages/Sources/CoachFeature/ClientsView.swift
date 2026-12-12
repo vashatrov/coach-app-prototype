@@ -11,6 +11,7 @@ struct ClientsView: View {
 
     @State private var query = ""
     @State private var archive = false
+    @State private var adding = false
 
     private var list: [Client] {
         let base = archive ? cabinet.snapshot.archivedClients : cabinet.snapshot.activeClients
@@ -23,6 +24,10 @@ struct ClientsView: View {
         let list = self.list
         Screen {
             ScreenHeader("Клиенты", subtitle: "\(count) \(Fmt.plural(count, "активный", "активных", "активных"))") {
+                Button { adding = true } label: {
+                    Image(systemName: "plus").font(.title3).foregroundStyle(p.accent).frame(width: 40, height: 40)
+                }
+                .accessibilityLabel("Добавить клиента")
                 ProfileButton(initials: Fmt.initials(cabinet.myName), action: onProfile)
             }
             HStack(spacing: 8) {
@@ -38,10 +43,11 @@ struct ClientsView: View {
             .pickerStyle(.segmented)
 
             if list.isEmpty {
-                Card {
+                Card { VStack(spacing: 0) {
                     EmptyState(icon: archive ? "archivebox" : "person.2",
                                title: query.isEmpty ? (archive ? "Архив пуст" : "Клиентов пока нет") : "Никого не нашли")
-                }
+                    if !archive && query.isEmpty { Button("Добавить клиента") { adding = true }.buttonStyle(.primary) }
+                } }
             } else {
                 RowsCard(list, inset: 52) { c in
                     NavigationLink(value: CoachRoute.client(c.id)) {
@@ -53,6 +59,7 @@ struct ClientsView: View {
         }
         .scrollDismissesKeyboard(.immediately)
         .hiddenNavigationBar()
+        .sheet(isPresented: $adding) { AddClientSheet() }
     }
 
     private func subtitle(for c: Client) -> String {

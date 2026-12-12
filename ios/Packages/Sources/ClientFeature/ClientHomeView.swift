@@ -10,6 +10,7 @@ struct ClientHomeView: View {
     let onProfile: () -> Void
     let onTasks: () -> Void
     @State private var stub: Stub?
+    @State private var sheet: ClientSheet?
 
     var body: some View {
         let name = cabinet.me?.firstName ?? cabinet.account.name
@@ -21,19 +22,20 @@ struct ClientHomeView: View {
         }
         .hiddenNavigationBar()
         .stubSheet($stub)
+        .clientSheet($sheet)
     }
 
     @ViewBuilder private func content(_ me: Client) -> some View {
         let rules = cabinet.rules
         let next = rules.clientNext(me)
         if let next { nextCard(next, rules) }
-        Button(next == nil ? "Записаться на сессию" : "Записаться ещё") { stub = .booking }
+        Button(next == nil ? "Записаться на сессию" : "Записаться ещё") { sheet = .book(nil) }
             .buttonStyle(.primary)
 
         let actions = rules.clientActions(me)
         if !actions.isEmpty {
             SectionHeader("Нужно от вас")
-            ForEach(actions) { ClientActionCard(action: $0, stub: $stub) }
+            ForEach(actions) { ClientActionCard(action: $0, stub: $stub, sheet: $sheet) }
         }
 
         let open = Array(rules.openTasks(of: me.id).prefix(3))
@@ -58,12 +60,23 @@ struct ClientHomeView: View {
     private func nextCard(_ s: Session, _ rules: Rules) -> some View {
         Card(padding: 18) {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Следующая сессия").font(.subheadline).foregroundStyle(p.secondary)
-                Text(Fmt.session(s, now: cabinet.now)).font(.cardTitle)
-                Text(s.place + (cabinet.coachName.isEmpty ? "" : " · \(cabinet.coachName)")).font(.subheadline).foregroundStyle(p.secondary)
-                PreparationLine(session: s)
+                NavigationLink(value: ClientRoute.session(s.id)) {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Следующая сессия").font(.subheadline).foregroundStyle(p.secondary)
+                            Text(Fmt.session(s, now: cabinet.now)).font(.cardTitle)
+                            Text(s.place + (cabinet.coachName.isEmpty ? "" : " · \(cabinet.coachName)")).font(.subheadline).foregroundStyle(p.secondary)
+                            PreparationLine(session: s)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .multilineTextAlignment(.leading)
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(p.tertiary)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
                 if rules.needsVisit(s) {
-                    VisitButtons(session: s, stub: $stub)
+                    VisitButtons(session: s, sheet: $sheet)
                 } else if s.visit != nil {
                     Label("Вы подтвердили, что придёте", systemImage: "checkmark").font(.subheadline).foregroundStyle(p.success)
                 } else if s.status == .pending {
@@ -74,7 +87,7 @@ struct ClientHomeView: View {
     }
 }
 
-private struct PreparationLine: View {
+struct PreparationLine: View {
     let session: Session
     var body: some View {
         if !session.preparation.isEmpty {
@@ -83,13 +96,13 @@ private struct PreparationLine: View {
     }
 }
 
-private struct VisitButtons: View {
+struct VisitButtons: View {
     @Environment(Cabinet.self) private var cabinet
     let session: Session
-    @Binding var stub: Stub?
+    @Binding var sheet: ClientSheet?
     var body: some View {
         HStack(spacing: 8) {
-            Button("Не приду") { stub = .cancelling }.buttonStyle(.mini)
+            Button("Не приду") { sheet = .change(session.id, declining: true) }.buttonStyle(.mini)
             Button("Приду") {
                 cabinet.perform(Action.willCome(session), notice: "Коуч увидит, что вы придёте")
             }
@@ -104,7 +117,7 @@ private struct ClientActionCard: View {
     @Environment(\.palette) private var p
     let action: Rules.ClientAction
     @Binding var stub: Stub?
-    @State private var rejecting = false
+    @Binding var sheet: ClientSheet?
 
     var body: some View {
         Card {
@@ -117,14 +130,14 @@ private struct ClientActionCard: View {
                 case .offer(let s): offer(s)
                 case .visit(let s):
                     title(Fmt.session(s, now: cabinet.now), "Подтвердите, что придёте")
-                    VisitButtons(session: s, stub: $stub)
+                    VisitButtons(session: s, sheet: $sheet)
                 case .rebook(let r):
                     title("Запишитесь на следующую встречу",
                           (r.every.map { "Коуч предлагает встречаться \(Frequency.title($0).lowercased()). " } ?? "")
                           + (r.slot?.date().map { "Ближайшее подходящее время: \(Fmt.when($0, now: cabinet.now))." } ?? ""))
                     HStack(spacing: 8) {
                         Button("Не сейчас") { cabinet.hide(cabinet.rules.rebookKey(r.last)) }.buttonStyle(.mini)
-                        Button("Записаться") { stub = .booking }.buttonStyle(.miniPrimary)
+                        Button("Выбрать время") { sheet = .book(r.slot) }.buttonStyle(.miniPrimary)
                     }
                 case .review(let update):
                     title(update ? "Коуч просит обновить отзыв" : "Коуч просит отзыв", "Отзыв увидит только коуч")
@@ -140,18 +153,11 @@ private struct ClientActionCard: View {
         }
     }
 
-    @ViewBuilder private func offer(_ s: Session) -> some View {
-        title("Коуч предлагает время", "\(Fmt.session(s, now: cabinet.now)) · \(s.place.lowercased())")
-        PreparationLine(session: s)
-        HStack(spacing: 8) {
-            Button("Отклонить") { rejecting = true }.buttonStyle(.mini)
-            Button("Подтвердить") { cabinet.perform(Action.accept(s), notice: "Сессия подтверждена") }.buttonStyle(.miniPrimary)
-        }
-        .confirmationDialog("Отклонить предложение?", isPresented: $rejecting, titleVisibility: .visible) {
-            Button("Отклонить", role: .destructive) { cabinet.perform(Action.reject(s), notice: "Вы отклонили предложение") }
-            Button("Не отклонять", role: .cancel) {}
-        } message: {
-            Text("\(Fmt.session(s, now: cabinet.now)). Время освободится, коуч увидит, что вы отказались.")
+    private func offer(_ s: Session) -> some View {
+        Group {
+            title("Коуч предлагает время", "\(Fmt.session(s, now: cabinet.now)) · \(s.place.lowercased())")
+            PreparationLine(session: s)
+            OfferButtons(session: s, sheet: $sheet)
         }
     }
 

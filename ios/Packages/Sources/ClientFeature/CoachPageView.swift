@@ -73,33 +73,32 @@ struct CoachPageView: View {
         if ahead.isEmpty {
             Card { Text("Будущих записей нет").foregroundStyle(p.secondary) }
         } else {
-            RowsCard(ahead) { s in ValueRow(Fmt.session(s, now: cabinet.now), subtitle: s.place + " · " + status(s)) }
+            RowsCard(ahead) { s in
+                NavigationLink(value: ClientRoute.session(s.id)) {
+                    ValueRow(Fmt.session(s, now: cabinet.now), subtitle: s.place + " · " + s.clientStatus, showsChevron: true)
+                }
+                .buttonStyle(.plain)
+            }
         }
         if !past.isEmpty {
             Card(padding: 14) {
-                NavigationLink { PastSessionsView() } label: { ValueRow("Прошедшие", value: "\(past.count)", showsChevron: true) }
+                NavigationLink(value: ClientRoute.pastSessions) { ValueRow("Прошедшие", value: "\(past.count)", showsChevron: true) }
                     .buttonStyle(.plain)
             }
         }
     }
-
-    private func status(_ s: Session) -> String {
-        switch s.status {
-        case .pending: return s.waitsClient ? "коуч предлагает это время" : "ждёт подтверждения коуча"
-        case .declined: return "коуч не смог в это время"
-        case .cancelled: return "отменена"
-        case .confirmed: return s.createdBy == .coach ? "коуч записал вас" : "подтверждена"
-        }
-    }
 }
 
-private struct PastSessionsView: View {
+struct PastSessionsView: View {
     @Environment(Cabinet.self) private var cabinet
     var body: some View {
         Screen {
             if let me = cabinet.me {
                 RowsCard(Array(cabinet.rules.past(of: me.id).reversed())) { s in
-                    ValueRow(Fmt.dated(s), subtitle: Fmt.duration(s.duration) + " · " + s.place.lowercased())
+                    NavigationLink(value: ClientRoute.session(s.id)) {
+                        ValueRow(Fmt.dated(s), subtitle: Fmt.duration(s.duration) + " · " + s.place.lowercased(), showsChevron: true)
+                    }
+                    .buttonStyle(.plain)
                 }
                 .padding(.top, 8)
             }

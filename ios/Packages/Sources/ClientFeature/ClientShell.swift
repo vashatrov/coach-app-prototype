@@ -28,10 +28,24 @@ public struct ClientShell: View {
     }
 
     private func page<C: View>(_ title: String, _ icon: String, _ tag: Tab, @ViewBuilder content: () -> C) -> some View {
-        NavigationStack { content() }
+        // Переход по значению: если запись отменили, открытый экран не подменится следующей.
+        NavigationStack {
+            content().navigationDestination(for: ClientRoute.self) { route in
+                switch route {
+                case .session(let id): ClientSessionView(sessionId: id)
+                case .pastSessions: PastSessionsView()
+                }
+            }
+        }
             .tabItem { Label { Text(title) } icon: { TabIcon(icon) } }
             .tag(tag)
     }
+}
+
+/// Экраны, которые открываются поверх вкладок клиента.
+enum ClientRoute: Hashable {
+    case session(String)
+    case pastSessions
 }
 
 struct ClientPlaceholder: View {

@@ -171,12 +171,21 @@ struct ClientSessionRow: View {
     let session: Session
 
     var body: some View {
+        NavigationLink(value: CoachRoute.session(session.id)) {
+            HStack(spacing: 8) {
+                content
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(p.tertiary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(Fmt.session(session, now: cabinet.now))
-            let tags = self.tags
-            if !tags.isEmpty {
-                HStack(spacing: 6) { ForEach(tags, id: \.0) { Tag($0.0, color: $0.1) } }
-            }
+            let tags = SessionTag.list(for: session, cabinet)
+            if !tags.isEmpty { HStack(spacing: 6) { ForEach(tags) { Tag($0.id, color: $0.color(p)) } } }
             if !note.isEmpty { Text(note).font(.subheadline).foregroundStyle(p.secondary).lineLimit(1) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -187,30 +196,6 @@ struct ClientSessionRow: View {
         [session.comment.isEmpty ? "" : "«\(session.comment)»",
          Fmt.firstLine(cabinet.snapshot.note(.coachSession, session: session.id)?.text ?? "")]
             .filter { !$0.isEmpty }.joined(separator: " ")
-    }
-
-    private var tags: [(String, Color?)] {
-        let s = session, now = cabinet.now
-        var out: [(String, Color?)] = []
-        if s.noShow { out.append(("Неявка", p.danger)) } else {
-            switch s.status {
-            case .cancelled: out.append(s.late ? ("Поздняя отмена", p.danger) : ("Отменена", nil))
-            case .declined: out.append((s.declinedBy == "client" ? "Отклонил клиент" : "Отклонена", nil))
-            case .pending where s.end <= now: out.append(("Не подтверждена", nil))
-            case .pending: out.append((s.waitsClient ? "Ждёт клиента" : s.movedFrom != nil ? "Перенос" : "Ждёт подтверждения", p.warning))
-            case .confirmed where s.date <= now && s.end > now: out.append(("Идёт", p.accent))
-            case .confirmed where s.visit != nil && s.date > now: out.append(("Придёт", p.success))
-            case .confirmed: break
-            }
-        }
-        if s.isPast(now), let c = cabinet.snapshot.client(s.clientId) {
-            if let used = cabinet.rules.packageUse(of: c).bySession[s.id] {
-                out.append(("Пакет \(used.index)/\(used.package.count)", nil))
-            } else if s.payment == .unpaid {
-                out.append(("Не оплачена", p.warning))
-            }
-        }
-        return out
     }
 }
 

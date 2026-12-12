@@ -23,7 +23,7 @@ struct CoachSettingsRows: View {
                 RowDivider(inset: 36)
                 link("Тема", "circle.lefthalf.filled", theme.choice.title) { ThemeScreen(theme: theme) }
                 RowDivider(inset: 36)
-                link("Режим работы", "clock") { WorkHoursStub() }
+                link("Режим работы", "clock") { WorkHoursView() }
             }
         }
         Card(padding: 14) {
@@ -43,7 +43,7 @@ struct CoachSettingsRows: View {
 }
 
 /// Экран настройки: прокрутка, фон, заголовок.
-private struct SettingsScreen<Content: View>: View {
+struct SettingsScreen<Content: View>: View {
     let title: String
     @ViewBuilder let content: Content
     var body: some View {
@@ -116,7 +116,7 @@ private struct PricesView: View {
             } else if !profile.priceText.isEmpty {
                 Card { Text(profile.priceText) }
             } else {
-                Card { EmptyState(icon: "rublesign.circle", title: "Цен пока нет", text: "Добавить их можно в веб-версии, здесь появится в iOS-3") }
+                Card { EmptyState(icon: "rublesign.circle", title: "Цен пока нет", text: "Добавить их можно в веб-версии, здесь появится позже") }
             }
         }
     }
@@ -129,7 +129,7 @@ private struct RulesView: View {
         SettingsScreen(title: "Правила отмены") {
             Card {
                 if rules.isEmpty {
-                    EmptyState(icon: "calendar.badge.exclamationmark", title: "Правила не заданы", text: "Добавить их можно в веб-версии, здесь появится в iOS-3")
+                    EmptyState(icon: "calendar.badge.exclamationmark", title: "Правила не заданы", text: "Добавить их можно в веб-версии, здесь появится позже")
                 } else {
                     Text(rules).lineSpacing(3)
                 }
@@ -163,12 +163,6 @@ private struct IntakeSettings: View {
                 }
             }
         }
-    }
-}
-
-private struct WorkHoursStub: View {
-    var body: some View {
-        SettingsScreen(title: "Режим работы") { ComingSoon("Дни, часы и перерывы", package: "iOS-3", icon: "clock") }
     }
 }
 

@@ -32,8 +32,6 @@ public struct Stub: Identifiable, Hashable, Sendable {
     let package: String
     let icon: String
 
-    public static let booking = Stub(title: "Запись на сессию", package: "iOS-3", icon: "calendar.badge.plus")
-    public static let cancelling = Stub(title: "Отмена и перенос", package: "iOS-3", icon: "calendar.badge.exclamationmark")
     public static let task = Stub(title: "Новое задание", package: "iOS-4", icon: "checklist")
     public static let goal = Stub(title: "Новая цель", package: "iOS-4", icon: "target")
     public static let mood = Stub(title: "Настроение дня", package: "iOS-5", icon: "face.smiling")
@@ -224,8 +222,12 @@ public struct EventRow: View {
 public struct LinkCard: View {
     @Environment(\.palette) private var p
     let link: String
+    let shares: Bool
     @State private var copied = false
-    public init(_ link: String) { self.link = link }
+    public init(_ link: String, shares: Bool = false) {
+        self.link = link
+        self.shares = shares
+    }
     public var body: some View {
         VStack(spacing: 14) {
             Card {
@@ -236,6 +238,9 @@ public struct LinkCard: View {
                 copied = true
             }
             .buttonStyle(.primary)
+            if let url = URL(string: link), shares {
+                ShareLink(item: url) { Label("Поделиться", systemImage: "square.and.arrow.up") }.buttonStyle(.secondary)
+            }
         }
     }
 }

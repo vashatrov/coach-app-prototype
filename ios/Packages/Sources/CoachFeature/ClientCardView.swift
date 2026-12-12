@@ -15,6 +15,7 @@ struct ClientCardView: View {
     }
     @State private var section: Section = .overview
     @State private var stub: Stub?
+    @State private var booking = false
     @State private var choosingFrequency = false
     @State private var archiving = false
     @State private var invite: Invite?
@@ -76,6 +77,7 @@ struct ClientCardView: View {
         } message: {
             Text(archiveText(c, rules))
         }
+        .sheet(isPresented: $booking) { BookingSheet(clientId: c.id) }
         .sheet(item: $invite) { InviteView(code: $0.code, name: c.firstName) }
         .onAppear { cabinet.markRead { $0.clientId == clientId } }
         .onChange(of: cabinet.feed.events.count) { cabinet.markRead { $0.clientId == clientId } }
@@ -139,7 +141,7 @@ struct ClientCardView: View {
 
     private func quickActions(_ c: Client) -> some View {
         HStack(spacing: 10) {
-            Button { stub = .booking } label: { quick("Записать", "calendar.badge.plus") }
+            Button { booking = true } label: { quick("Записать", "calendar.badge.plus") }
             Button { stub = .task } label: { quick("Задание", "checklist") }
             Button { stub = .goal } label: { quick("Цель", "target") }
             NavigationLink(value: CoachRoute.about(c.id)) { quick("Данные", "person.text.rectangle") }
@@ -179,11 +181,11 @@ struct ClientCardView: View {
         return Card(padding: 14) {
             VStack(alignment: .leading, spacing: 0) {
                 if let s = rules.next(of: c.id) {
-                    ListRow(Fmt.session(s, now: cabinet.now),
-                            subtitle: s.place + " · " + (s.status == .pending ? "ждёт подтверждения" : s.visit != nil ? "придёт" : "подтверждена"),
-                            showsChevron: false) {
+                    NavigationLink(value: CoachRoute.session(s.id)) { ListRow(Fmt.session(s, now: cabinet.now),
+                            subtitle: s.place + " · " + (s.status == .pending ? "ждёт подтверждения" : s.visit != nil ? "придёт" : "подтверждена")) {
                         Image(systemName: "clock").foregroundStyle(p.accent).frame(width: 24)
-                    }
+                    } }
+                    .buttonStyle(.plain)
                 } else {
                     ListRow("Нет записи", showsChevron: false) {
                         Image(systemName: "clock").foregroundStyle(p.tertiary).frame(width: 24)
@@ -199,7 +201,7 @@ struct ClientCardView: View {
 }
 
 /// Ссылка-приглашение.
-private struct InviteView: View {
+struct InviteView: View {
     @Environment(\.palette) private var p
     @Environment(\.dismiss) private var dismiss
     let code: String
@@ -212,7 +214,7 @@ private struct InviteView: View {
                     Text("Отправьте ссылку в мессенджере: \(name) увидит только свои задания, цели и запись к вам.")
                         .foregroundStyle(p.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    LinkCard(Codes.inviteLink(code))
+                    LinkCard(Codes.inviteLink(code), shares: true)
                 }
                 .padding(20)
             }

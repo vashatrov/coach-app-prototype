@@ -8,6 +8,7 @@ struct TodayView: View {
     @Environment(Cabinet.self) private var cabinet
     @Environment(\.palette) private var p
     let onProfile: () -> Void
+    @State private var adding = false
 
     var body: some View {
         let rules = cabinet.rules
@@ -19,10 +20,15 @@ struct TodayView: View {
             }
 
             if let next = upcoming.first, let c = cabinet.snapshot.client(next.clientId) {
-                NavigationLink(value: CoachRoute.client(c.id)) { NextSessionCard(session: next, name: c.name) }
+                NavigationLink(value: CoachRoute.session(next.id)) { NextSessionCard(session: next, name: c.name) }
                     .buttonStyle(.plain)
             } else if cabinet.snapshot.isLoaded && cabinet.snapshot.clients.isEmpty {
-                Card { EmptyState(icon: "person.2", title: "Клиентов пока нет", text: "Добавьте первого в веб-версии, скоро и здесь") }
+                Card {
+                    VStack(spacing: 0) {
+                        EmptyState(icon: "person.2", title: "Клиентов пока нет", text: "Добавьте первого и отправьте ему приглашение")
+                        Button("Добавить клиента") { adding = true }.buttonStyle(.primary)
+                    }
+                }
             }
 
             SectionHeader("Нужно решить")
@@ -57,6 +63,7 @@ struct TodayView: View {
             }
         }
         .hiddenNavigationBar()
+        .sheet(isPresented: $adding) { AddClientSheet() }
     }
 }
 
@@ -96,7 +103,7 @@ struct SessionsCard: View {
     var body: some View {
         RowsCard(sessions, inset: 48) { s in
             let name = cabinet.snapshot.client(s.clientId)?.name ?? "Клиент"
-            NavigationLink(value: CoachRoute.client(s.clientId)) {
+            NavigationLink(value: CoachRoute.session(s.id)) {
                 ListRow(name, subtitle: Fmt.when(s.date, now: cabinet.now) + " · " + (s.visit != nil ? "придёт" : s.place.lowercased())) {
                     AvatarView(initials: Fmt.initials(name), size: 36)
                 }
