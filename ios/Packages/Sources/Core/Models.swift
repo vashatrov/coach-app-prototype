@@ -258,6 +258,15 @@ public struct TaskStep: Identifiable, Hashable, Sendable {
     public var by: String?
     public var raw: JSONValue
 
+    /// Новый шаг.
+    public init(text: String, by role: Role, id: String = NewId.make()) {
+        self.id = id
+        self.text = text
+        done = false
+        by = role.rawValue
+        raw = ["id": .string(id), "by": .string(role.rawValue)]
+    }
+
     init(json: JSONValue, index: Int) {
         id = json["id"]?.string ?? "step-\(index)"
         text = json["t"]?.string ?? ""
@@ -282,11 +291,32 @@ public struct TaskItem: Identifiable, Hashable, Sendable {
     public var goalId: String?
     public var deadline: String?
     public var steps: [TaskStep]
+    /// Когда меняли шаги и отметку: сервер оставляет более позднее.
+    public var stepsAt: Date?
     public var doneAt: Date?
     public var doneBy: String?
     public var reactions: [String]
     public var deletedAt: Date?
     public var raw: JSONValue
+
+    /// Новое задание.
+    public init(title: String, clientId: String, by role: Role, sessionId: String? = nil, goalId: String? = nil,
+                deadline: String? = nil, id: String = NewId.make(), now: Date = Date()) {
+        self.id = id
+        self.clientId = clientId
+        self.title = title
+        done = false
+        comment = ""
+        coachComment = ""
+        order = (now.timeIntervalSince1970 * 1000).rounded()
+        createdBy = role
+        self.sessionId = sessionId
+        self.goalId = goalId
+        self.deadline = deadline
+        steps = []
+        reactions = []
+        raw = [:]
+    }
 
     init?(row r: Row) {
         guard let cid = r["cid"].string else { return nil }
@@ -302,6 +332,7 @@ public struct TaskItem: Identifiable, Hashable, Sendable {
         goalId = r["goal"].nonEmpty
         deadline = r["deadline"].nonEmpty
         steps = (r["steps"].array ?? []).enumerated().map { TaskStep(json: $1, index: $0) }
+        stepsAt = DateParse.stamp(r["stepsAt"].string)
         doneAt = DateParse.parse(r["doneAt"].string)
         doneBy = r["doneBy"].nonEmpty
         reactions = r["rx"].stringList
@@ -317,7 +348,7 @@ public struct TaskItem: Identifiable, Hashable, Sendable {
             "comment": .string(comment), "coachComment": .string(coachComment), "ord": .number(order),
             "by": .string(createdBy.rawValue), "deleted": .date(deletedAt, keeping: raw["deleted"]),
             "sid": .text(sessionId), "goal": .text(goalId), "deadline": .text(deadline),
-            "steps": .array(steps.map(\.data)), "stepsAt": raw["stepsAt"] ?? .null,
+            "steps": .array(steps.map(\.data)), "stepsAt": .date(stepsAt, keeping: raw["stepsAt"]),
             "doneAt": .date(doneAt, keeping: raw["doneAt"]), "doneBy": .text(doneBy), "rx": .strings(reactions),
         ])
     }
@@ -341,6 +372,12 @@ public struct GoalMark: Hashable, Sendable {
     public var by: String
     public var raw: JSONValue
 
+    /// Новая самооценка.
+    init(_ value: Int, at: Date, sessionId: String?, by role: Role) {
+        self.init(json: ["at": .string(DateParse.string(at)), "v": .number(Double(value)), "sid": .text(sessionId),
+                         "by": .string(role.rawValue)])
+    }
+
     init(json: JSONValue) {
         at = DateParse.parse(json["at"]?.string)
         value = json["v"]?.int ?? 0
@@ -354,15 +391,34 @@ public struct Goal: Identifiable, Hashable, Sendable {
     public var clientId: String
     public var title: String
     public var status: GoalStatus
+    public var statusAt: Date?
     public var statusBy: String?
     public var deadline: String?
     public var marks: [GoalMark]
+    public var marksAt: Date?
     public var doneAt: Date?
+    /// «Что помогло, что мешало»: пишет клиент, когда цель достигнута.
     public var summary: String
+    public var summaryAt: Date?
     public var archivedAt: Date?
+    /// Когда убирали в архив или возвращали.
+    public var archiveChangedAt: Date?
     public var archivedBy: String?
     public var order: Double
     public var raw: JSONValue
+
+    /// Новая цель. Ставит только коуч.
+    public init(title: String, clientId: String, deadline: String? = nil, id: String = NewId.make(), now: Date = Date()) {
+        self.id = id
+        self.clientId = clientId
+        self.title = title
+        status = .active
+        self.deadline = deadline
+        marks = []
+        summary = ""
+        order = (now.timeIntervalSince1970 * 1000).rounded()
+        raw = [:]
+    }
 
     init?(row r: Row, now: Date) {
         guard let cid = r["cid"].string else { return nil }
@@ -370,6 +426,7 @@ public struct Goal: Identifiable, Hashable, Sendable {
         clientId = cid
         title = r["title"].string ?? ""
         status = GoalStatus(rawValue: r["status"].string ?? "") ?? .active
+        statusAt = DateParse.stamp(r["statusAt"].string)
         statusBy = r["statusBy"].nonEmpty
         deadline = r["deadline"].nonEmpty
         if let list = r["marks"].array {
@@ -383,9 +440,12 @@ public struct Goal: Identifiable, Hashable, Sendable {
         } else {
             marks = []
         }
+        marksAt = DateParse.stamp(r["marksAt"].string)
         doneAt = DateParse.parse(r["doneAt"].string)
         summary = r["refl"].string ?? ""
+        summaryAt = DateParse.stamp(r["reflAt"].string)
         archivedAt = r["arch"].truthy ? DateParse.parse(r["arch"].string) ?? .distantPast : nil
+        archiveChangedAt = DateParse.stamp(r["archAt"].string)
         archivedBy = r["archBy"].nonEmpty
         order = r["ord"].double ?? 0
         raw = r.data ?? [:]
@@ -397,10 +457,10 @@ public struct Goal: Identifiable, Hashable, Sendable {
     public var data: JSONValue {
         raw.setting([
             "cid": .string(clientId), "title": .string(title), "status": .string(status.rawValue),
-            "deadline": .text(deadline), "marks": .array(marks.map(\.raw)), "marksAt": raw["marksAt"] ?? .null,
-            "doneAt": .date(doneAt, keeping: raw["doneAt"]), "statusAt": raw["statusAt"] ?? .null,
-            "statusBy": .text(statusBy), "refl": .string(summary), "reflAt": raw["reflAt"] ?? .null,
-            "arch": .date(archivedAt, keeping: raw["arch"]), "archAt": raw["archAt"] ?? .null,
+            "deadline": .text(deadline), "marks": .array(marks.map(\.raw)), "marksAt": .date(marksAt, keeping: raw["marksAt"]),
+            "doneAt": .date(doneAt, keeping: raw["doneAt"]), "statusAt": .date(statusAt, keeping: raw["statusAt"]),
+            "statusBy": .text(statusBy), "refl": .string(summary), "reflAt": .date(summaryAt, keeping: raw["reflAt"]),
+            "arch": .date(archivedAt, keeping: raw["arch"]), "archAt": .date(archiveChangedAt, keeping: raw["archAt"]),
             "archBy": .text(archivedBy), "ord": .number(order),
         ])
     }
@@ -611,12 +671,16 @@ public struct Intake: Identifiable, Hashable, Sendable {
     public var change: Change { .put(id: id, kind: "intake", data: data) }
 }
 
-/// Фото к заданию. Сами картинки придут в пакете iOS-4, пока нужны только счётчик и событие в ленте.
+/// Фото к заданию. В общем ответе сервера только уменьшенная копия, полное фото приходит отдельно.
 public struct TaskPhoto: Identifiable, Hashable, Sendable {
     public let id: String
     public var clientId: String
     public var taskId: String
     public var by: Role
+    public var at: Date?
+    /// `data:image/jpeg;base64,…`, до 240 точек.
+    public var thumbnail: String
+    public var raw: JSONValue
 
     init?(row r: Row) {
         guard let cid = r["cid"].string, let tid = r["tid"].string else { return nil }
@@ -624,6 +688,19 @@ public struct TaskPhoto: Identifiable, Hashable, Sendable {
         clientId = cid
         taskId = tid
         by = r["by"].string == "coach" ? .coach : .client
+        at = DateParse.parse(r["at"].string)
+        thumbnail = r["th"].string ?? ""
+        raw = r.data ?? [:]
+    }
+
+    /// Новое фото. Изменить его потом нельзя, только удалить.
+    public static func upload(_ full: PhotoData, thumbnail: PhotoData, to t: TaskItem, by role: Role,
+                              id: String = "im" + NewId.make(), now: Date = Date()) -> Change {
+        .put(id: id, kind: "img", data: [
+            "cid": .string(t.clientId), "tid": .string(t.id), "by": .string(role.rawValue), "at": .string(DateParse.string(now)),
+            "w": .number(Double(full.width)), "h": .number(Double(full.height)),
+            "th": .string(thumbnail.url), "data": .string(full.url),
+        ])
     }
 }
 

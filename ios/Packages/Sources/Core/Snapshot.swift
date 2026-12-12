@@ -78,24 +78,32 @@ public struct SpaceSnapshot: Equatable, Sendable {
         }
         s.clients.sort { $0.name.localizedCompare($1.name) == .orderedAscending }
         s.sessions.sort { $0.date < $1.date }
-        s.tasks.sort { $0.order < $1.order }
-        s.goals.sort { $0.order < $1.order }
+        s.tasks.sort { ($0.order, $0.id) < ($1.order, $1.id) }
+        s.goals.sort { ($0.order, $0.id) < ($1.order, $1.id) }
         s.attachOldTasks(now: now)
         return s
     }
 
     /// Старые задания без поля `sid` привязываем к последней сессии перед созданием (`normC` в app.js).
     private mutating func attachOldTasks(now: Date) {
-        for i in tasks.indices where tasks[i].raw["sid"] == nil {
-            let t = tasks[i]
+        func attached(_ t: TaskItem) -> TaskItem {
+            guard t.raw["sid"] == nil else { return t }
+            var t = t
             let created = t.order > 1e12 ? min(Date(timeIntervalSince1970: t.order / 1000), now) : now
             let past = sessions.filter { $0.clientId == t.clientId && $0.isPast(now) }
-            tasks[i].sessionId = (past.last { $0.end <= created } ?? past.last)?.id
+            t.sessionId = (past.last { $0.end <= created } ?? past.last)?.id
+            return t
         }
+        tasks = tasks.map(attached)
+        trash = trash.map(attached)
     }
 
     public func client(_ id: String) -> Client? { clients.first { $0.id == id } }
     public func session(_ id: String?) -> Session? { id.flatMap { id in sessions.first { $0.id == id } } }
+    public func task(_ id: String) -> TaskItem? { tasks.first { $0.id == id } }
+    public func photos(of taskId: String) -> [TaskPhoto] {
+        photos.filter { $0.taskId == taskId }.sorted { ($0.at ?? .distantPast, $0.id) < ($1.at ?? .distantPast, $1.id) }
+    }
     public func goal(_ id: String?) -> Goal? { id.flatMap { id in goals.first { $0.id == id } } }
     public func sessions(of clientId: String) -> [Session] { sessions.filter { $0.clientId == clientId } }
     public func tasks(of clientId: String) -> [TaskItem] { tasks.filter { $0.clientId == clientId } }

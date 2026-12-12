@@ -28,12 +28,16 @@ public struct Rules: Sendable {
     public let now: Date
     /// Что человек убрал кнопкой «Позже» / «Не сейчас» (хранится только на телефоне).
     public let hidden: Set<String>
+    /// Где показывать задание, пока открыт экран: см. `isOpen`.
+    public let keep: [String: Bool]
     public let calendar: Calendar
 
-    public init(_ space: SpaceSnapshot, now: Date = Date(), hidden: Set<String> = [], calendar: Calendar = .current) {
+    public init(_ space: SpaceSnapshot, now: Date = Date(), hidden: Set<String> = [], keep: [String: Bool] = [:],
+                calendar: Calendar = .current) {
         self.space = space
         self.now = now
         self.hidden = hidden
+        self.keep = keep
         self.calendar = calendar
     }
 
@@ -365,37 +369,7 @@ public struct Rules: Sendable {
 
     public func reviewKey(_ asked: Date) -> String { "rq-" + DateParse.string(asked) }
 
-    // MARK: задания и цели
-
-    /// Открытые задания и всё, что задано после последней сессии.
-    public func currentTasks(of clientId: String) -> [TaskItem] {
-        let last = lastPast(of: clientId)
-        return space.tasks(of: clientId).filter { !$0.done || last == nil || $0.sessionId == last?.id }
-    }
-
-    /// Открытые задания: сначала с ближайшим сроком, без срока в конце.
-    public func openTasks(of clientId: String) -> [TaskItem] {
-        space.tasks(of: clientId).filter { !$0.done }.enumerated()
-            .sorted { ($0.element.deadline ?? "9", $0.offset) < ($1.element.deadline ?? "9", $1.offset) }
-            .map(\.element)
-    }
-
-    /// Последние выполненные.
-    public func recentlyDone(of clientId: String, limit: Int = 3) -> [TaskItem] {
-        let done = space.tasks(of: clientId).filter(\.done)
-        return Array(done.sorted { ($0.doneAt ?? .distantPast, $0.order) > ($1.doneAt ?? .distantPast, $1.order) }.prefix(limit))
-    }
-
-    /// Группы заданий «после сессии …», новые сверху.
-    public func bySession(_ tasks: [TaskItem]) -> [(title: String, tasks: [TaskItem])] {
-        let groups = Dictionary(grouping: tasks) { space.session($0.sessionId)?.id ?? "" }
-        func date(_ id: String) -> Date { space.session(id)?.date ?? .distantPast }
-        return groups.keys.sorted { date($0) > date($1) }.map { (Fmt.capitalized(sessionLabel($0)), groups[$0] ?? []) }
-    }
-
-    public func sessionLabel(_ sessionId: String?) -> String {
-        space.session(sessionId).map { "после сессии \(Fmt.shortDay($0.date))" } ?? "до первой сессии"
-    }
+    // MARK: срок
 
     public struct Deadline: Equatable, Sendable {
         public let text: String
@@ -406,14 +380,6 @@ public struct Rules: Sendable {
         guard let key, let d = DayKey.date(key, calendar) else { return nil }
         let overdue = !done && key < DayKey.of(now, calendar)
         return Deadline(text: (overdue ? "просрочено, " : "до ") + Fmt.shortDay(d), overdue: overdue)
-    }
-
-    /// Цели без архива: в работе, отложенные, достигнутые.
-    public func goals(of clientId: String) -> [Goal] {
-        let rank: [GoalStatus: Int] = [.active: 0, .paused: 1, .done: 2]
-        return space.goals(of: clientId).filter { !$0.isArchived }.enumerated()
-            .sorted { (rank[$0.element.status] ?? 0, $0.offset) < (rank[$1.element.status] ?? 0, $1.offset) }
-            .map(\.element)
     }
 
     // MARK: дневник, заметки, статистика

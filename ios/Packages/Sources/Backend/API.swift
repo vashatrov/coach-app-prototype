@@ -44,10 +44,12 @@ public final class API: Sendable {
     private func call(_ fn: String, _ body: [String: JSONValue]) async throws -> Data {
         var req = URLRequest(url: config.url.appendingPathComponent("rest/v1/rpc/\(fn)"))
         req.httpMethod = "POST"
-        req.timeoutInterval = 20
         req.setValue(config.key, forHTTPHeaderField: "apikey")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.httpBody = try JSONEncoder().encode(body)
+        let payload = try JSONEncoder().encode(body)
+        req.httpBody = payload
+        // Фото по медленной связи уходит дольше.
+        req.timeoutInterval = payload.count > 100_000 ? 90 : 20
         let data: Data
         let response: URLResponse
         do {
@@ -98,6 +100,16 @@ public final class API: Sendable {
         case .client:
             return (try await clientRows(ccode: account.code), [:])
         }
+    }
+
+    /// Полное фото к заданию. В общем ответе только уменьшенная копия.
+    public func photo(_ account: Account, id: String) async throws -> String {
+        let data: Data
+        switch account.role {
+        case .coach: data = try await call("ca_img", ["p_code": .string(account.code), "p_id": .string(id)])
+        case .client: data = try await call("ca_client_img", ["p_ccode": .string(account.code), "p_id": .string(id)])
+        }
+        return try decode(JSONValue.self, data).string ?? ""
     }
 
     // MARK: запись

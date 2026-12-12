@@ -7,11 +7,13 @@ public struct Notice: Equatable, Sendable {
     public let text: String
     public let isError: Bool
     public let undo: [Change]
+    public let undoTitle: String
 
-    public init(_ text: String, isError: Bool = false, undo: [Change] = []) {
+    public init(_ text: String, isError: Bool = false, undo: [Change] = [], undoTitle: String = "Отменить") {
         self.text = text
         self.isError = isError
         self.undo = undo
+        self.undoTitle = undoTitle
     }
 }
 
@@ -26,6 +28,9 @@ public final class Cabinet {
         public var invite: (_ clientId: String) async throws -> String = { _ in "" }
         public var storeFeed: (Feed) -> Void = { _ in }
         public var storeHidden: (Set<String>) -> Void = { _ in }
+        public var storeCelebrated: ([String: String]) -> Void = { _ in }
+        /// Полное фото к заданию (`data:image/…`).
+        public var photo: (_ id: String) async throws -> String = { _ in "" }
         public init() {}
     }
 
@@ -39,14 +44,28 @@ public final class Cabinet {
     public var now = Date()
     @ObservationIgnored public var actions = Actions()
 
-    public init(account: Account, snapshot: SpaceSnapshot = .init(), feed: Feed = .init(), hidden: Set<String> = []) {
+    // Задания и цели, действия в TaskFlow.swift.
+    /// Отмеченное задание остаётся на месте, пока не сменили экран.
+    public var keep: [String: Bool] = [:]
+    public var celebration: Celebration?
+    /// Искры у галочки этого задания или цели.
+    public var sparks: Sparks?
+    /// Клиент отметил цель достигнутой: открываем лист «Что помогло, что мешало».
+    public var reflecting: GoalRef?
+    /// С чем уже поздравили: «роль:клиент:сессия» → id заданий.
+    @ObservationIgnored public private(set) var celebrated: [String: String]
+    @ObservationIgnored private var fullPhotos: [String: String] = [:]
+
+    public init(account: Account, snapshot: SpaceSnapshot = .init(), feed: Feed = .init(), hidden: Set<String> = [],
+                celebrated: [String: String] = [:]) {
         self.account = account
         self.snapshot = snapshot
         self.feed = feed
         self.hidden = hidden
+        self.celebrated = celebrated
     }
 
-    public var rules: Rules { Rules(snapshot, now: now, hidden: hidden) }
+    public var rules: Rules { Rules(snapshot, now: now, hidden: hidden, keep: keep) }
     public var coachName: String { snapshot.coachName.isEmpty ? (account.role == .coach ? account.name : account.coachName) : snapshot.coachName }
     /// Клиент, под которым вошли.
     public var me: Client? { account.role == .client ? snapshot.clients.first : nil }
@@ -70,6 +89,24 @@ public final class Cabinet {
         hidden.insert(key)
         actions.storeHidden(hidden)
     }
+
+    /// true, если с этим набором заданий ещё не поздравляли.
+    func markCelebrated(_ c: Rules.Completion) -> Bool {
+        guard celebrated[c.key] != c.signature else { return false }
+        celebrated[c.key] = c.signature
+        actions.storeCelebrated(celebrated)
+        return true
+    }
+
+    /// Полное фото: с сервера один раз, дальше из памяти.
+    public func photo(_ id: String) async throws -> String {
+        if let ready = fullPhotos[id] { return ready }
+        let data = try await actions.photo(id)
+        if !data.isEmpty { fullPhotos[id] = data }
+        return data
+    }
+
+    public func isNew(_ targetId: String) -> Bool { feed.events.contains { !$0.isRead && $0.targetId == targetId } }
 
     public func markRead(where match: (FeedEvent) -> Bool = { _ in true }) {
         // Меняем, только если есть что: иначе экран перерисовывался бы зря.

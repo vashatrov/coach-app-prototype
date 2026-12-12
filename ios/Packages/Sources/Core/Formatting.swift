@@ -27,6 +27,9 @@ public enum DateParse {
         return nil
     }
 
+    /// Отметка «когда меняли». Нечитаемую дату не теряем: при записи она останется как была (`JSONValue.date`).
+    static func stamp(_ s: String?) -> Date? { parse(s) ?? (s?.isEmpty == false ? .distantPast : nil) }
+
     public static func string(_ d: Date) -> String { isoFrac.string(from: d) }
 }
 
