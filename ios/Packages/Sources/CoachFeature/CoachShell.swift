@@ -2,13 +2,13 @@ import SwiftUI
 import Core
 import DesignSystem
 import SharedViews
+import TasksFeature
 
 /// Экраны, которые открываются поверх вкладок коуча.
 enum CoachRoute: Hashable {
     case client(String)
     case about(String)
     case feed
-    case tasks(String)
     case sessions(clientId: String?, past: Bool)
     case session(String)
 }
@@ -45,11 +45,11 @@ public struct CoachShell: View {
                 case .client(let id): ClientCardView(clientId: id)
                 case .about(let id): AboutClientView(clientId: id)
                 case .feed: FeedView()
-                case .tasks(let id): AllTasksView(clientId: id)
                 case .sessions(let id, let past): SessionsView(clientId: id, past: past)
                 case .session(let id): SessionView(sessionId: id)
                 }
             }
+            .workDestinations()
         }
         .tabItem { Label { Text(title) } icon: { TabIcon(icon) } }
         .tag(tag)

@@ -2,6 +2,7 @@ import SwiftUI
 import Core
 import DesignSystem
 import SharedViews
+import TasksFeature
 
 /// «Сегодня»: следующая сессия, «Нужно решить», «Что нового», ближайшие сессии.
 struct TodayView: View {
@@ -120,10 +121,19 @@ struct EventsCard: View {
 
     var body: some View {
         RowsCard(events, inset: 48) { e in
-            NavigationLink(value: CoachRoute.client(e.clientId)) {
-                EventRow(e, name: cabinet.snapshot.client(e.clientId)?.name ?? "Клиент", isNew: isNew(e))
-            }
-            .buttonStyle(.plain)
+            link(e) { EventRow(e, name: cabinet.snapshot.client(e.clientId)?.name ?? "Клиент", isNew: isNew(e)) }
+                .buttonStyle(.plain)
+        }
+    }
+
+    /// Событие о задании или цели открывает их, остальные карточку клиента.
+    @ViewBuilder private func link<C: View>(_ e: FeedEvent, @ViewBuilder _ label: () -> C) -> some View {
+        if e.kind == .task, cabinet.snapshot.task(e.targetId) != nil {
+            NavigationLink(value: WorkRoute.task(e.targetId), label: label)
+        } else if e.kind == .goal, cabinet.snapshot.goal(e.targetId) != nil {
+            NavigationLink(value: WorkRoute.goal(e.targetId), label: label)
+        } else {
+            NavigationLink(value: CoachRoute.client(e.clientId), label: label)
         }
     }
 }

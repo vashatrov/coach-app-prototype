@@ -2,6 +2,7 @@ import SwiftUI
 import Core
 import DesignSystem
 import SharedViews
+import TasksFeature
 
 /// Клиент: Главная / Задания / Дневник / Коуч, профиль по аватару.
 public struct ClientShell: View {
@@ -17,7 +18,7 @@ public struct ClientShell: View {
         TabView(selection: $tab) {
             page("Главная", "house", .home) { ClientHomeView(onProfile: onProfile, onTasks: { tab = .tasks }) }
             page("Задания", "checklist", .tasks) {
-                ClientPlaceholder(title: "Задания", soon: "Задания, шаги и большие цели", package: "iOS-4", icon: "checklist", onProfile: onProfile)
+                ClientTasksView(onProfile: onProfile)
             }
             page("Дневник", "book.closed", .diary) {
                 ClientPlaceholder(title: "Дневник", soon: "Настроение и записи дня", package: "iOS-5", icon: "book.closed", onProfile: onProfile)
@@ -25,6 +26,7 @@ public struct ClientShell: View {
             page("Коуч", "person.crop.circle", .coach) { CoachPageView(onProfile: onProfile) }
         }
         .notices()
+        .sheet(item: Bindable(cabinet).reflecting) { GoalSummarySheet(goalId: $0.id) }
     }
 
     private func page<C: View>(_ title: String, _ icon: String, _ tag: Tab, @ViewBuilder content: () -> C) -> some View {
@@ -36,6 +38,7 @@ public struct ClientShell: View {
                 case .pastSessions: PastSessionsView()
                 }
             }
+            .workDestinations()
         }
             .tabItem { Label { Text(title) } icon: { TabIcon(icon) } }
             .tag(tag)
@@ -46,6 +49,21 @@ public struct ClientShell: View {
 enum ClientRoute: Hashable {
     case session(String)
     case pastSessions
+}
+
+/// «Задания»: большие цели с заданиями, свои задания, архив и статистика.
+struct ClientTasksView: View {
+    @Environment(Cabinet.self) private var cabinet
+    let onProfile: () -> Void
+
+    var body: some View {
+        Screen {
+            ScreenHeader("Задания") { ProfileButton(initials: Fmt.initials(cabinet.myName), action: onProfile) }
+            if let me = cabinet.me { ClientWork(clientId: me.id) }
+        }
+        .keepsTicked()
+        .hiddenNavigationBar()
+    }
 }
 
 struct ClientPlaceholder: View {

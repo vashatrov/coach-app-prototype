@@ -2,6 +2,7 @@ import SwiftUI
 import Core
 import DesignSystem
 import SharedViews
+import TasksFeature
 
 /// «Главная» клиента: следующая встреча, «Нужно от вас», три задания, настроение.
 struct ClientHomeView: View {
@@ -20,6 +21,7 @@ struct ClientHomeView: View {
             }
             if let me = cabinet.me { content(me) }
         }
+        .keepsTicked()
         .hiddenNavigationBar()
         .stubSheet($stub)
         .clientSheet($sheet)

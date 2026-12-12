@@ -31,6 +31,8 @@ final class AppModel {
     @ObservationIgnored private var writes: Task<Void, Never>?
     /// Растёт с каждой записью: ответ, прочитанный до записи, показывать уже нельзя.
     @ObservationIgnored private var writeCount = 0
+    /// Старые удалённые задания убираем один раз за открытие кабинета.
+    @ObservationIgnored private var purged = false
 
     static let accountsKey = "coachapp.accounts"
     static let currentKey = "coachapp.current"
@@ -55,6 +57,7 @@ final class AppModel {
     private func openCabinet() {
         pending = []
         reminders = nil
+        purged = false
         writes = nil
         writeCount += 1
         guard let a = current else {
@@ -64,7 +67,7 @@ final class AppModel {
         }
         let cached = SnapshotCache.read(a)
         serverRows = cached?.rows ?? []
-        let c = Cabinet(account: a, feed: store.feed(a), hidden: store.hidden(a))
+        let c = Cabinet(account: a, feed: store.feed(a), hidden: store.hidden(a), celebrated: store.celebrated(a))
         if let cached {
             c.snapshot = .from(rows: cached.rows, role: a.role, clientId: a.clientId)
             c.snapshot.links = cached.links
@@ -75,6 +78,8 @@ final class AppModel {
         c.actions.invite = { [weak self] in try await self?.invite($0) ?? "" }
         c.actions.storeFeed = { store.save($0, for: a) }
         c.actions.storeHidden = { store.save($0, for: a) }
+        c.actions.storeCelebrated = { store.save(celebrated: $0, for: a) }
+        c.actions.photo = { [api] in try await api.photo(a, id: $0) }
         cabinet = c
     }
 
@@ -135,6 +140,7 @@ final class AppModel {
             await live?.listen(to: a.channels(links: links)) { [weak self] in
                 Task { await self?.refresh() }
             }
+            if my == generation { purgeTrash() }
         } catch {
             guard my == generation else { return }
             cabinet.sync = .failed((error as? LocalizedError)?.errorDescription ?? "Нет связи с сервером")
@@ -149,6 +155,14 @@ final class AppModel {
         var s = SpaceSnapshot.from(rows: serverRows.applying(pending.map(\.change)), role: a.role, clientId: a.clientId)
         s.links = links ?? cabinet.snapshot.links
         if s != cabinet.snapshot { cabinet.snapshot = s }
+    }
+
+    /// Задания, которые пролежали в корзине 30 дней, исчезают насовсем (`purgeTrash` в app.js).
+    private func purgeTrash() {
+        guard let cabinet, !purged else { return }
+        purged = true
+        let old = Rules(cabinet.snapshot).expiredTrash()
+        if !old.isEmpty { send(old.map { .delete(id: $0.id) }) }
     }
 
     private func updateReminders() {
@@ -339,7 +353,7 @@ enum SnapshotCache {
     }
 }
 
-/// Что хранится только на этом телефоне: лента «Что нового» и скрытые подсказки. У каждого входа своё.
+/// Что хранится только на этом телефоне: лента «Что нового», скрытые подсказки и показанные поздравления. У каждого входа своё.
 struct LocalStore {
     let defaults: UserDefaults
 
@@ -354,8 +368,14 @@ struct LocalStore {
     }
     func hidden(_ a: Account) -> Set<String> { Set(defaults.stringArray(forKey: hiddenKey(a)) ?? []) }
     func save(_ hidden: Set<String>, for a: Account) { defaults.set(hidden.sorted(), forKey: hiddenKey(a)) }
+    private func celebratedKey(_ a: Account) -> String { "coachapp.celebrated.\(a.code)" }
+    func celebrated(_ a: Account) -> [String: String] {
+        defaults.dictionary(forKey: celebratedKey(a)) as? [String: String] ?? [:]
+    }
+    func save(celebrated: [String: String], for a: Account) { defaults.set(celebrated, forKey: celebratedKey(a)) }
     func remove(_ a: Account) {
         defaults.removeObject(forKey: feedKey(a))
         defaults.removeObject(forKey: hiddenKey(a))
+        defaults.removeObject(forKey: celebratedKey(a))
     }
 }

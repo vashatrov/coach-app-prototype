@@ -2,6 +2,7 @@ import SwiftUI
 import Core
 import DesignSystem
 import SharedViews
+import TasksFeature
 
 /// Что клиент делает с записью: новая или изменить существующую.
 enum ClientSheet: Identifiable, Hashable {
@@ -319,6 +320,7 @@ struct ClientSessionView: View {
         .navigationTitle("Сессия")
         .inlineNavigationTitle()
         .clientSheet($sheet)
+        .keepsTicked()
         .onAppear { cabinet.markRead { $0.targetId == sessionId } }
     }
 
@@ -362,11 +364,7 @@ struct ClientSessionView: View {
             TextSection("Заметка коуча", note.sharedText)
             if let at = note.sentAt { Hint("Отправлена \(Fmt.stamp(at))") }
         }
-        let tasks = cabinet.snapshot.tasks(of: s.clientId).filter { $0.sessionId == s.id }
-        if !tasks.isEmpty {
-            SectionHeader("Задания после сессии")
-            RowsCard(tasks, inset: 36) { TaskRow($0) }
-        }
+        if past || cabinet.snapshot.tasks.contains(where: { $0.sessionId == s.id }) { SessionTasks(s) }
 
         if rules.canChange(s) {
             Button("Изменить запись") { sheet = .change(s.id, declining: false) }.buttonStyle(.secondary)

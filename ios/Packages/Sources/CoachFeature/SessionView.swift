@@ -2,6 +2,7 @@ import SwiftUI
 import Core
 import DesignSystem
 import SharedViews
+import TasksFeature
 
 /// Метки сессии: статус и оплата.
 struct SessionTag: Identifiable, Hashable {
@@ -104,8 +105,9 @@ private struct SessionContent: View {
             share(note)
 
             clientNotes
-            tasks
+            if isOver || cabinet.snapshot.tasks.contains(where: { $0.sessionId == session.id }) { SessionTasks(session) }
         }
+        .keepsTicked()
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Сессия")
         .inlineNavigationTitle()
@@ -261,14 +263,6 @@ private struct SessionContent: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 10)
             }
-        }
-    }
-
-    @ViewBuilder private var tasks: some View {
-        let list = cabinet.snapshot.tasks(of: client.id).filter { $0.sessionId == session.id }
-        if !list.isEmpty {
-            SectionHeader("Задания после сессии · \(list.filter(\.done).count) из \(list.count)")
-            RowsCard(list, inset: 36) { TaskRow($0) }
         }
     }
 

@@ -388,13 +388,19 @@ public struct RowsCard<Item: Identifiable, Content: View>: View {
 public struct ThinProgress: View {
     @Environment(\.palette) private var p
     let value: Double
-    public init(_ value: Double) { self.value = min(max(value, 0), 1) }
+    let completes: Bool
+    /// `completes`: заполненная полоса становится зелёной.
+    public init(_ value: Double, completes: Bool = false) {
+        self.value = min(max(value, 0), 1)
+        self.completes = completes
+    }
     public var body: some View {
         GeometryReader { g in
             ZStack(alignment: .leading) {
                 Capsule().fill(p.fill)
-                Capsule().fill(p.accent).frame(width: g.size.width * value)
+                Capsule().fill(completes && value >= 1 ? p.success : p.accent).frame(width: g.size.width * value)
             }
+            .animation(.easeOut(duration: 0.6), value: value)
         }
         .frame(height: 4)
         .accessibilityElement()

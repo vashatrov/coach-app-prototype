@@ -2,6 +2,7 @@ import SwiftUI
 import Core
 import DesignSystem
 import SharedViews
+import TasksFeature
 
 /// Карточка клиента: шапка, быстрые действия, запись и пакет, четыре раздела.
 struct ClientCardView: View {
@@ -14,8 +15,9 @@ struct ClientCardView: View {
         var id: String { rawValue }
     }
     @State private var section: Section = .overview
-    @State private var stub: Stub?
     @State private var booking = false
+    @State private var addingTask = false
+    @State private var addingGoal = false
     @State private var choosingFrequency = false
     @State private var archiving = false
     @State private var invite: Invite?
@@ -50,7 +52,7 @@ struct ClientCardView: View {
             switch section {
             case .overview: OverviewSection(client: c, onGoals: { section = .goals })
             case .sessions: SessionsSection(client: c, onFrequency: { choosingFrequency = true })
-            case .goals: GoalsSection(client: c)
+            case .goals: CoachGoals(clientId: c.id)
             case .notes: NotesSection(client: c)
             }
         }
@@ -58,7 +60,6 @@ struct ClientCardView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) { menu(c) }
         }
-        .stubSheet($stub)
         .confirmationDialog("Как часто встречаетесь?", isPresented: $choosingFrequency, titleVisibility: .visible) {
             ForEach(Frequency.choices, id: \.self) { v in
                 Button(Frequency.title(v) + (c.every == v ? " ✓" : "")) {
@@ -78,6 +79,9 @@ struct ClientCardView: View {
             Text(archiveText(c, rules))
         }
         .sheet(isPresented: $booking) { BookingSheet(clientId: c.id) }
+        .sheet(isPresented: $addingTask) { NewTaskSheet(clientId: c.id) }
+        .sheet(isPresented: $addingGoal) { NewGoalSheet(clientId: c.id) }
+        .keepsTicked()
         .sheet(item: $invite) { InviteView(code: $0.code, name: c.firstName) }
         .onAppear { cabinet.markRead { $0.clientId == clientId } }
         .onChange(of: cabinet.feed.events.count) { cabinet.markRead { $0.clientId == clientId } }
@@ -142,8 +146,8 @@ struct ClientCardView: View {
     private func quickActions(_ c: Client) -> some View {
         HStack(spacing: 10) {
             Button { booking = true } label: { quick("Записать", "calendar.badge.plus") }
-            Button { stub = .task } label: { quick("Задание", "checklist") }
-            Button { stub = .goal } label: { quick("Цель", "target") }
+            Button { addingTask = true } label: { quick("Задание", "checklist") }
+            Button { addingGoal = true } label: { quick("Цель", "target") }
             NavigationLink(value: CoachRoute.about(c.id)) { quick("Данные", "person.text.rectangle") }
         }
         .buttonStyle(.plain)

@@ -19,11 +19,13 @@ let package = Package(
             "Core",
             .product(name: "Supabase", package: "supabase-swift"),
         ]),
-        // Общие для коуча и клиента куски экранов: строка задания, заглушка, уведомление.
+        // Общие для коуча и клиента куски экранов: формы, заглушка, уведомление.
         .target(name: "SharedViews", dependencies: ["Core", "DesignSystem"]),
         .target(name: "AuthFeature", dependencies: ["Core", "DesignSystem"]),
-        .target(name: "CoachFeature", dependencies: ["Core", "DesignSystem", "SharedViews"]),
-        .target(name: "ClientFeature", dependencies: ["Core", "DesignSystem", "SharedViews"]),
+        // Задания, шаги и большие цели: экраны, общие для коуча и клиента.
+        .target(name: "TasksFeature", dependencies: ["Core", "DesignSystem", "SharedViews"]),
+        .target(name: "CoachFeature", dependencies: ["Core", "DesignSystem", "SharedViews", "TasksFeature"]),
+        .target(name: "ClientFeature", dependencies: ["Core", "DesignSystem", "SharedViews", "TasksFeature"]),
         .target(name: "ProfileFeature", dependencies: ["Core", "DesignSystem", "SharedViews"]),
         .target(name: "AppFeature", dependencies: [
             "Core", "Backend", "DesignSystem", "SharedViews",

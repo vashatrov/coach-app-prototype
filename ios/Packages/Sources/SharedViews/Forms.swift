@@ -10,15 +10,19 @@ public struct FormSheet<Content: View>: View {
     let button: String
     let error: String?
     let enabled: Bool
+    let cancel: String
+    let onCancel: () -> Void
     let action: () -> Void
     let content: Content
 
     public init(_ title: String, button: String, error: String? = nil, enabled: Bool = true,
-                action: @escaping () -> Void, @ViewBuilder content: () -> Content) {
+                cancel: String = "Отмена", onCancel: @escaping () -> Void = {}, action: @escaping () -> Void, @ViewBuilder content: () -> Content) {
         self.title = title
         self.button = button
         self.error = error
         self.enabled = enabled
+        self.cancel = cancel
+        self.onCancel = onCancel
         self.action = action
         self.content = content()
     }
@@ -45,7 +49,14 @@ public struct FormSheet<Content: View>: View {
             .screenBackground()
             .navigationTitle(title)
             .inlineNavigationTitle()
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Отмена") { dismiss() } } }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(cancel) {
+                        onCancel()
+                        dismiss()
+                    }
+                }
+            }
         }
         .presentationDragIndicator(.visible)
     }

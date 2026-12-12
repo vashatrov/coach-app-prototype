@@ -32,8 +32,6 @@ public struct Stub: Identifiable, Hashable, Sendable {
     let package: String
     let icon: String
 
-    public static let task = Stub(title: "Новое задание", package: "iOS-4", icon: "checklist")
-    public static let goal = Stub(title: "Новая цель", package: "iOS-4", icon: "target")
     public static let mood = Stub(title: "Настроение дня", package: "iOS-5", icon: "face.smiling")
     public static let review = Stub(title: "Отзыв о коуче", package: "iOS-5", icon: "star")
     public static let intake = Stub(title: "Анкета знакомства", package: "iOS-5", icon: "square.and.pencil")
@@ -72,7 +70,7 @@ private struct NoticeModifier: ViewModifier {
                     Text(n.text).font(.subheadline).foregroundStyle(p.text)
                     Spacer(minLength: 0)
                     if !n.undo.isEmpty {
-                        Button("Отменить") { cabinet.undo(n) }
+                        Button(n.undoTitle) { cabinet.undo(n) }
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(p.accent)
                     }
@@ -91,68 +89,40 @@ private struct NoticeModifier: ViewModifier {
             }
         }
         .animation(.easeOut(duration: 0.2), value: cabinet.notice)
+        .overlay {
+            if let c = cabinet.celebration {
+                CelebrationView(title: c.title, text: c.text) { if cabinet.celebration?.id == c.id { cabinet.celebration = nil } }
+                    .id(c.id)
+                    .transition(.scale(scale: 0.9).combined(with: .opacity))
+            }
+        }
+        .animation(.spring(duration: 0.35), value: cabinet.celebration)
+        .sensoryFeedback(.success, trigger: cabinet.celebration) { _, new in new != nil }
     }
 }
 
-/// Задание. В этом пакете только просмотр, отмечать можно будет в iOS-4.
-public struct TaskRow: View {
-    @Environment(Cabinet.self) private var cabinet
+/// Плитки «Статистика»: сессии, часы, цели, задания.
+public struct StatsGrid: View {
     @Environment(\.palette) private var p
-    let task: TaskItem
-    let showsSession: Bool
-
-    public init(_ task: TaskItem, showsSession: Bool = false) {
-        self.task = task
-        self.showsSession = showsSession
-    }
-
-    private var details: String {
-        var parts: [String] = []
-        if showsSession { parts.append(cabinet.rules.sessionLabel(task.sessionId)) }
-        let photos = cabinet.snapshot.photos.filter { $0.taskId == task.id }.count
-        if photos > 0 { parts.append("\(photos) фото") }
-        if cabinet.account.role == .coach {
-            if !task.comment.isEmpty { parts.append("«\(task.comment)»") }
-            if !task.coachComment.isEmpty { parts.append("есть ваш комментарий") }
-        } else {
-            if !task.comment.isEmpty { parts.append("есть комментарий") }
-            if !task.coachComment.isEmpty { parts.append("коуч ответил") }
-            if task.done && task.doneBy == "coach" { parts.append("отметил коуч") }
-        }
-        if task.done && !task.reactions.isEmpty { parts.append(task.reactions.joined()) }
-        return Fmt.capitalized(parts.joined(separator: " · "))
-    }
+    let stats: Rules.Stats
+    public init(_ stats: Rules.Stats) { self.stats = stats }
 
     public var body: some View {
-        let fromClient = task.createdBy == .client
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: task.done ? "checkmark.circle.fill" : "circle")
-                .font(.title3)
-                .foregroundStyle(task.done ? p.accent : p.tertiary)
-                .accessibilityLabel(task.done ? "Выполнено" : "Не выполнено")
-            VStack(alignment: .leading, spacing: 4) {
-                Text(task.title).foregroundStyle(task.done ? p.secondary : p.text)
-                HStack(spacing: 6) {
-                    Text(fromClient ? "от клиента" : "от коуча").foregroundStyle(fromClient ? p.client : p.coach)
-                    if let d = cabinet.rules.deadline(task.deadline, done: task.done) {
-                        Text("· " + d.text).foregroundStyle(d.overdue ? p.danger : p.secondary)
-                    }
-                }
-                .font(.footnote.weight(.medium))
-                if let g = cabinet.snapshot.goal(task.goalId) {
-                    Text("Цель: \(g.title)").font(.footnote).foregroundStyle(p.secondary)
-                }
-                if !details.isEmpty { Text(details).font(.footnote).foregroundStyle(p.secondary) }
-                if !task.steps.isEmpty {
-                    HStack(spacing: 8) {
-                        ThinProgress(Double(task.stepsDone) / Double(task.steps.count))
-                        Text("\(task.stepsDone) из \(task.steps.count)").font(.caption).foregroundStyle(p.secondary)
-                    }
-                }
-            }
-            Spacer(minLength: 0)
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
+            tile("\(stats.sessions)", "Сессий проведено")
+            tile(Fmt.hours(stats.minutes), "Часов сессий")
+            tile("\(stats.goalsDone) из \(stats.goals)", "Больших целей достигнуто")
+            tile("\(stats.tasksDone) из \(stats.tasks)", "Заданий выполнено")
         }
-        .padding(.vertical, 10)
+    }
+
+    private func tile(_ value: String, _ label: String) -> some View {
+        Card {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(value).font(.system(size: 24, weight: .semibold, design: .serif))
+                Text(label).font(.footnote).foregroundStyle(p.secondary).lineLimit(2, reservesSpace: true)
+            }
+        }
     }
 }
 

@@ -2,11 +2,7 @@ import SwiftUI
 import Core
 import DesignSystem
 import SharedViews
-
-private struct TaskGroup: Identifiable {
-    let id: String
-    let tasks: [TaskItem]
-}
+import TasksFeature
 
 /// «Обзор»: задания, цели в работе, что пришло от клиента.
 struct OverviewSection: View {
@@ -17,30 +13,14 @@ struct OverviewSection: View {
 
     var body: some View {
         let rules = cabinet.rules
-        let open = rules.openTasks(of: client.id), done = rules.recentlyDone(of: client.id)
-        SectionHeader("Задания")
-        if open.isEmpty {
-            Card { Text(done.isEmpty ? "Заданий пока нет" : "Все задания выполнены").foregroundStyle(p.secondary) }
-        }
-        ForEach(rules.bySession(open).map { TaskGroup(id: $0.title, tasks: $0.tasks) }) { g in
-            Card(padding: 14) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(g.id).font(.footnote.weight(.semibold)).foregroundStyle(p.secondary)
-                    ForEach(g.tasks) { TaskRow($0) }
-                }
-            }
-        }
-        if !done.isEmpty {
-            SectionHeader("Недавно выполненные")
-            RowsCard(done, inset: 36) { TaskRow($0, showsSession: true) }
-        }
+        CurrentTasks(clientId: client.id)
 
         let goals = rules.goals(of: client.id).filter { $0.status != .done }
         SectionHeader("Большие цели") { Button("Все цели", action: onGoals) }
         if goals.isEmpty {
-            Card { Text("Целей пока нет").foregroundStyle(p.secondary) }
+            Card { Text("Активных целей нет").foregroundStyle(p.secondary) }
         } else {
-            RowsCard(goals) { GoalRow(goal: $0) }
+            RowsCard(goals, inset: 36) { GoalRow($0) }
         }
 
         SectionHeader("От клиента")
@@ -80,37 +60,6 @@ struct OverviewSection: View {
         } else {
             ValueRow("Отзыв", subtitle: waiting ? "Запрошен, ждём ответа" : "Пока нет")
         }
-    }
-}
-
-struct GoalRow: View {
-    @Environment(Cabinet.self) private var cabinet
-    @Environment(\.palette) private var p
-    let goal: Goal
-
-    var body: some View {
-        let tasks = cabinet.snapshot.tasks(of: goal.clientId).filter { $0.goalId == goal.id }
-        let done = tasks.filter(\.done).count
-        let finished = goal.status == .done
-        let deadline = cabinet.rules.deadline(goal.deadline, done: finished)
-        let details = [
-            finished ? goal.doneAt.map { "достигнута \(Fmt.shortDay($0))" } : nil,
-            tasks.isEmpty ? nil : "задания: \(done) из \(tasks.count)",
-            goal.lastMark.map { "оценка \($0.value) из 10" },
-            deadline?.text,
-        ].compactMap { $0 }.joined(separator: " · ")
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(goal.title).foregroundStyle(finished ? p.secondary : p.text)
-                Spacer(minLength: 8)
-                if goal.status != .active { Tag(goal.status.title, color: finished ? p.success : nil) }
-            }
-            if !details.isEmpty {
-                Text(Fmt.capitalized(details)).font(.footnote).foregroundStyle(deadline?.overdue == true ? p.danger : p.secondary)
-            }
-            if !tasks.isEmpty && !finished { ThinProgress(Double(done) / Double(tasks.count)) }
-        }
-        .padding(.vertical, 11)
     }
 }
 
@@ -196,55 +145,6 @@ struct ClientSessionRow: View {
         [session.comment.isEmpty ? "" : "«\(session.comment)»",
          Fmt.firstLine(cabinet.snapshot.note(.coachSession, session: session.id)?.text ?? "")]
             .filter { !$0.isEmpty }.joined(separator: " ")
-    }
-}
-
-struct GoalsSection: View {
-    @Environment(Cabinet.self) private var cabinet
-    @Environment(\.palette) private var p
-    let client: Client
-
-    var body: some View {
-        let goals = cabinet.rules.goals(of: client.id)
-        let archived = cabinet.snapshot.goals(of: client.id).filter(\.isArchived).count
-        SectionHeader("Большие цели")
-        if goals.isEmpty {
-            Card { Text("Целей пока нет").foregroundStyle(p.secondary) }
-        } else {
-            RowsCard(goals) { GoalRow(goal: $0) }
-        }
-        Card(padding: 14) {
-            VStack(spacing: 0) {
-                if archived > 0 {
-                    ValueRow("Архив целей", value: "\(archived)")
-                    RowDivider()
-                }
-                NavigationLink(value: CoachRoute.tasks(client.id)) {
-                    ValueRow("Все задания", value: "\(cabinet.snapshot.tasks(of: client.id).count)", showsChevron: true)
-                }
-                .buttonStyle(.plain)
-            }
-        }
-    }
-}
-
-/// Все задания клиента по сессиям: сначала открытые, потом выполненные.
-struct AllTasksView: View {
-    @Environment(Cabinet.self) private var cabinet
-    let clientId: String
-
-    var body: some View {
-        let tasks = cabinet.snapshot.tasks(of: clientId)
-        let groups = cabinet.rules.bySession(tasks.filter { !$0.done } + tasks.filter(\.done)).map { TaskGroup(id: $0.title, tasks: $0.tasks) }
-        Screen {
-            if groups.isEmpty { Card { EmptyState(icon: "checklist", title: "Заданий пока нет") } }
-            ForEach(groups) { g in
-                SectionHeader(g.id)
-                RowsCard(g.tasks, inset: 36) { TaskRow($0) }
-            }
-        }
-        .navigationTitle("Все задания")
-        .inlineNavigationTitle()
     }
 }
 
@@ -350,22 +250,7 @@ struct AboutClientView: View {
     }
 
     @ViewBuilder private var stats: some View {
-        let s = cabinet.rules.stats(of: clientId)
         SectionHeader("Статистика")
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
-            tile("\(s.sessions)", "Сессий проведено")
-            tile(Fmt.hours(s.minutes), "Часов сессий")
-            tile("\(s.goalsDone) из \(s.goals)", "Целей достигнуто")
-            tile("\(s.tasksDone) из \(s.tasks)", "Заданий выполнено")
-        }
-    }
-
-    private func tile(_ value: String, _ label: String) -> some View {
-        Card {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(value).font(.system(size: 24, weight: .semibold, design: .serif))
-                Text(label).font(.footnote).foregroundStyle(p.secondary)
-            }
-        }
+        StatsGrid(cabinet.rules.stats(of: clientId))
     }
 }
