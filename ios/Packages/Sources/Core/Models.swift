@@ -140,6 +140,8 @@ public struct Session: Identifiable, Hashable, Sendable {
     /// Комментарий клиента и «что подготовить» от коуча.
     public var comment: String
     public var preparation: String
+    /// Реакции коуча на комментарий клиента.
+    public var commentReactions: [String] = []
     public var declinedBy: String?
     public var visit: Date?
     public var reason: String
@@ -195,6 +197,7 @@ public struct Session: Identifiable, Hashable, Sendable {
         movedFrom = DateParse.parse(r["movedFrom"].string)
         comment = r["comment"].string ?? ""
         preparation = r["ccomment"].string ?? ""
+        commentReactions = r["crx"].stringList
         declinedBy = r["declinedBy"].nonEmpty
         visit = DateParse.parse(r["visit"].string)
         reason = r["reason"].string ?? ""
@@ -223,6 +226,7 @@ public struct Session: Identifiable, Hashable, Sendable {
             "was": was.map(JSONValue.string),
             "comment": .string(comment),
             "ccomment": .string(preparation),
+            "crx": commentReactions.isEmpty && raw["crx"] == nil ? nil : .strings(commentReactions),
             "by": .string(createdBy.rawValue),
             "wait": .string(waitingFor.rawValue),
             "declinedBy": declinedBy.map(JSONValue.string),
@@ -494,6 +498,22 @@ public enum NoteKind: Sendable {
         case .clientSession, .clientFree: return "pnote"
         }
     }
+
+    /// Начало номера заметки к сессии.
+    var prefix: String {
+        switch self {
+        case .coachSession: return "n-"
+        case .aboutClient: return "nc-"
+        case .coachShared: return "sn-"
+        case .clientShared: return "cs-"
+        case .clientSession: return "pn-"
+        case .coachFree, .clientFree: return ""
+        }
+    }
+
+    public static func session(shared: Bool, by role: Role) -> NoteKind {
+        role == .coach ? (shared ? .coachShared : .coachSession) : (shared ? .clientShared : .clientSession)
+    }
 }
 
 public struct Note: Identifiable, Hashable, Sendable {
@@ -550,15 +570,24 @@ public struct Note: Identifiable, Hashable, Sendable {
         Note(row: Row(id: "nc-\(clientId)", kind: "note", data: ["cid": .string(clientId)]), role: .coach)
     }
 
-    /// Новая заметка коуча к сессии: для себя или для клиента.
-    public static func session(_ s: Session, shared: Bool) -> Note {
-        Note(row: Row(id: (shared ? "sn-" : "n-") + s.id, kind: shared ? "snote" : "note",
-                      data: ["cid": .string(s.clientId), "sid": .string(s.id)]), role: .coach)
+    /// Новая заметка к сессии: для себя или для другой стороны.
+    public static func session(_ s: Session, shared: Bool, by role: Role = .coach) -> Note {
+        let kind = NoteKind.session(shared: shared, by: role)
+        return Note(row: Row(id: kind.prefix + s.id, kind: kind.rowKind,
+                             data: ["cid": .string(s.clientId), "sid": .string(s.id)]), role: role)
+    }
+
+    /// Новая заметка из раздела «Заметки».
+    public static func free(by role: Role, clientId: String?, id: String = NewId.make(), now: Date = Date()) -> Note {
+        var n = Note(row: Row(id: id, kind: role == .coach ? "note" : "pnote", data: [:]), role: role)
+        n.clientId = clientId
+        n.at = now
+        return n
     }
 
     public var isShared: Bool { sentAt != nil }
     /// Текст отправлен, но потом его правили.
-    public var hasUnsentEdits: Bool { isShared && text != sharedText }
+    public var hasUnsentEdits: Bool { isShared && (text != sharedText || (kind == .clientFree && title != sharedTitle)) }
     public var isEmpty: Bool {
         (title + text).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
@@ -611,6 +640,16 @@ public struct DiaryEntry: Identifiable, Hashable, Sendable {
         raw = r.data ?? [:]
     }
 
+    public init(clientId: String, day: String) {
+        self.clientId = clientId
+        self.day = day
+        mood = nil
+        text = ""
+        shared = false
+        at = nil
+        raw = [:]
+    }
+
     public var isEmpty: Bool { mood == nil && text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     public var data: JSONValue {
@@ -642,6 +681,18 @@ public struct Feedback: Identifiable, Hashable, Sendable {
         raw = r.data ?? [:]
     }
 
+    /// Первый отзыв клиента: он у каждого один.
+    public init(clientId: String) {
+        id = "rv-\(clientId)"
+        self.clientId = clientId
+        sessionId = nil
+        stars = nil
+        text = ""
+        publishable = false
+        at = nil
+        raw = [:]
+    }
+
     public var data: JSONValue {
         raw.setting(["cid": .string(clientId), "sid": .null, "stars": stars.map { .number(Double($0)) } ?? .null,
                      "text": .string(text), "pub": .bool(publishable)])
@@ -662,6 +713,13 @@ public struct Intake: Identifiable, Hashable, Sendable {
         answers = (r["answers"].object ?? [:]).compactMapValues(\.string)
         sent = r["sent"].truthy
         raw = r.data ?? [:]
+    }
+
+    public init(clientId: String) {
+        self.clientId = clientId
+        answers = [:]
+        sent = false
+        raw = [:]
     }
 
     public var data: JSONValue {

@@ -146,18 +146,18 @@ public extension Action {
         return ([s.id] + notes).map { .delete(id: $0) }
     }
 
-    // MARK: заметки коуча к сессии
+    // MARK: заметки к сессии, для обеих сторон
 
     static func saveNote(_ text: String, to s: Session, shared: Bool, in space: SpaceSnapshot, now: Date = Date()) -> Change {
-        var n = space.note(shared ? .coachShared : .coachSession, session: s.id) ?? .session(s, shared: shared)
+        var n = space.note(.session(shared: shared, by: space.role), session: s.id) ?? .session(s, shared: shared, by: space.role)
         n.text = text
         n.at = now
         return n.change
     }
 
-    /// Отправить клиенту то, что сейчас в заметке.
+    /// Отправить другой стороне то, что сейчас в заметке.
     static func share(_ text: String, to s: Session, in space: SpaceSnapshot, now: Date = Date()) -> Change {
-        var n = space.note(.coachShared, session: s.id) ?? .session(s, shared: true)
+        var n = space.note(.session(shared: true, by: space.role), session: s.id) ?? .session(s, shared: true, by: space.role)
         n.text = text
         n.sharedText = text
         n.sentAt = now
@@ -165,12 +165,10 @@ public extension Action {
         return n.change
     }
 
-    /// Клиент перестаёт видеть заметку, черновик остаётся у коуча.
+    /// Другая сторона перестаёт видеть заметку, черновик остаётся у автора.
     static func revoke(_ n: Note) -> Change {
         var n = n
-        n.sentAt = nil
-        n.sharedText = ""
-        n.reactions = []
+        n.revoke()
         return n.change
     }
 

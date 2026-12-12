@@ -9,10 +9,12 @@ public enum NewCabinet {
         "Что важно знать коучу о вас и удобном формате работы?",
     ]
 
+    public static var defaultQuestions: [IntakeQuestion] {
+        intakeQuestions.enumerated().map { IntakeQuestion(id: "q\($0 + 1)", text: $1) }
+    }
+
     public static func profile(coachName: String, weekId: String = "i" + Codes.randomHex(bytes: 6)) -> JSONValue {
-        let questions: [JSONValue] = intakeQuestions.enumerated().map { i, t in
-            ["id": .string("q\(i + 1)"), "text": .string(t)]
-        }
+        let questions: [JSONValue] = defaultQuestions.map { ["id": .string($0.id), "text": .string($0.text)] }
         return [
             "coachName": .string(coachName),
             "settings": [

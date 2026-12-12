@@ -351,19 +351,13 @@ public struct Rules: Sendable {
     public func clientActions(_ c: Client) -> [ClientAction] {
         var out: [ClientAction] = []
         let sessions = space.sessions(of: c.id)
-        if space.profile.intakeOn, !space.profile.questions.isEmpty, space.intake(of: c.id)?.sent != true,
-           !sessions.contains(where: { $0.status == .confirmed && $0.date < now }) {
-            out.append(.intake)
-        }
+        if intakeDue(c) { out.append(.intake) }
         let nextId = clientNext(c)?.id
         sessions.filter { $0.waitsClient && $0.date > now }.forEach { out.append(.offer($0)) }
         // Для ближайшей встречи «Приду» стоит прямо в её карточке.
         sessions.filter { needsVisit($0) && $0.id != nextId }.forEach { out.append(.visit($0)) }
         if let r = rebook(c) { out.append(.rebook(r)) }
-        if let asked = c.reviewRequestedAt, !hidden.contains(reviewKey(asked)) {
-            let review = space.review(of: c.id)
-            if review == nil || (review?.at ?? .distantPast) < asked { out.append(.review(update: review != nil)) }
-        }
+        if reviewDue(c) { out.append(.review(update: space.review(of: c.id) != nil)) }
         return out
     }
 
@@ -382,7 +376,7 @@ public struct Rules: Sendable {
         return Deadline(text: (overdue ? "просрочено, " : "до ") + Fmt.shortDay(d), overdue: overdue)
     }
 
-    // MARK: дневник, заметки, статистика
+    // MARK: дневник, статистика
 
     /// Непустые записи дневника, новые сверху. Коуч видит только те, которыми клиент поделился.
     public func diary(of clientId: String) -> [DiaryEntry] {
@@ -395,45 +389,6 @@ public struct Rules: Sendable {
         if key == DayKey.of(now, calendar) { return "Сегодня" }
         if let y = calendar.date(byAdding: .day, value: -1, to: now), key == DayKey.of(y, calendar) { return "Вчера" }
         return Fmt.capitalized(Fmt.date(d))
-    }
-
-    public struct NoteEntry: Identifiable, Hashable, Sendable {
-        public let id: String
-        public let title: String
-        public let text: String
-        public let label: String
-        public let at: Date?
-        public let fromClient: Bool
-        public let sent: Bool
-    }
-
-    /// Всё, что коуч видит в заметках по этому клиенту, новые сверху (`noteEntries`).
-    public func noteEntries(of clientId: String) -> [NoteEntry] {
-        let entries: [NoteEntry] = space.notes.compactMap { n in
-            guard n.clientId == clientId else { return nil }
-            let session = space.session(n.sessionId)
-            let label = session.map { "Сессия \(Fmt.shortDay($0.date))" }
-            func entry(_ tail: String, title: String = "", text: String? = nil, at: Date? = nil,
-                       fromClient: Bool = false, sent: Bool = false) -> NoteEntry {
-                NoteEntry(id: n.id, title: title, text: text ?? n.text, label: tail, at: at ?? n.at ?? session?.date,
-                          fromClient: fromClient, sent: sent)
-            }
-            switch n.kind {
-            case .aboutClient: return entry("О клиенте")
-            case .coachSession: return label.map { entry("\($0) · для себя") }
-            case .coachShared: return label.map { entry("\($0) · для клиента", sent: n.isShared) }
-            case .clientShared:
-                guard n.isShared, let label else { return nil }
-                return entry("\(label) · от клиента", text: n.sharedText, at: n.sentAt, fromClient: true)
-            case .clientFree, .clientSession:
-                guard n.isShared, let label else { return nil }
-                return entry("\(label) · от клиента", title: n.sharedTitle, text: n.sharedText, at: n.sentAt, fromClient: true)
-            case .coachFree: return entry(label.map { "\($0) · заметка" } ?? "Свободная", title: n.title)
-            }
-        }
-        return entries
-            .filter { !($0.title + $0.text).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-            .sorted { ($0.at ?? .distantPast) > ($1.at ?? .distantPast) }
     }
 
     public struct Stats: Equatable, Sendable {

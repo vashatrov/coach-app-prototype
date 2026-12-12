@@ -157,7 +157,7 @@ public struct Feed: Codable, Equatable, Sendable {
                 a.markValue = r.stars
                 f["rv:\(c.id)"] = a
             }
-            for d in s.diary where d.shared {
+            for d in s.diary where d.shared && !d.isEmpty {
                 var a = FeedFact(client: d.clientId)
                 a.stamp = d.at.map(DateParse.string)
                 a.parent = d.day

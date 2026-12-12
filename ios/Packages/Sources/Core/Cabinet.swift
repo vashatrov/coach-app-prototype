@@ -54,6 +54,8 @@ public final class Cabinet {
     public var reflecting: GoalRef?
     /// С чем уже поздравили: «роль:клиент:сессия» → id заданий.
     @ObservationIgnored public private(set) var celebrated: [String: String]
+    /// Отзыв, который клиент пишет: не пропадает, если закрыть экран.
+    public var reviewDraft: ReviewDraft?
     @ObservationIgnored private var fullPhotos: [String: String] = [:]
 
     public init(account: Account, snapshot: SpaceSnapshot = .init(), feed: Feed = .init(), hidden: Set<String> = [],
