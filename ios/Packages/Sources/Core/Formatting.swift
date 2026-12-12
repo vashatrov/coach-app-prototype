@@ -41,9 +41,15 @@ public enum Fmt {
         return f
     }
     private static let dayMonth = make("d MMMM")
+    private static let monthYear = make("LLLL yyyy")
     private static let weekdayDayMonth = make("EEEE, d MMMM")
     private static let shortWeekday = make("EE")
     private static let time = make("HH:mm")
+
+    /// «12 декабря».
+    public static func dayMonth(_ d: Date) -> String { dayMonth.string(from: d) }
+    /// «Декабрь 2026».
+    public static func monthYear(_ d: Date) -> String { capitalized(monthYear.string(from: d)) }
 
     public static func time(_ d: Date) -> String { time.string(from: d) }
     public static func range(_ s: Session) -> String { "\(time(s.date))–\(time(s.end))" }

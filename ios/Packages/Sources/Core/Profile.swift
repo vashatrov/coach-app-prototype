@@ -28,12 +28,23 @@ public enum NewCabinet {
 
 // MARK: Профиль коуча
 
-public struct WeekRule: Hashable, Sendable {
+public struct WeekRule: Identifiable, Hashable, Sendable {
+    public let id: String
     /// Дни недели: 0 это понедельник.
     public var days: [Int]
     public var from: String
     public var to: String
     public var lunch: TimeSpan?
+    public var raw: JSONValue
+
+    public init(id: String = NewId.make(), days: [Int], from: String, to: String, lunch: TimeSpan? = nil) {
+        self.id = id
+        self.days = days
+        self.from = from
+        self.to = to
+        self.lunch = lunch
+        raw = ["id": .string(id)]
+    }
 
     init?(json: JSONValue) {
         guard let from = json["from"]?.nonEmpty, let to = json["to"]?.nonEmpty else { return nil }
@@ -41,6 +52,18 @@ public struct WeekRule: Hashable, Sendable {
         self.from = from
         self.to = to
         lunch = TimeSpan(json: json["brk"])
+        id = json["id"]?.string ?? "\(days)-\(from)-\(to)"
+        raw = json
+    }
+
+    public var start: Int { TimeSpan.minutes(from) }
+    public var finish: Int { TimeSpan.minutes(to) }
+    public var title: String { Weekday.label(days) }
+    public var subtitle: String { "\(from)–\(to)" + (lunch.map { " · перерыв \($0.text)" } ?? "") }
+
+    var json: JSONValue {
+        raw.setting(["days": .array(days.map { .number(Double($0)) }), "from": .string(from), "to": .string(to),
+                     "brk": lunch.map(\.raw) ?? (raw["brk"] == nil ? nil : .null)])
     }
 }
 
@@ -80,7 +103,7 @@ public struct IntakeQuestion: Identifiable, Hashable, Sendable {
 }
 
 /// Строка `profile`: имя коуча, расписание, анкета и страница для клиентов.
-/// Расписание и цены здесь только читаются (меняться будут в iOS-3), поэтому остаются в `raw` как есть.
+/// Цены здесь только читаются, поэтому остаются в `raw` как есть.
 public struct CoachProfile: Hashable, Sendable {
     public var coachName = ""
     public var duration = 60
@@ -102,15 +125,42 @@ public struct CoachProfile: Hashable, Sendable {
 
     public init() {}
 
+    private struct Schedule: Hashable {
+        var duration: Int
+        var buffer: Int
+        var maxMinutes: Int
+        var week: [WeekRule]
+
+        init(_ settings: JSONValue?) {
+            func positive(_ v: JSONValue?, _ fallback: Int) -> Int { v?.int.flatMap { $0 > 0 ? $0 : nil } ?? fallback }
+            duration = positive(settings?["duration"], 60)
+            buffer = positive(settings?["buffer"], 0)
+            maxMinutes = positive(settings?["maxM"], 0)
+            week = (settings?["week"]?.array ?? []).compactMap(WeekRule.init(json:))
+        }
+    }
+
+    /// Настройки календаря: пишем только то, что поменяли.
+    private var settings: JSONValue? {
+        let old = Schedule(raw["settings"])
+        var out = raw["settings"]
+        func set(_ key: String, _ value: JSONValue) { out = (out ?? [:]).setting([key: value]) }
+        if duration != old.duration { set("duration", .number(Double(duration))) }
+        if buffer != old.buffer { set("buffer", .number(Double(buffer))) }
+        if maxMinutes != old.maxMinutes { set("maxM", .number(Double(maxMinutes))) }
+        if week != old.week { set("week", .array(week.map(\.json))) }
+        return out
+    }
+
     init(row r: Row) {
-        func positive(_ v: JSONValue?, _ fallback: Int) -> Int { v?.int.flatMap { $0 > 0 ? $0 : nil } ?? fallback }
         raw = r.data ?? [:]
         coachName = r["coachName"].string ?? ""
-        let settings = r["settings"], prof = r["prof"], intake = r["intake"]
-        duration = positive(settings["duration"], 60)
-        buffer = positive(settings["buffer"], 0)
-        maxMinutes = positive(settings["maxM"], 0)
-        week = (settings["week"]?.array ?? []).compactMap(WeekRule.init(json:))
+        let prof = r["prof"], intake = r["intake"]
+        let schedule = Schedule(raw["settings"])
+        duration = schedule.duration
+        buffer = schedule.buffer
+        maxMinutes = schedule.maxMinutes
+        week = schedule.week
         intakeOn = intake["on"]?.truthy ?? false
         questions = (intake["questions"]?.array ?? []).compactMap { q in
             q["id"]?.string.map { IntakeQuestion(id: $0, text: q["text"]?.string ?? "") }
@@ -132,6 +182,7 @@ public struct CoachProfile: Hashable, Sendable {
         let list = questions.map { (old[$0.id] ?? [:]).setting(["id": .string($0.id), "text": .string($0.text)]) }
         return raw.setting([
             "coachName": .string(coachName),
+            "settings": settings,
             "intake": (raw["intake"] ?? [:]).setting(["on": .bool(intakeOn), "questions": .array(list)]),
             "prof": (raw["prof"] ?? [:]).setting(["about": .string(about)]),
         ])

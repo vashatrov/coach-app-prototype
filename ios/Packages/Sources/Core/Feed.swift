@@ -267,9 +267,12 @@ public struct Feed: Codable, Equatable, Sendable {
         if (a.date != b.date || a.duration != b.duration) && a.status == "confirmed" && b.status == "confirmed" && date <= now {
             return "Коуч исправил время сессии: \(time)"
         }
+        if a.date != b.date && a.status == "confirmed" && b.status == "confirmed" { return "Коуч перенёс сессию: \(time)" }
         if a.status != b.status {
             if b.status == "confirmed" && a.waits != "client" { return "Запись подтверждена: \(time)" }
-            if b.status == "declined" && b.changedBy != "client" { return "Время не подошло: \(time)" }
+            if b.status == "declined" && b.changedBy != "client" {
+                return (a.status == "confirmed" ? "Коуч отменил сессию: " : "Время не подошло: ") + time
+            }
             if b.status == "cancelled" { return "Запись отменена: \(time)" }
         }
         return nil

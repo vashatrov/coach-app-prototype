@@ -147,6 +147,9 @@ public struct Session: Identifiable, Hashable, Sendable {
     public var paidAt: Date?
     /// Не списывать с пакета.
     public var outsidePackage: Bool
+    /// Время прошедшей сессии исправлено: каким оно было сначала и когда поправили.
+    public var editedFrom: Date?
+    public var editedAt: Date?
     public var raw: JSONValue
 
     public init(id: String, clientId: String, date: Date, duration: Int = 60,
@@ -172,6 +175,8 @@ public struct Session: Identifiable, Hashable, Sendable {
         payment = nil
         paidAt = nil
         outsidePackage = false
+        editedFrom = nil
+        editedAt = nil
         self.raw = raw
     }
 
@@ -196,6 +201,8 @@ public struct Session: Identifiable, Hashable, Sendable {
         payment = Payment(r["paid"])
         paidAt = DateParse.parse(r["paidAt"].string)
         outsidePackage = r["nopkg"].truthy
+        editedFrom = DateParse.parse(r["edited"]["from"]?.string)
+        editedAt = DateParse.parse(r["edited"]["at"]?.string)
     }
 
     public var end: Date { date.addingTimeInterval(TimeInterval(duration * 60)) }
@@ -225,6 +232,10 @@ public struct Session: Identifiable, Hashable, Sendable {
             "paid": payment?.json,
             "paidAt": payment == nil ? nil : .date(paidAt, keeping: raw["paidAt"]),
             "nopkg": outsidePackage ? true : nil,
+            "edited": editedAt == nil ? raw["edited"] : (raw["edited"] ?? [:]).setting([
+                "from": .date(editedFrom, keeping: raw["edited"]?["from"]),
+                "at": .date(editedAt, keeping: raw["edited"]?["at"]),
+            ]),
         ])
     }
     public var change: Change { .put(id: id, kind: "session", data: data) }
@@ -479,7 +490,15 @@ public struct Note: Identifiable, Hashable, Sendable {
         Note(row: Row(id: "nc-\(clientId)", kind: "note", data: ["cid": .string(clientId)]), role: .coach)
     }
 
+    /// Новая заметка коуча к сессии: для себя или для клиента.
+    public static func session(_ s: Session, shared: Bool) -> Note {
+        Note(row: Row(id: (shared ? "sn-" : "n-") + s.id, kind: shared ? "snote" : "note",
+                      data: ["cid": .string(s.clientId), "sid": .string(s.id)]), role: .coach)
+    }
+
     public var isShared: Bool { sentAt != nil }
+    /// Текст отправлен, но потом его правили.
+    public var hasUnsentEdits: Bool { isShared && text != sharedText }
     public var isEmpty: Bool {
         (title + text).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
@@ -627,6 +646,17 @@ public struct TimeSpan: Hashable, Sendable {
         raw = ["from": .string(from), "to": .string(to)]
     }
 
+    public init(start: Int, finish: Int) { self.init(from: TimeSpan.text(start), to: TimeSpan.text(finish)) }
+
+    /// Занятое время: у строки есть свой id, по нему её удаляет веб-версия.
+    public static func busy(start: Int, finish: Int, id: String = NewId.make()) -> TimeSpan {
+        var s = TimeSpan(start: start, finish: finish)
+        s.raw = s.raw.setting(["id": .string(id)])
+        return s
+    }
+
+    public var text: String { "\(from)–\(to)" }
+    public static func text(_ minutes: Int) -> String { String(format: "%02d:%02d", minutes / 60, minutes % 60) }
     public var start: Int { TimeSpan.minutes(from) }
     public var finish: Int { TimeSpan.minutes(to) }
 
@@ -658,6 +688,20 @@ public struct DaySchedule: Identifiable, Hashable, Sendable {
         raw = r.data ?? [:]
     }
 
+    /// Обычный день: пока ничем не отличается от шаблона недели.
+    public init(key: String, id: String = NewId.make()) {
+        self.id = id
+        self.key = key
+        from = nil
+        to = nil
+        busy = []
+        off = false
+        own = false
+        raw = [:]
+    }
+
+    /// Выходной или свои часы вместо шаблона недели.
+    public var isException: Bool { off || hasOwnHours }
     public var hasOwnHours: Bool { !off && own && from != nil && to != nil }
 
     public var data: JSONValue {

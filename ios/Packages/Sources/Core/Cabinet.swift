@@ -53,8 +53,12 @@ public final class Cabinet {
     public var myName: String { account.role == .coach ? coachName : me?.name ?? account.name }
 
     public func perform(_ change: Change, notice text: String? = nil, undo: Change? = nil) {
-        actions.send([change])
-        if let text { notice = Notice(text, undo: undo.map { [$0] } ?? []) }
+        perform([change], notice: text, undo: undo.map { [$0] } ?? [])
+    }
+
+    public func perform(_ changes: [Change], notice text: String? = nil, undo: [Change] = []) {
+        if !changes.isEmpty { actions.send(changes) }
+        if let text { notice = Notice(text, undo: undo) }
     }
 
     public func undo(_ n: Notice) {

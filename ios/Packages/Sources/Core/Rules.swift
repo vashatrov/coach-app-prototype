@@ -160,24 +160,35 @@ public struct Rules: Sendable {
         return WorkDay(start: TimeSpan.minutes(rule.from), end: TimeSpan.minutes(rule.to), busy: busy)
     }
 
-    private func occupied(on key: String) -> [(start: Int, duration: Int)] {
-        let own = space.sessions.filter(\.isActive).map { ($0.date, $0.duration) }
+    private func occupied(on key: String, skip: String? = nil) -> [(start: Int, duration: Int)] {
+        let own = space.sessions.filter { $0.isActive && $0.id != skip }.map { ($0.date, $0.duration) }
         let other = space.busy.filter(\.isActive).map { ($0.date, $0.duration) }
         return (own + other).filter { DayKey.of($0.0, calendar) == key }.map { (minutes(of: $0.0), $0.1) }
     }
 
-    private func minutes(of d: Date) -> Int {
+    /// Сколько минут сессий уже стоит в этот день.
+    public func load(on key: String, skip: String? = nil) -> Int {
+        occupied(on: key, skip: skip).reduce(0) { $0 + $1.duration }
+    }
+
+    /// Ещё одна сессия такой длины не помещается в дневной лимит.
+    public func isFull(_ key: String, duration: Int? = nil, skip: String? = nil) -> Bool {
+        let limit = space.profile.maxMinutes
+        return limit > 0 && load(on: key, skip: skip) + (duration ?? space.profile.duration) > limit
+    }
+
+    func minutes(of d: Date) -> Int {
         let c = calendar.dateComponents([.hour, .minute], from: d)
         return (c.hour ?? 0) * 60 + (c.minute ?? 0)
     }
 
     /// Свободные начала сессии в этот день, в минутах от полуночи.
-    public func freeStarts(on key: String, duration: Int? = nil) -> [Int] {
+    /// `skip`: сессия, которую переносят, своё время не занимает. Коуч может превысить лимит дня.
+    public func freeStarts(on key: String, duration: Int? = nil, skip: String? = nil, ignoringLimit: Bool = false) -> [Int] {
         guard let work = workDay(key) else { return [] }
         let length = duration ?? space.profile.duration
-        let taken = occupied(on: key)
-        let limit = space.profile.maxMinutes
-        if limit > 0 && taken.reduce(0, { $0 + $1.duration }) + length > limit { return [] }
+        if !ignoringLimit && isFull(key, duration: length, skip: skip) { return [] }
+        let taken = occupied(on: key, skip: skip)
         let buffer = space.profile.buffer
         let blocks = work.busy.map { ($0.start, $0.finish) }
             + taken.map { ($0.start - buffer, $0.start + $0.duration + buffer) }
