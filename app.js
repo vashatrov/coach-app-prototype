@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v26 · 14 декабря 2026';
+var VERSION='v27 · 14 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -1468,7 +1468,6 @@ function settings(){
   body+='<div class="ca-profhead"><button class="ca-avabtn" data-act="ava-menu" aria-label="Фото профиля">'+avatar(nm,96,ui.role,myAva())+'<span class="ca-avacam">'+ic.camera+'</span></button>'+
     '<input class="ca-input ca-profname" data-input="myname" value="'+esc(nm)+'" placeholder="Ваше имя" aria-label="Имя"><div class="ca-sub" style="text-align:center">'+rolePill(ui.role)+(whoExtra()?' '+esc(whoExtra()):'')+'</div>'+
     '<button class="ca-link" data-act="ava-menu">'+(hasAva?'Изменить фото':'Добавить фото')+'</button></div>';
-  body+=group('','<label class="ca-row"><span class="ca-grow"><b>Новый дизайн</b> <span class="ca-tag">бета</span></span><span class="ca-switch"><input type="checkbox" data-input="nd" '+(ui.nd?'checked':'')+'><span></span></span></label>','Упрощённые экраны на тех же данных: всё, что вы меняете, сохраняется как обычно. Выключить можно здесь же, в любой момент.');
   body+=group('Контакты','<div class="ca-row"><span style="width:110px;flex:none">Связь</span><input class="ca-input" data-input="pcontact" value="'+esc(ct||'')+'" placeholder="Телефон или @telegram" maxlength="200"></div>'+
     field('Часовой пояс',tzSelect(tz||devTz())),co?'Клиенты видят это в разделе «Мой коуч». Время сессий в приложении всегда показывается по часам телефона.':'Коуч видит это в вашей карточке, чтобы знать, как с вами связаться и который у вас час.');
   if(co){
@@ -1688,8 +1687,8 @@ function sheetHtml(){
 }
 
 /* new design (beta): opt-in switch in the profile, same data and actions */
-try{ui.nd=localStorage.getItem('coachapp-nd')==='1'}catch(e){ui.nd=false}
-function ndSet(on){ui.nd=!!on;try{localStorage.setItem('coachapp-nd',on?'1':'0')}catch(e){}}
+try{ui.nd=localStorage.getItem('coachapp-nd-off')!=='1'}catch(e){ui.nd=true}
+if(ui.nd)ui.tab.coach='today';
 function ndWhen(iso){var d=new Date(iso),k=keyOf(d),t=new Date();t.setDate(t.getDate()+1);return k===todayKey()?'Сегодня, '+hm(d):k===keyOf(t)?'Завтра, '+hm(d):fmtShort(iso)}
 function ndAvaBtn(){return '<button class="ca-ndava" data-act="nd-prof" aria-label="Профиль">'+avatar(whoName(),34,ui.role,myAva())+'</button>'}
 function ndHead(t,more){return '<div class="ca-ndh"><span>'+t+'</span>'+(more||'')+'</div>'}
@@ -1846,7 +1845,7 @@ function val(id){var el=document.getElementById(id);return el?el.value.trim():''
 /* accounts */
 function switchTo(id){
   if(busy())flush();stopLive();
-  A.cur=id;saveA();ui.stack=[];ui.sheet=null;ui.bookDay=null;ui.tab={coach:'clients',client:'home'};
+  A.cur=id;saveA();ui.stack=[];ui.sheet=null;ui.bookDay=null;ui.tab={coach:ui.nd?'today':'clients',client:'home'};
   loadS();render();
 }
 function addAccount(a){A.list=A.list.filter(function(x){return x.id!==a.id});A.list.push(a);saveA();switchTo(a.id)}
@@ -1873,7 +1872,7 @@ function createSpace(name,email,pw){
   var au=AU?Promise.resolve(AU):signUp(email,pw).catch(function(e){if(/user_already_exists|already registered/i.test(e.code+e.message))return signIn(email,pw);throw e});
   au.then(function(x){if(!x){var er=new Error('confirm');er.confirm=true;throw er}return rpc('ca_create_space',{p_code:code})}).then(function(){return rpc('ca_claim_space',{p_code:code})}).then(function(){
     A.list.push({id:code,mode:'coach',code:code,name:name,own:AU.email});A.cur=code;saveA();
-    stopLive();ui.stack=[];ui.sheet=null;ui.tab={coach:'clients',client:'home'};ui.role='coach';ui.sync='ok';
+    stopLive();ui.stack=[];ui.sheet=null;ui.tab={coach:ui.nd?'today':'clients',client:'home'};ui.role='coach';ui.sync='ok';
     S=emptyS();S.coachName=name;S.settings={duration:60,buffer:0};S.intake=defIntake();
     S.settings.week=[{id:uid(),days:[0,1,2,3,4],from:'10:00',to:'20:00'}];
     put('profile');
@@ -2299,7 +2298,6 @@ root.addEventListener('input',function(e){
 root.addEventListener('change',function(e){
   var el=e.target,fk=el.getAttribute('data-input');
   if(fk==='sfc'){ui.sfc=el.value;render();return}
-  if(fk==='nd'){ndSet(el.checked);ui.sheet=null;if(el.checked){ui.tab={coach:'today',client:'home'};ui.stack=[{type:'ndprof'}];toast('Новый дизайн включён')}else{ui.tab={coach:'clients',client:'home'};ui.tab[ui.role]='settings';ui.stack=[];toast('Вернули прежний дизайн')}render();return}
   if(fk==='ptz'){if(ui.role==='coach'){prof().tz=el.value;put('profile')}else if(me()){me().tz=el.value;put('client',me())}render();return}
   if(fk==='rvpub'){if(ui.rvd)ui.rvd.pub=el.checked;return}
   if(fk==='dyshared'){var ds=me();if(!ds)return;var dse=dyEnsure(ds,el.dataset.k);dse.shared=el.checked;dse.at=isoNow();put('diary',dse,ds);toast(el.checked?'Коуч увидит эту запись':'Запись снова только ваша');return}

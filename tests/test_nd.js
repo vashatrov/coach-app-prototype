@@ -1,4 +1,4 @@
-// New design (beta) switch: screens render on the same data, actions save, switch off restores old tabs.
+// v27: new design is the default for everyone (no beta switch); screens render on the same data, actions save.
 const { chromium } = require('playwright');
 const SHOT = (process.env.SHOT || __dirname) + '/';
 (async () => {
@@ -18,13 +18,8 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   const tab = v => act('tab', `[data-v="${v}"]`);
   const tabs = async () => p.$$eval('.ca-tab span:not(.ca-badge)', l => l.map(e => e.textContent));
 
-  ok((await tabs()).join() === 'Клиенты,Календарь,Заметки,Профиль', 'old design by default');
-  await tab('settings');
-  ok((await txt()).includes('Новый дизайн'), 'profile has the switch');
-  await p.check('[data-input="nd"]'); await p.waitForTimeout(400);
-  ok(await p.evaluate(() => localStorage.getItem('coachapp-nd')) === '1', 'switch saved on this device');
+  ok(!(await p.$('[data-input="nd"]')), 'no beta switch');
   ok((await tabs()).join() === 'Сегодня,Клиенты,Календарь,Заметки', 'coach tabs in new design');
-  await back();
   let t = await txt();
   ok(t.includes('Сегодня') && t.includes('Нужно решить') && t.includes('Следующая сессия'), 'Today screen');
   ok(!(await p.$('.ca-bell')), 'no bell in new design');
@@ -64,10 +59,8 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   await shot('nd-4-client-coach');
   await tab('progress'); ok((await txt()).includes('Большие цели'), 'client tasks tab');
   await tab('notes'); ok((await txt()).includes('Заметки') || (await txt()).includes('Дневник'), 'client diary tab');
-  // switch off
-  await tab('coach'); await act('nd-prof');
-  await p.uncheck('[data-input="nd"]'); await p.waitForTimeout(400);
-  ok((await tabs()).join() === 'Сессии,Задания,Заметки,Профиль', 'switch off: old client tabs');
+  await act('nd-prof');
+  ok(!(await txt()).includes('Новый дизайн'), 'profile has no beta switch');
   ok(errs.length === 0, 'no page errors ' + errs.join(' | '));
   await b.close();
 })();
