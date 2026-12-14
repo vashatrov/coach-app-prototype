@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v29 · 14 декабря 2026';
+var VERSION='v30 · 14 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -1091,7 +1091,7 @@ function goalView(cid,gid){
     field('Дедлайн','<input class="ca-tin" type="date" data-input="gdl"'+ga+' value="'+(g.deadline||'')+'">');
   else head='<div class="ca-row"><div class="ca-grow ca-head'+(dn?' ca-done':'')+'">'+esc(g.title)+'</div></div>'+doneRow+(g.deadline?'<div class="ca-row"><span class="ca-grow">Дедлайн</span><span class="ca-val">'+dlHtml(g.deadline,dn)+'</span></div>':'');
   var sby=g.statusAt&&g.statusBy?(g.statusBy===ui.role?'':(coach?first(c.name)+' сменил(а) статус ':'Коуч сменил статус ')+fmtWhen(g.statusAt)+'. '):'';
-  body+=group('',head,sby+(coach?'Цель ставите вы вместе с клиентом. Статус может менять и клиент, вы увидите это в уведомлениях. Одновременно в работе лучше держать от одной до трёх целей.':'Отметить цель достигнутой или отложить её можете и вы, и коуч. Коуч увидит изменение.'));
+  body+=group('',head,sby+(coach?'Цель ставите вы вместе с клиентом. Статус может менять и клиент, вы увидите это в уведомлениях. Одновременно в работе лучше держать от одной до трёх целей.':'Отметить цель достигнутой или отложить её можете и вы, и коуч. Коуч увидит изменение.'),null,'ca-ndtitle');
   if(dn){var rf=String(g.refl||'');
     if(coach)body+=group('Что помогло, что мешало',rf.trim()?'<div class="ca-row" style="display:block;line-height:1.4">'+longTxt(rf,'rf-'+gid)+(g.reflAt?'<div class="ca-sub" style="margin-top:6px">'+fmtWhen(g.reflAt)+'</div>':'')+'</div>':'<div class="ca-row ca-sub" style="margin:0">Клиент пока не написал итоги</div>','Клиент пишет итоги, когда цель достигнута.','client');
     else body+=group('Что помогло, что мешало','<textarea class="ca-ta" data-input="grefl"'+ga+' maxlength="2000" placeholder="'+REFL_PH+'">'+esc(rf)+'</textarea>','Коуч увидит ваши итоги. Дописать можно в любой момент.','client')}
@@ -1311,7 +1311,7 @@ function taskView(cid,tid){
   var coach=ui.role==='coach',own=t.by==='client',mine=coach?!own:own,edit=coach||own,ta=' data-c="'+cid+'" data-t="'+tid+'"',body='<div style="height:12px"></div>';
   var who=t.done&&t.doneBy&&t.doneBy!==ui.role?'<div class="ca-sub">Отметил'+(t.doneBy==='coach'?' коуч':' клиент')+(t.doneAt?' '+fmtWhen(t.doneAt):'')+'</div>':'';
   body+=group('',(mine?'<div class="ca-row"><input class="ca-input ca-head" data-input="ttitle"'+ta+' value="'+esc(t.title)+'" aria-label="Задание"></div>':'<div class="ca-row ca-head">'+esc(t.title)+'</div>')+
-    '<label class="ca-row"><span class="ca-grow">Выполнено'+who+'</span><span class="ca-switch"><input type="checkbox" data-input="done"'+ta+' '+(t.done?'checked':'')+'><span></span></span></label>',coach&&own?'Клиент поставил это задание себе сам.':'');
+    '<label class="ca-row"><span class="ca-grow">Выполнено'+who+'</span><span class="ca-switch"><input type="checkbox" data-input="done"'+ta+' '+(t.done?'checked':'')+'><span></span></span></label>',coach&&own?'Клиент поставил это задание себе сам.':'',null,'ca-ndtitle');
   if(t.done&&coach)body+=group('Реакция клиенту','<div class="ca-row" style="display:block;padding-top:2px">'+rxHtml(t.rx,'',true,'trx-'+tid,' data-tk="1"'+ta,TRX)+'</div>','Клиент увидит реакцию под выполненным заданием.','coach');
   else if(t.done&&(t.rx||[]).length)body+=group('Реакция коуча','<div class="ca-row" style="display:block;padding-top:2px">'+rxHtml(t.rx,'Коуч',false)+'</div>','','coach');
   var g0=goalOf(c,t.goal),det;
