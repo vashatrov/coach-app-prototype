@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v27 · 14 декабря 2026';
+var VERSION='v28 · 14 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -1126,6 +1126,7 @@ function reqRows(c){return c.sessions.filter(function(s){return st(s)==='pending
   return '<div class="ca-row ca-req" style="flex-wrap:wrap"><span class="ca-tag pend">'+(s.movedFrom?'Перенос':'Запрос')+'</span><div class="ca-grow ca-tap" style="min-width:0" data-act="open-req" data-c="'+c.id+'" data-s="'+s.id+'" role="button"><div>Просит подтвердить время</div><div class="ca-sub">'+fmtS(s)+(s.comment?' · «'+esc(s.comment)+'»':'')+'</div></div><span class="ca-reqchev">'+ic.chev+'</span>'+
     '<div class="ca-rowstack" style="width:100%;justify-content:flex-end"><button class="ca-mini" data-act="decline-s" data-c="'+c.id+'" data-s="'+s.id+'">Отклонить</button><button class="ca-mini pri" data-act="confirm-s" data-c="'+c.id+'" data-s="'+s.id+'">Подтвердить</button></div></div>'}).join('')}
 function sessionNote(cid,sid){
+  if(ui.nd)return ndSession(cid,sid);
   var c=cl(cid),s=c&&find(c.sessions,sid);if(!s)return {title:'',left:backBtn,body:''};seeEv(function(e){return e.tid===sid||e.tid==='fb-'+sid});
   var body='<div style="height:12px"></div>',fut=new Date(s.date)>now(),sa=' data-c="'+cid+'" data-s="'+sid+'"';
   var below=ui.stack[ui.stack.length-2],fromCl=below&&below.type==='client'&&below.c===cid;
@@ -1157,6 +1158,47 @@ function sessionNote(cid,sid){
   return {title:isReq?'Запрос на запись':'Сессия',left:backBtn,body:body};
 }
 
+/* v28: экран сессии коуча как в iOS: шапка-карточка, заметки сверху, редкое в «…» */
+function ndPayTxt(c,s){var x=payOf(c,s);if(x.pkg)return x.i+'-я из '+x.pkg.n+' в пакете';return s.paid===true?'оплачена':s.paid===false?'не оплачена':s.paid==='free'?'бесплатно':'оплата не отмечена'}
+function ndSessTags(c,s){var t=statusTag(s),fut=new Date(s.date)>now();
+  if(isPast(s)&&s.noshow)t+=' <span class="ca-tag busy">Неявка</span>';
+  if(fut&&st(s)==='confirmed'&&s.visit)t+=' <span class="ca-tag ok">Придёт</span>';
+  if(isPast(s)){var x=payOf(c,s);if(x.pkg)t+=' <span class="ca-tag">Пакет '+x.i+'/'+x.pkg.n+'</span>';else if(s.paid===false)t+=' <span class="ca-tag pend">Не оплачена</span>'}
+  return t?'<div class="ca-ndtags">'+t+'</div>':''}
+function ndSessMenuItems(c,s){var sa=' data-c="'+c.id+'" data-s="'+s.id+'"',b='';
+  if(isPast(s)){b+='<button data-act="sedit"'+sa+'>'+ic.clock+'Изменить дату и время</button>';
+    var x=payOf(c,s);if(!x.pkg)[['true','Оплачено'],['false','Не оплачено'],['free','Бесплатно']].forEach(function(o){var on=String(s.paid)===o[0];b+='<button data-act="nds-pay" data-v="'+o[0]+'"'+sa+(on?' class="bold"':'')+'>'+(on?ic.check:'')+o[1]+'</button>'});
+    if(pkgOf(c).length)b+='<button data-act="nds-nopkg"'+sa+'>'+ic.box+(s.nopkg?'Списывать с пакета':'Не списывать с пакета')+'</button>';
+    b+='<button data-act="nds-noshow"'+sa+'>'+ic.person+(s.noshow?'Клиент пришёл':'Клиент не пришёл')+'</button>'}
+  if(s.by==='coach')b+='<button class="danger" data-act="del-sess"'+sa+'>Удалить сессию</button>';
+  return b}
+function ndSession(cid,sid){
+  var c=cl(cid),s=c&&find(c.sessions,sid);if(!s)return {title:'Сессия',left:backBtn,body:'<div class="ca-empty"><b>Сессия удалена</b></div>'};seeEv(function(e){return e.tid===sid||e.tid==='fb-'+sid});
+  var fut=new Date(s.date)>now(),sa=' data-c="'+cid+'" data-s="'+sid+'"',isReq=st(s)==='pending'&&fut&&!waitsClient(s);
+  var below=ui.stack[ui.stack.length-2],fromCl=below&&below.type==='client'&&below.c===cid,fn=first(c.name),hv=(new Date(s.date)-now())/36e5;
+  var visit=fut&&st(s)==='confirmed'&&!s.visit?'<div class="ca-sub" style="margin-top:8px">'+(hv<=30?fn+' пока не подтвердил(а) визит. Напоминание уже пришло.':'Примерно за 30 часов до начала клиент получит напоминание подтвердить визит')+'</div>':'';
+  var body='<div style="height:8px"></div>'+group('','<'+(fromCl?'div':'button data-act="open-client" data-c="'+cid+'"')+' class="ca-row ca-ndsp">'+cAva(c,44)+'<div class="ca-grow ca-head">'+esc(c.name)+'</div>'+(fromCl?'</div>':ic.chev+'</button>')+
+    '<div class="ca-ndsh"><div class="ca-ndwhen">'+fmtS(s)+'</div><div class="ca-sub">'+fmtDur(s.dur||60)+' · '+fmtLbl(s).toLowerCase()+(isPast(s)?' · '+ndPayTxt(c,s):'')+'</div>'+ndSessTags(c,s)+
+    (s.edited?'<div class="ca-sub" style="margin-top:8px">Время исправлено, было '+fmtShort(s.edited.from)+'</div>':'')+visit+'</div>','',null,'ca-ndhead');
+  if(isReq)body+=group('','<div class="ca-row ca-reqhead"><span class="ca-accent" style="margin:0">'+svgc(ic.clock,'ca-ico')+'</span><div class="ca-grow"><div>'+esc(fn)+' '+(s.movedFrom?'просит перенести сессию':'просит подтвердить время')+'</div>'+(s.movedFrom?'<div class="ca-sub">Было: '+fmtShort(s.movedFrom)+(s.late?' · <span class="ca-red">меньше чем за 24 ч</span>':'')+'</div>':'')+'</div></div><div class="ca-row ca-btns2" style="justify-content:flex-end;gap:8px"><button class="ca-mini" data-act="decline-s"'+sa+'>Отклонить</button><button class="ca-mini pri" data-act="confirm-s"'+sa+'>Подтвердить</button></div>');
+  if(waitsClient(s)&&fut)body+=group('','<div class="ca-row"><div class="ca-grow ca-sub" style="margin:0">'+esc(fn)+' подтвердит или отклонит время</div></div>');
+  if(st(s)==='declined'&&s.declinedBy==='client')body+=group('','<div class="ca-row ca-sub" style="margin:0">'+esc(fn)+' отклонил(а) это время. Оно снова свободно.</div>');
+  if(s.comment||s.reason&&(st(s)==='cancelled'||(st(s)==='pending'&&s.movedFrom)))body+=group('Клиент написал',(s.comment?'<div class="ca-row" style="display:block;line-height:1.4">'+longTxt(s.comment,'cm-'+sid)+rxHtml(s.crx,'',true,'crx-'+sid,' data-t="crx"'+sa)+'</div>':'')+
+    (s.reason&&(st(s)==='cancelled'||(st(s)==='pending'&&s.movedFrom))?'<div class="ca-row" style="display:block;line-height:1.4"><div class="ca-sub" style="margin:0 0 2px">Причина '+(st(s)==='cancelled'?'отмены':'переноса')+'</div>'+longTxt(s.reason,'rs-'+sid)+'</div>':''),'','client');
+  if(fut&&active(s)&&fmtOf(s)==='offline')body+=group('',offNote('Очная встреча. Договоритесь с '+esc(fn)+' о месте и подтвердите время.'));
+  if(fut&&active(s))body+=group(prepHead(),'<textarea class="ca-ta" maxlength="500" data-input="sccomment"'+sa+' placeholder="Например: возьмите блокнот, вспомните, что получилось за неделю">'+esc(s.ccomment)+'</textarea>','Клиент увидит это у себя на главной','coach','ca-prep ca-ndkeepf');
+  var csn=s.cs&&s.cs.sentAt?s.cs:null;
+  if(csn)body+=group('Заметка клиента','<div class="ca-row" style="display:block;line-height:1.4">'+longTxt(csn.text,'cs-'+sid)+'<div class="ca-sub" style="margin-top:6px">Отправлено '+fmtWhen(csn.sentAt)+'</div>'+rxHtml(csn.rx,'',true,'cs-'+sid,' data-t="cs"'+sa)+'</div>','','client');
+  body+=pnCoachBlock(c,s);
+  body+=group('Заметки для себя','<textarea class="ca-ta" data-input="note"'+sa+' placeholder="Что важного было на сессии. Видите только вы">'+esc(s.note)+'</textarea>','','coach');
+  var sno=s.sn||{};
+  body+=group('Заметки для клиента','<textarea class="ca-ta" data-input="sndraft"'+sa+' placeholder="Итоги встречи, план, ссылки для клиента">'+esc(sno.draft||'')+'</textarea>'+shareBlock('sn',s,c)+
+    (sno.sentAt&&sno.rx&&sno.rx.length?'<div class="ca-row" style="display:block">'+rxHtml(sno.rx,fn,false)+'</div>':''),'','coach');
+  if(isPast(s))body+=sessTasks(c,s);
+  body+=linkedNotes(sid);
+  var m=ndSessMenuItems(c,s);
+  return {title:isReq?'Запрос на запись':'Сессия',left:backBtn,right:m?'<button class="ca-btn-nav" data-act="nds-menu"'+sa+' aria-label="Ещё">'+ic.more+'</button>':'',body:body};
+}
 /* client screens */
 function sessStatus(s){
   var x=st(s);
@@ -1563,6 +1605,7 @@ function sheetHtml(){
   var sh=ui.sheet;if(!sh)return '';
   if(sh.type==='acc')return accSheet();
   if(sh.type==='img')return imgSheet();
+  if(sh.type==='ndsm'){var qc=cl(sh.c),qs=qc&&find(qc.sessions,sh.s);if(!qs)return '';return actSheet('Сессия',fmtS(qs),ndSessMenuItems(qc,qs))}
   if(sh.type==='ndcm'){var mc=cl(sh.c);if(!mc)return '';return actSheet(esc(mc.name),'','<button data-act="open-about" data-c="'+mc.id+'">'+ic.pen+'Имя, анкета и данные</button>'+(acc().mode==='coach'?'<button data-act="invite" data-c="'+mc.id+'">'+ic.link+(S.links[mc.id]?'Ссылка-приглашение':'Пригласить в приложение')+'</button>':'')+'<button data-act="every-menu" data-c="'+mc.id+'">'+ic.clock+'Частота встреч</button>'+(mc.archived?'<button data-act="unarch-cl" data-c="'+mc.id+'">'+ic.box+'Вернуть из архива</button>':'<button class="ca-red" data-act="arch-cl" data-c="'+mc.id+'">'+ic.box+'Убрать в архив</button>'))}
   if(sh.type==='avam')return actSheet('Фото профиля','Фото увидит '+(ui.role==='coach'?'каждый ваш клиент':'ваш коуч')+'.','<button data-act="ava-pick">'+ic.camera+'Выбрать или снять фото</button>'+(myAva()?'<button class="ca-red" data-act="ava-del">'+ic.trash+'Удалить фото</button>':''));
   if(sh.type==='crop'&&CROP)return bigSheet('Фото профиля','crop-ok','Готово','<div class="ca-cropwrap"><div class="ca-cropbox"><img src="'+CROP.src+'" style="'+cropStyle(sh)+'" alt="" draggable="false"></div></div>'+
@@ -1894,6 +1937,10 @@ function act(a,d){
   case 'nd-prof':ui.sheet=null;push({type:'ndprof'});return;
   case 'nd-seg':ui.cseg=d.v;break;
   case 'nd-cmenu':ui.sheet={type:'ndcm',c:d.c};break;
+  case 'nds-menu':ui.sheet={type:'ndsm',c:d.c,s:d.s};break;
+  case 'nds-pay':var np0=c&&find(c.sessions,d.s);ui.sheet=null;if(!np0)break;var npv=d.v==='true'?true:d.v==='false'?false:'free';setPaid(c,np0,np0.paid===npv?null:npv);break;
+  case 'nds-noshow':var nn0=c&&find(c.sessions,d.s);ui.sheet=null;if(!nn0)break;nn0.noshow=!nn0.noshow;put('session',nn0,c);toast(nn0.noshow?'Отмечена неявка':'Отметка о неявке снята');break;
+  case 'nds-nopkg':var nk0=c&&find(c.sessions,d.s);ui.sheet=null;if(!nk0)break;nk0.nopkg=!nk0.nopkg;put('session',nk0,c);break;
   case 'close':if(ui.sheet&&ui.sheet.busy)return;ui.sheet=null;break;
   case 'switch':switchTo(d.v);return;
   case 'demo-as':

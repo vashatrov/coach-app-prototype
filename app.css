@@ -490,3 +490,9 @@ button.ca-step.ca-more{font-size:14px}
 .ca-thsw i{width:18px;height:18px;border-radius:50%;border:1px solid var(--sep);margin-left:-5px}
 .ca-thsw i:first-child{margin-left:0}
 .ca-thchk{color:var(--accent);width:22px;flex:none;display:flex;justify-content:flex-end}
+/* v28: экран сессии коуча */
+.ca-ndhead .ca-ndsp{padding:14px 16px 4px}
+.ca-ndsh{padding:6px 16px 16px}
+.ca-ndwhen{font-family:var(--serif);font-size:22px;line-height:28px;font-weight:600}
+.ca-ndtags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.ca-nd .ca-ndkeepf .ca-gf{display:block}
