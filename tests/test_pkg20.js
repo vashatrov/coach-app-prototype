@@ -3,7 +3,7 @@
 const { chromium } = require('playwright');
 const SHOT = (process.env.SHOT || __dirname) + '/';
 const users = {}, tokens = {}, spaces = {}, links = {}, items = {}, recovers = [];
-let nid = 1;
+let nid = 1, rateLimit = false;
 const sess = uid => { const t = 'T' + (nid++), r = 'R' + (nid++); tokens[t] = uid; tokens[r] = uid; return { access_token: t, refresh_token: r, expires_in: 3600, user: { id: uid, email: Object.keys(users).find(e => users[e].id === uid) } } };
 function rpc(fn, b, uid) {
   const gateS = c => { const s = spaces[c]; if (s && s.owner && s.owner !== uid) throw 'login required' };
@@ -46,6 +46,7 @@ async function handle(r) {
   }
   if (p === 'user') { if (!uid) return json(401, { msg: 'no' }); const em = Object.keys(users).find(e => users[e].id === uid);
     if (req.method() === 'PUT') { if (body.password.length < 6) return json(422, { error_code: 'weak_password', msg: 'weak' }); users[em].pw = body.password } return json(200, { id: uid, email: em }) }
+  if (p.startsWith('recover') && rateLimit) return json(429, { error_code: 'over_email_send_rate_limit'.slice(0, 0) + 'over_request_rate_limit', msg: 'For security purposes, you can only request this after 45 seconds.' });
   if (p.startsWith('recover')) { recovers.push([body.email, u.searchParams.get('redirect_to')]); return json(200, {}) }
   if (p === 'logout') return r.fulfill({ status: 204, headers: CORS, body: '' });
   return r.abort();
@@ -129,7 +130,18 @@ async function handle(r) {
   const x4 = await open(); const h4 = H(x4);
   await h4.prof(); await h4.act('login', '[data-v="in"]'); await x4.fill('#sh-email', 'anna@test.ru'); await h4.act('pw-forgot'); await x4.waitForTimeout(300);
   ok(recovers.length === 1 && recovers[0][0] === 'anna@test.ru' && /index\.html$/.test(recovers[0][1]), 'recovery e-mail requested with redirect to the app');
-  ok((await h4.sheet()).includes('Письмо со ссылкой'), 'recovery sent note');
+  sh = await h4.sheet(); ok(sh.includes('Проверьте почту') && sh.includes('anna@test.ru') && sh.includes('no-reply@shatrovphoto.ru') && sh.includes('Спам'), 'reset screen: address, sender, spam hint');
+ok(await x4.$eval('#ca-rst', e => e.disabled && /через [01]:\d\d/.test(e.textContent)), 'resend disabled with countdown');
+  await x4.screenshot({ path: SHOT + 'p20-4-reset-sent.png' });
+  await x4.evaluate(() => { const b = document.getElementById('ca-rst'); b.disabled = false; b.click() }); await x4.waitForTimeout(300);
+  ok(recovers.length === 1, 'no second letter during countdown');
+  await h4.act('pw-other'); ok(!!(await x4.$('#sh-email')), '«Указать другую почту» returns to the form');
+  await h4.act('pw-forgot'); ok(recovers.length === 1 && (await h4.sheet()).includes('Проверьте почту'), 'forgot again within a minute shows the screen without sending');
+  // server rate limit: clear the local countdown, server answers 429
+  rateLimit = true; await x4.evaluate(() => localStorage.removeItem('coachapp-reset'));
+  await x4.evaluate(() => { const b = document.getElementById('ca-rst'); b.disabled = false; b.click() }); await x4.waitForTimeout(500);
+  sh = await h4.sheet(); ok(sh.includes('уже отправлено недавно') && await x4.$eval('#ca-rst', e => e.disabled && /через 0:4\d/.test(e.textContent)), 'rate limit: clear message and countdown from the server');
+  rateLimit = false;
   const rs = sess(users['anna@test.ru'].id);
   const x5 = await open('#access_token=' + rs.access_token + '&expires_in=3600&refresh_token=' + rs.refresh_token + '&token_type=bearer&type=recovery'); const h5 = H(x5); await x5.waitForTimeout(600);
   ok((await h5.sheet()).includes('Новый пароль'), 'recovery link opens «Новый пароль»');
@@ -156,8 +168,10 @@ async function handle(r) {
   await h7.act('login', '[data-v="up"]'); await x7.fill('#sh-email', 'old@test.ru'); await x7.fill('#sh-pw', 'oldpw11'); await h7.ok_(); await x7.waitForTimeout(600);
   ok(spaces.kOLD000000000000000000.owner === users['old@test.ru'].id, 'old cabinet claimed');
   // expired session: refresh fails -> sign-in asked again
-  await x7.evaluate(() => { const a = JSON.parse(localStorage.getItem('coachapp-auth-v1')); a.exp = 0; a.rt = 'bad'; localStorage.setItem('coachapp-auth-v1', JSON.stringify(a)) }); await x7.reload(); await x7.waitForTimeout(900);
-  ok((await H(x7).sheet()).includes('Кабинет защищён паролем'), 'expired session asks to sign in again');
+  await x7.evaluate(() => { const a = JSON.parse(localStorage.getItem('coachapp-auth-v1')); a.exp = 0; a.rt = 'bad'; localStorage.setItem('coachapp-auth-v1', JSON.stringify(a)) }); const ctx7 = x7.ctx; await x7.close(); const x8 = await open('', ctx7);
+  await x8.waitForFunction(() => /Кабинет защищён/.test((document.querySelector('.ca-ov') || {}).textContent || ''), null, { timeout: 6000 }).catch(() => {});
+  const sx = await H(x8).sheet();
+  ok(sx.includes('Кабинет защищён паролем'), 'expired session asks to sign in again');
 
   ok(errs.length === 0, 'no page errors ' + errs.join(' | '));
   await b.close();

@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v31 · 14 декабря 2026';
+var VERSION='v32 · 14 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -124,7 +124,8 @@ function authErr(e){var m=String(e&&e.message||''),c=String(e&&e.code||'');
   if(/user_already_exists|already registered/i.test(c+m))return 'Эта почта уже зарегистрирована. Войдите с паролем';
   if(/weak_password|at least/i.test(c+m))return 'Пароль слишком простой: нужно не меньше 6 символов';
   if(/email_not_confirmed|not confirmed/i.test(c+m))return 'Сначала подтвердите почту по ссылке из письма';
-  if(/rate_limit|rate limit|seconds/i.test(c+m))return 'Слишком много попыток. Подождите немного и повторите';
+  if(/over_email_send_rate_limit|email rate limit/i.test(c+m))return 'Писем отправлено слишком много. Попробуйте через час, а пока поищите прошлое письмо, в том числе в «Спаме»';
+  if(/rate_limit|rate limit|seconds/i.test(c+m))return 'Слишком много попыток подряд. Подождите минуту и повторите';
   if(/same_password|different from the old/i.test(c+m))return 'Новый пароль совпадает со старым';
   if(/signup_disabled/i.test(c+m))return 'Регистрация сейчас выключена';
   if(/email_address_invalid|invalid format|Unable to validate email/i.test(c+m))return 'Проверьте адрес почты';
@@ -132,6 +133,22 @@ function authErr(e){var m=String(e&&e.message||''),c=String(e&&e.code||'');
   if(/own client/.test(m))return 'Это кабинет вашего клиента: закрепить его за собой нельзя';
   if(/Failed to fetch|NetworkError|Load failed/i.test(m))return 'Нет связи с сервером. Проверьте интернет или VPN';
   return 'Не получилось: '+m}
+/* password reset: one letter a minute per address (Supabase limit); the countdown survives a reload */
+var RST_KEY='coachapp-reset',RST_GAP=60,rstT=null;
+function rstLeft(email){var r=lsGet(RST_KEY);if(!r||r.email!==email)return 0;return Math.max(0,Math.ceil((r.until-Date.now())/1000))}
+function rstMark(email,sec){lsSet(RST_KEY,{email:email,until:Date.now()+sec*1000})}
+function rstFmt(n){return Math.floor(n/60)+':'+pad(n%60)}
+function rstTick(){clearInterval(rstT);rstT=setInterval(function(){var sh=ui.sheet,b=document.getElementById('ca-rst');
+  if(!sh||sh.type!=='login'||sh.sent!=='reset'){clearInterval(rstT);return}var n=rstLeft(sh.email);
+  if(b){b.disabled=n>0;b.textContent=n>0?'Отправить ещё раз через '+rstFmt(n):'Отправить письмо ещё раз'}if(!n)clearInterval(rstT)},1000)}
+function rstWait(e){var m=String(e&&e.message||''),c=String(e&&e.code||''),k=m.match(/after (\d+) seconds?/i);
+  if(k)return {sec:Number(k[1]),hour:false};if(/over_email_send_rate_limit|email rate limit/i.test(c+m))return {sec:3600,hour:true};
+  if(e&&e.status===429||/rate_limit|rate limit/i.test(c+m))return {sec:RST_GAP,hour:false};return null}
+function sendReset(sh){var em=sh.email;sh.busy=true;sh.err=null;render();
+  recoverPw(em).then(function(){sh.busy=false;sh.sent='reset';sh.at=Date.now();rstMark(em,RST_GAP);render();rstTick()},
+    function(e){sh.busy=false;var w=rstWait(e);
+      if(w){sh.sent='reset';rstMark(em,w.sec);sh.err=w.hour?'Писем на этот адрес за последний час отправлено слишком много. Новое можно будет запросить позже. Ссылка из последнего письма по-прежнему работает: поищите его, в том числе в «Спаме».':'Письмо на этот адрес уже отправлено недавно. Новое можно запросить, когда закончится отсчёт. Пока проверьте почту, в том числе «Спам».';render();rstTick();return}
+      render();toast(authErr(e),true)})}
 function validEmail(e){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)}
 function claimCur(){var a=acc();if(a.mode==='demo'||!AU)return Promise.resolve(false);
   return rpc(a.mode==='coach'?'ca_claim_space':'ca_claim_link',a.mode==='coach'?{p_code:a.code}:{p_ccode:a.ccode}).then(function(){a.own=AU.email;saveA();return true})}
@@ -1725,10 +1742,17 @@ function sheetHtml(){
   else if(sh.type==='space'){title='Общий кабинет';content='<div class="ca-row"><input class="ca-input" id="sh-name" placeholder="Ваше имя" value="'+esc(S.coachName||'')+'" data-enter="sheet-ok" autocomplete="off"></div>'+
       (AU?'<div class="ca-row ca-sub" style="margin:0">Кабинет будет закреплён за '+esc(AU.email)+'</div>':'<div class="ca-row"><input class="ca-input" id="sh-email" type="email" placeholder="Почта для входа" autocomplete="email" autocapitalize="off"></div><div class="ca-row"><input class="ca-input" id="sh-pw" type="password" placeholder="Пароль, от 6 символов" autocomplete="new-password" data-enter="sheet-ok"></div>');
     foot=(AU?'':'По почте и паролю вы войдёте в кабинет с любого устройства, а без них его не откроет никто. ')+'Создадим пустой кабинет коуча с рабочим временем «будни 10–20», его можно поменять в настройках календаря. Потом добавьте клиента и отправьте ему приглашение. Демо-данные останутся на месте.'}
+  else if(sh.type==='login'&&sh.sent==='reset'){var rl=rstLeft(sh.email);title='Проверьте почту';
+    content='<div class="ca-row" style="display:block;line-height:1.45"><div class="ca-head" style="margin-bottom:6px">Письмо '+(sh.err?'уже отправлено':'отправлено')+'</div>'+
+      '<div>Адрес: <b>'+esc(sh.email||'')+'</b></div>'+(sh.at?'<div class="ca-sub">Отправлено в '+hm(new Date(sh.at))+'</div>':'')+'</div>'+
+      (sh.err?'<div class="ca-row ca-sub" style="margin:0;display:block;color:var(--orange,#c76a00)">'+esc(sh.err)+'</div>':'')+
+      '<div class="ca-row ca-sub" style="margin:0;display:block;line-height:1.45">1. Откройте почту на этом телефоне или компьютере. Телефон может не показать уведомление, поэтому загляните в почту сами.<br>2. Найдите письмо от <b>no-reply@shatrovphoto.ru</b>. Если его нет через пару минут, проверьте «Спам» и «Промоакции».<br>3. Нажмите ссылку в письме и задайте новый пароль. Ссылка действует час, работает последняя присланная.</div>'+
+      '<button class="ca-row ca-accent" id="ca-rst" data-act="pw-resend"'+(rl>0?' disabled':'')+'>'+(rl>0?'Отправить ещё раз через '+rstFmt(rl):'Отправить письмо ещё раз')+'</button>'+
+      '<button class="ca-row ca-accent" data-act="pw-other">Указать другую почту</button>';
+    foot='Повторно отправить письмо можно раз в минуту. Частые повторы сервер ненадолго блокирует.'}
   else if(sh.type==='login'){var up=sh.mode==='up';title=sh.why==='protect'?'Вход по паролю':up?'Регистрация':'Вход';
     content=(sh.why==='locked'||sh.why==='join'?'<div class="ca-row ca-sub" style="margin:0;display:block">Кабинет защищён паролем. Войдите в свой аккаунт.</div>':'')+
       (sh.sent==='confirm'?'<div class="ca-row ca-sub" style="margin:0;display:block">Мы отправили письмо на '+esc(sh.email||'')+'. Подтвердите почту по ссылке из письма и войдите.</div>':'')+
-      (sh.sent==='reset'?'<div class="ca-row ca-sub" style="margin:0;display:block">Письмо со ссылкой для нового пароля отправлено на '+esc(sh.email||'')+'. Если его нет, проверьте папку «Спам».</div>':'')+
       '<div class="ca-row"><input class="ca-input" id="sh-email" type="email" placeholder="Почта" value="'+esc(sh.email||'')+'" autocomplete="email" autocapitalize="off"></div>'+
       '<div class="ca-row"><input class="ca-input" id="sh-pw" type="password" placeholder="'+(up?'Придумайте пароль, от 6 символов':'Пароль')+'" autocomplete="'+(up?'new-password':'current-password')+'" data-enter="sheet-ok"></div>'+
       '<button class="ca-row ca-accent" data-act="login-mode">'+(up?'Уже есть аккаунт? Войти':'Нет аккаунта? Зарегистрироваться')+'</button>'+
@@ -1750,7 +1774,7 @@ function sheetHtml(){
     foot='Отметьте дни, в которые работаете в это время. Перерыв необязателен, например обед. Если у дней разное время, добавьте несколько строк: «Пн, Ср, Пт 10–20» и «Сб 11–15».';
     if(sh.edit)extra='<section class="ca-group"><div class="ca-card"><button class="ca-row ca-red" style="justify-content:center" data-act="del-rule">Убрать эти дни из шаблона</button></div></section>';}
   else{title='Занятое время';content=field('С','<input class="ca-tin" type="time" id="sh-from" step="900" value="'+sh.from+'">')+field('До','<input class="ca-tin" type="time" id="sh-to" step="900" value="'+sh.to+'">');foot=dayLabel(sh.k)+'. В это время записаться к вам будет нельзя.'}
-  var ok=sh.type==='login'?(sh.mode==='up'?'Готово':'Войти'):sh.type==='newpw'?'Сохранить':sh.type==='npkg'?'Добавить':sh.type==='space'?'Создать':sh.type==='client'||!sh.edit?'Добавить':'Готово';
+  var ok=sh.type==='login'?(sh.sent==='reset'?'Ко входу':sh.mode==='up'?'Готово':'Войти'):sh.type==='newpw'?'Сохранить':sh.type==='npkg'?'Добавить':sh.type==='space'?'Создать':sh.type==='client'||!sh.edit?'Добавить':'Готово';
   if(sh.busy)ok='…';
   return '<div class="ca-ov" data-act="close"><div class="ca-sheet"><div class="ca-grab"></div><div class="ca-sheetbar"><div style="justify-self:start">'+navBtn('close','Отмена')+'</div><div class="ca-nav-t">'+title+'</div><div style="justify-self:end">'+navBtn('sheet-ok','<b>'+ok+'</b>')+'</div></div>'+group('',content,foot)+extra+'</div></div>';
 }
@@ -1991,8 +2015,10 @@ function act(a,d){
   case 'forget':ui.sheet={type:'forget'};break;
   case 'login':ui.sheet={type:'login',mode:d.v==='up'?'up':'in',why:d.w||'plain',email:AU?AU.email:''};break;
   case 'login-mode':if(!ui.sheet)return;ui.sheet.email=val('sh-email');ui.sheet.mode=ui.sheet.mode==='up'?'in':'up';ui.sheet.sent=null;break;
-  case 'pw-forgot':var fe=val('sh-email').toLowerCase(),fs=ui.sheet;if(!validEmail(fe))return toast('Сначала укажите почту',true);fs.email=fe;fs.busy=true;render();
-    recoverPw(fe).then(function(){fs.busy=false;fs.sent='reset';render()},function(e){fs.busy=false;render();toast(authErr(e),true)});return;
+  case 'pw-forgot':var fe=val('sh-email').toLowerCase(),fs=ui.sheet;if(!validEmail(fe))return toast('Сначала укажите почту, на неё придёт письмо',true);if(fs.busy)return;fs.email=fe;
+    if(rstLeft(fe)>0){fs.sent='reset';fs.err=null;render();rstTick();return}sendReset(fs);return;
+  case 'pw-resend':var rs2=ui.sheet;if(!rs2||rs2.busy||rstLeft(rs2.email)>0)return;sendReset(rs2);return;
+  case 'pw-other':if(!ui.sheet)return;ui.sheet.sent=null;ui.sheet.err=null;ui.sheet.mode='in';break;
   case 'pw-change':ui.sheet={type:'newpw'};break;
   case 'claim':claimCur().then(function(){toast('Готово: кабинет открывается только после входа')},function(e){toast(authErr(e),true)});return;
   case 'signout':ui.sheet={type:'signout'};break;
@@ -2241,6 +2267,7 @@ function sheetOk(){
     var np3={id:'pk-'+uid(),name:sh.tar&&pn3===sh.n?sh.name||'':'',n:pn3,dur:sh.dur||S.settings.duration,price:pp3,at:pa3,paid:!!(pd3&&pd3.checked)};np3.paidAt=np3.paid?isoNow():null;pc3.pkgs=pkgOf(pc3).concat([np3]);put('client',pc3);ui.sheet=null;toast('Пакет добавлен');return}
   if(sh.type==='space'){var sn=val('sh-name');if(!sn)return toast('Укажите имя',true);var se=AU?'':val('sh-email').toLowerCase(),sp=AU?'':(document.getElementById('sh-pw')||{}).value||'';
     if(!AU&&!validEmail(se))return toast('Укажите почту',true);if(!AU&&sp.length<6)return toast('Пароль: не меньше 6 символов',true);createSpace(sn,se,sp);return}
+  if(sh.type==='login'&&sh.sent==='reset'){sh.sent=null;sh.err=null;sh.mode='in';render();return}
   if(sh.type==='login'){var le=val('sh-email').toLowerCase(),lp=(document.getElementById('sh-pw')||{}).value||'';sh.email=le;
     if(!validEmail(le))return toast('Укажите почту',true);if(lp.length<6)return toast('Пароль: не меньше 6 символов',true);
     sh.busy=true;render();
