@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v24 · 11 декабря 2026';
+var VERSION='v25 · 14 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -98,9 +98,56 @@ function save(){if(FEED.key&&FEED.key===feedKey())feedSync(false);if(live()){lsS
 
 /* server */
 function rpc(fn,body){
-  return fetch(CFG.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:CFG.key,'Content-Type':'application/json'},body:JSON.stringify(body)})
-  .then(function(r){return r.text().then(function(t){var j=null;try{j=JSON.parse(t)}catch(e){}if(!r.ok)throw new Error((j&&j.message)||('HTTP '+r.status));return j})});
+  return auToken().then(function(tok){var h={apikey:CFG.key,'Content-Type':'application/json'};if(tok)h.Authorization='Bearer '+tok;
+    return fetch(CFG.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:h,body:JSON.stringify(body)})})
+  .then(function(r){return r.text().then(function(t){var j=null;try{j=JSON.parse(t)}catch(e){}if(!r.ok){var er=new Error((j&&j.message)||('HTTP '+r.status));er.login=/login required/.test(er.message);throw er}return j})});
 }
+/* package 20: sign-in by e-mail and password (Supabase Auth), one account per device.
+   A cabinet or an invite claimed by an account opens only after sign-in (schema v15). */
+var AUTH_KEY='coachapp-auth-v1',AU=lsGet(AUTH_KEY),auRef=null;
+function auSave(x){AU=x;if(x)lsSet(AUTH_KEY,x);else lsDel(AUTH_KEY)}
+function authFetch(path,method,body,tok){var h={apikey:CFG.key,'Content-Type':'application/json'};if(tok)h.Authorization='Bearer '+tok;
+  return fetch(CFG.url+'/auth/v1/'+path,{method:method,headers:h,body:body?JSON.stringify(body):undefined}).then(function(r){return r.text().then(function(t){var j=null;try{j=JSON.parse(t)}catch(e){}
+    if(!r.ok){var er=new Error((j&&(j.msg||j.error_description||j.message))||('HTTP '+r.status));er.code=(j&&(j.error_code||j.error))||'';er.status=r.status;throw er}return j})})}
+function auFrom(j,email){return j&&j.access_token?{email:(j.user&&j.user.email)||email,at:j.access_token,rt:j.refresh_token,exp:Date.now()+((Number(j.expires_in)||3600)-60)*1000}:null}
+function auToken(){if(!AU)return Promise.resolve(null);if(Date.now()<AU.exp)return Promise.resolve(AU.at);
+  if(!auRef){var rt=AU.rt,em=AU.email;auRef=authFetch('token?grant_type=refresh_token','POST',{refresh_token:rt}).then(function(j){auRef=null;if(AU&&AU.rt===rt)auSave(auFrom(j,em));return AU&&AU.at},
+    function(e){auRef=null;if(e.status>=400&&e.status<500&&AU&&AU.rt===rt){auSave(null);safeRender()}return null})}
+  return auRef}
+function signIn(email,pw){return authFetch('token?grant_type=password','POST',{email:email,password:pw}).then(function(j){auSave(auFrom(j,email));return AU})}
+function signUp(email,pw){return authFetch('signup','POST',{email:email,password:pw}).then(function(j){var x=auFrom(j,email);if(x)auSave(x);return x})}
+function signOut(){var t=AU&&AU.at;auSave(null);if(t)authFetch('logout','POST',null,t).catch(function(){})}
+function setPassword(pw){return auToken().then(function(t){if(!t)throw new Error('Войдите ещё раз');return authFetch('user','PUT',{password:pw},t)})}
+function recoverPw(email){return authFetch('recover?redirect_to='+encodeURIComponent(baseUrl()),'POST',{email:email})}
+function authErr(e){var m=String(e&&e.message||''),c=String(e&&e.code||'');
+  if(/invalid_credentials|Invalid login/i.test(c+m))return 'Неверная почта или пароль';
+  if(/user_already_exists|already registered/i.test(c+m))return 'Эта почта уже зарегистрирована. Войдите с паролем';
+  if(/weak_password|at least/i.test(c+m))return 'Пароль слишком простой: нужно не меньше 6 символов';
+  if(/email_not_confirmed|not confirmed/i.test(c+m))return 'Сначала подтвердите почту по ссылке из письма';
+  if(/rate_limit|rate limit|seconds/i.test(c+m))return 'Слишком много попыток. Подождите немного и повторите';
+  if(/same_password|different from the old/i.test(c+m))return 'Новый пароль совпадает со старым';
+  if(/signup_disabled/i.test(c+m))return 'Регистрация сейчас выключена';
+  if(/email_address_invalid|invalid format|Unable to validate email/i.test(c+m))return 'Проверьте адрес почты';
+  if(/taken/.test(m))return 'Этот кабинет уже закреплён за другим аккаунтом';
+  if(/own client/.test(m))return 'Это кабинет вашего клиента: закрепить его за собой нельзя';
+  if(/Failed to fetch|NetworkError|Load failed/i.test(m))return 'Нет связи с сервером. Проверьте интернет или VPN';
+  return 'Не получилось: '+m}
+function validEmail(e){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)}
+function claimCur(){var a=acc();if(a.mode==='demo'||!AU)return Promise.resolve(false);
+  return rpc(a.mode==='coach'?'ca_claim_space':'ca_claim_link',a.mode==='coach'?{p_code:a.code}:{p_ccode:a.ccode}).then(function(){a.own=AU.email;saveA();return true})}
+function syncMe(){return rpc('ca_me',{}).then(function(rows){var first0=null;(rows||[]).forEach(function(r){
+    var ex=A.list.filter(function(x){return x.id===r.code})[0];
+    if(!ex){ex=r.role==='coach'?{id:r.code,mode:'coach',code:r.code,name:r.name||'Коуч'}:{id:r.code,mode:'client',ccode:r.code,cid:r.cid,name:r.name||'Клиент',coachName:r.coach_name||''};A.list.push(ex)}
+    ex.own=AU&&AU.email;first0=first0||ex});saveA();return first0})}
+function afterLogin(sh){var a=acc(),why=sh&&sh.why;
+  var p=why==='protect'&&live()&&!a.own?claimCur():Promise.resolve(false);
+  return p.then(function(cl0){return syncMe().then(function(f){
+    if(why==='join'&&sh.code){var j=A.list.filter(function(x){return x.id===sh.code})[0];if(j){switchTo(j.id);toast('Вы вошли');return}toast('Этот кабинет закреплён за другим аккаунтом',true);return}
+    var mine=!!a.own&&a.own===(AU&&AU.email)&&A.list.indexOf(a)>=0;
+    if(ui.sync==='auth'&&mine){ui.sync='ok';ui.sheet=null;refresh();toast('Вы вошли');return}
+    if((a.mode==='demo'||ui.sync==='auth')&&f&&f.id!==a.id){switchTo(f.id);toast('Вы вошли');return}
+    ui.sheet=null;toast(cl0?'Готово: кабинет открывается только после входа':'Вы вошли');})})}
+function needLogin(){if(ui.sync==='auth')return;ui.sync='auth';if(!ui.sheet)ui.sheet={type:'login',mode:'in',why:'locked',email:AU?AU.email:''};safeRender()}
 function fromRows(rows,a){
   var s=emptyS(),cm={},notes={},sn={},cs={},pn={},about={};
   function shared(d){return {draft:d.draft!=null?d.draft:(d.text||''),text:d.text||'',sentAt:d.sentAt||null,rx:Array.isArray(d.rx)?d.rx:[],at:d.at||d.sentAt||null}}
@@ -162,7 +209,7 @@ function flush(){
   Object.keys(pending).forEach(function(id){
     var it=pending[id];delete pending[id];inflight++;
     var p=it.del?(a.mode==='coach'?rpc('ca_del',{p_code:a.code,p_id:id}):rpc('ca_client_del',{p_ccode:a.ccode,p_id:id})):a.mode==='coach'?rpc('ca_put',{p_code:a.code,p_id:id,p_kind:it.kind,p_data:it.data}):rpc('ca_client_put',{p_ccode:a.ccode,p_id:id,p_kind:it.kind,p_data:it.data});
-    p.then(function(){if(ui.sync!=='ok'){ui.sync='ok';safeRender()}},function(){ui.sync='err';toast('Не сохранилось. Проверьте интернет или VPN',true)})
+    p.then(function(){if(ui.sync!=='ok'){ui.sync='ok';safeRender()}},function(e){if(e&&e.login)return needLogin();ui.sync='err';toast('Не сохранилось. Проверьте интернет или VPN',true)})
      .then(function(){inflight--;if(!busy()){notify();if(needRefresh){needRefresh=false;refresh()}}});
   });
 }
@@ -184,7 +231,7 @@ function refresh(){
     if(a.mode==='client'){var m=S.clients[0];if(m&&(a.name!==m.name||a.coachName!==S.coachName)){a.name=m.name;a.coachName=S.coachName;saveA()}}
     else if(a.name!==S.coachName&&S.coachName){a.name=S.coachName;saveA()}
     save();rtEnsure(channels());autoTz();safeRender();
-  }).catch(function(){if(my!==gen)return;ui.sync='err';if(S.loading)S.loading=false;safeRender()});
+  }).catch(function(e){if(my!==gen)return;if(e&&e.login){if(S.loading)S.loading=false;return needLogin()}ui.sync='err';if(S.loading)S.loading=false;safeRender()});
 }
 var refT=null;function soon(){clearTimeout(refT);refT=setTimeout(refresh,350)}
 /* realtime: a "something changed" signal, then each side re-reads */
@@ -696,8 +743,8 @@ function whoRole(){
 }
 function whoExtra(){var a=acc(),r=ui.role==='client'&&S.coachName?'коуч '+first(S.coachName):'';if(a.mode==='demo')r+=(r?' · ':'')+'демо';return r}
 function meChip(){
-  var err=live()&&ui.sync==='err';
-  return '<button class="ca-me" data-act="me" aria-label="Кто в приложении: '+esc(whoName())+', '+(ui.role==='coach'?'коуч':'клиент')+'">'+avatar(whoName(),34,ui.role,myAva())+'<span class="ca-me-t"><span class="ca-me-n">'+esc(whoName())+'</span><span class="ca-me-r'+(err?' err':'')+'">'+(err?'Нет связи с сервером':rolePill(ui.role)+(whoExtra()?' '+esc(whoExtra()):''))+'</span></span>'+ic.down+'</button>';
+  var err=live()&&(ui.sync==='err'||ui.sync==='auth');
+  return '<button class="ca-me" data-act="me" aria-label="Кто в приложении: '+esc(whoName())+', '+(ui.role==='coach'?'коуч':'клиент')+'">'+avatar(whoName(),34,ui.role,myAva())+'<span class="ca-me-t"><span class="ca-me-n">'+esc(whoName())+'</span><span class="ca-me-r'+(err?' err':'')+'">'+(err?(ui.sync==='auth'?'Нужно войти':'Нет связи с сервером'):rolePill(ui.role)+(whoExtra()?' '+esc(whoExtra()):''))+'</span></span>'+ic.down+'</button>';
 }
 function accLabel(a){
   if(a.mode==='demo')return {name:'Демо-режим',role:'demo',extra:'Тестовые данные в этом браузере'};
@@ -1443,6 +1490,7 @@ function settings(){
     body+=group('Анкета перед первой сессией','<label class="ca-row"><span class="ca-grow">Выдавать новым клиентам</span><span class="ca-switch"><input type="checkbox" data-input="intake-on" '+(iq.on?'checked':'')+'><span></span></span></label>'+
       '<button class="ca-row" data-act="open-qedit"><div class="ca-grow">Вопросы</div><span class="ca-val">'+iq.questions.length+'</span>'+ic.chev+'</button>',
       'Новый клиент получит анкету сразу после приглашения. Ответы появятся в его карточке до первой встречи, и на сессии не нужно тратить время на знакомство.');}
+  body+=loginGroup(a);
   if(a.mode==='demo'){
     body+=group('Режим работы','<div class="ca-row"><span class="ca-accent">'+svgc(ic.person,'ca-ico')+'</span><div class="ca-grow">Демо-режим<div class="ca-sub">Тестовые данные хранятся только в этом браузере</div></div></div>'+
       '<button class="ca-row ca-accent" data-act="new-space"><span style="width:22px">'+ic.cloud+'</span><div class="ca-grow">Создать общий кабинет</div>'+ic.chev+'</button>',
@@ -1461,6 +1509,16 @@ function settings(){
   body+='<p class="ca-gf" style="text-align:center;margin:-8px 16px 0">Прототип '+VERSION+'</p>';
   return {title:'Профиль',large:true,body:body};
 }
+function loginGroup(a){
+  var row=function(act,label,cls,v,w){return '<button class="ca-row '+(cls||'ca-accent')+'" data-act="'+act+'"'+(v?' data-v="'+v+'"':'')+(w?' data-w="'+w+'"':'')+'><span style="width:22px">'+ic.person+'</span><div class="ca-grow">'+label+'</div>'+ic.chev+'</button>'};
+  if(AU){var rows='<div class="ca-row"><div class="ca-grow">Аккаунт<div class="ca-sub">'+esc(AU.email)+'</div></div></div>';
+    if(a.mode!=='demo'&&!a.own)rows+=row('claim','Закрепить этот кабинет за аккаунтом');
+    rows+=row('pw-change','Сменить пароль')+row('signout','Выйти из аккаунта','ca-red');
+    return group('Вход',rows,a.mode!=='demo'&&!a.own?'Этот кабинет пока открывается по ссылке без пароля. Закрепите его, и открыть его сможете только вы.':'Кабинеты аккаунта открываются только после входа по почте и паролю.')}
+  if(a.mode==='demo')return group('Вход',row('login','Войти по почте и паролю','','in','plain'),'Если у вас уже есть кабинет с паролем, войдите, и он появится на этом устройстве.');
+  if(a.own)return group('Вход',row('login','Войти снова','','in','locked'),'Кабинет защищён паролем, а вход на этом устройстве закончился.');
+  return group('Вход',row('login','Защитить вход паролем','','up','protect')+row('login','У меня уже есть аккаунт','','in','protect'),
+    a.mode==='coach'?'Сейчас кабинет открывается по ссылке, и любой, у кого она есть, видит все данные. С паролем ссылка без входа перестанет работать.':'Сейчас ваш кабинет открывается по ссылке-приглашению. С паролем её не откроет никто, кроме вас, даже коуч.')}
 function demoPhoto(lines){try{var W=720,H=900,cv=document.createElement('canvas');cv.width=W;cv.height=H;var x=cv.getContext('2d');
   var g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#fbf8ef');g.addColorStop(1,'#efe9d8');x.fillStyle=g;x.fillRect(0,0,W,H);
   x.strokeStyle='rgba(80,120,200,.35)';x.lineWidth=2;for(var y=150;y<H;y+=56){x.beginPath();x.moveTo(0,y);x.lineTo(W,y);x.stroke()}
@@ -1488,7 +1546,7 @@ function accSheet(){
   if(coaches.length)content+=group('Войти как коуч',coaches.join(''));
   if(clients.length)content+=group('Войти как клиент',clients.join(''),a.mode==='demo'?'В демо-режиме можно посмотреть приложение глазами коуча или любого клиента.':'');
   if(other.length)content+=group('Другое',other.join(''));
-  content+=group('','<button class="ca-row ca-accent" data-act="tab" data-v="settings"><span style="width:22px">'+ic.person+'</span><div class="ca-grow">Мой профиль</div>'+ic.chev+'</button>');
+  content+=group('',(AU?'':'<button class="ca-row ca-accent" data-act="login" data-v="in" data-w="plain"><span style="width:22px">'+ic.link+'</span><div class="ca-grow">Войти по почте и паролю</div>'+ic.chev+'</button>')+'<button class="ca-row ca-accent" data-act="tab" data-v="settings"><span style="width:22px">'+ic.person+'</span><div class="ca-grow">Мой профиль</div>'+ic.chev+'</button>');
   return bigSheet('Кто в приложении',null,'Готово',content);
 }
 function linkSheet(title,link,foot,extra){
@@ -1507,9 +1565,8 @@ function sheetHtml(){
   if(sh.type==='crop'&&CROP)return bigSheet('Фото профиля','crop-ok','Готово','<div class="ca-cropwrap"><div class="ca-cropbox"><img src="'+CROP.src+'" style="'+cropStyle(sh)+'" alt="" draggable="false"></div></div>'+
     '<div class="ca-card" style="margin:0 16px"><div class="ca-row" style="gap:12px"><span class="ca-sub" style="margin:0">−</span><input type="range" class="ca-range" min="1" max="4" step="0.01" value="'+sh.z+'" data-input="cropz" aria-label="Масштаб"><span class="ca-sub" style="margin:0">+</span></div></div>'+
     '<p class="ca-gf" style="margin:8px 16px 0;text-align:center">Передвиньте фото пальцем и выберите масштаб. В круг попадёт то, что внутри.</p>');
-  if(sh.type==='invite')return linkSheet('Приглашение',sh.link,'Отправьте ссылку '+esc(sh.name)+' в мессенджере. По ней клиент попадёт в свой кабинет и увидит только свои задания, цели и запись к вам.',
-    '<button class="ca-row ca-accent" data-act="open-as-client"><span style="width:22px">'+ic.person+'</span>Открыть кабинет клиента здесь</button>');
-  if(sh.type==='clink')return linkSheet('Вход коуча',sh.link,'Откройте ссылку на другом устройстве, чтобы вести тот же кабинет. Это ключ от всех данных: не отправляйте его клиентам.');
+  if(sh.type==='invite')return linkSheet('Приглашение',sh.link,'Отправьте ссылку '+esc(sh.name)+' в мессенджере. По ней клиент попадёт в свой кабинет, придумает пароль и увидит только свои задания, цели и запись к вам.');
+  if(sh.type==='clink')return linkSheet('Вход коуча',sh.link,''+(acc().own?'Кабинет защищён паролем: на другом устройстве откройте приложение и войдите по почте '+esc(acc().own)+'. Ссылка без пароля не откроет данные.':'Откройте ссылку на другом устройстве, чтобы вести тот же кабинет. Это ключ от всех данных: не отправляйте его клиентам. Чтобы ссылка без пароля ничего не открывала, включите вход по паролю в профиле.'));
   if(sh.type==='sess'){var ss=find(me().sessions,sh.s);if(!ss)return '';var sx=sessStatus(ss);
     if(st(ss)==='declined')return actSheet(fmtS(ss),sx.sub+'. Выберите другое время или уберите запись из списка.','<button class="bold" data-act="tab" data-v="booking">'+ic.calPlus+'Выбрать другое время</button><button data-act="hide-s" data-s="'+ss.id+'">Убрать из списка</button>');
     return actSheet(fmtS(ss),sx.sub+(lateNow(ss)?'<br>До сессии меньше 24 часов: перенос или отмена будут считаться поздними.':''),'<button data-act="resched" data-s="'+ss.id+'">'+ic.cal+'Перенести на другое время</button><button class="danger" data-act="cancel-s" data-s="'+ss.id+'">'+ic.trash+'Отменить запись</button>');}
@@ -1533,6 +1590,7 @@ function sheetHtml(){
   if(sh.type==='every'){var ec2=cl(sh.c);if(!ec2)return '';return actSheet('Как часто встречаетесь с '+esc(first(ec2.name))+'?','Через час после сессии, если следующей записи нет, клиент увидит предложение записаться через этот срок, а вы получите напоминание.',
     [7,14,28,0].map(function(v){return '<button'+(ec2.every===v?' class="bold"':'')+' data-act="every-set" data-c="'+ec2.id+'" data-v="'+v+'">'+EVERY[v]+(ec2.every===v?' ✓':'')+'</button>'}).join(''))}
   if(sh.type==='decline')return actSheet('Отклонить запись?',esc(sh.name)+', '+sh.when+'. Клиент увидит, что время не подошло, и сможет выбрать другое.','<button class="danger" data-act="confirm-decline">Отклонить</button>',true);
+  if(sh.type==='signout')return actSheet('Выйти из аккаунта?','Кабинеты, закреплённые за '+esc(AU?AU.email:'')+', уберём с этого устройства. Данные останутся на сервере, вернуться можно, войдя по почте и паролю.','<button class="danger" data-act="confirm-signout">Выйти</button>');
   if(sh.type==='forget')return actSheet(acc().mode==='coach'?'Убрать кабинет с этого устройства?':'Выйти из кабинета?',acc().mode==='coach'?'Данные останутся на сервере, но вернуться получится только по ссылке «Войти с другого устройства». Сначала скопируйте её.':'Вернуться можно по ссылке-приглашению от коуча.','<button class="danger" data-act="confirm-forget">'+(acc().mode==='coach'?'Убрать':'Выйти')+'</button>',true);
   if(sh.type==='reset')return actSheet('Сбросить демо-данные?','Все изменения в демо-режиме пропадут, вернутся тестовые клиенты.','<button class="danger" data-act="confirm-reset">Сбросить</button>',true);
   if(sh.type==='reject'){var rj=me()&&find(me().sessions,sh.s);if(!rj)return '';return actSheet('Отклонить предложение?',fmtS(rj)+'<br>Время освободится, коуч увидит, что вы отказались. Своё время можно выбрать во вкладке «Запись».','<button class="danger" data-act="confirm-reject">Отклонить</button>',true)}
@@ -1592,8 +1650,21 @@ function sheetHtml(){
       field('Дедлайн','<input class="ca-tin" type="date" id="sh-dl">');
     foot=coach0?'Задание относится к проведённой сессии. Цель и дедлайн необязательны, шаги можно добавить в самом задании.':'Своё задание относится к последней проведённой сессии. Коуч его увидит.'}
   else if(sh.type==='client'){title='Новый клиент';content='<div class="ca-row"><input class="ca-input" id="sh-name" placeholder="Имя и фамилия" data-enter="sheet-ok" autocomplete="off"></div>'}
-  else if(sh.type==='space'){title='Общий кабинет';content='<div class="ca-row"><input class="ca-input" id="sh-name" placeholder="Ваше имя" value="'+esc(S.coachName||'')+'" data-enter="sheet-ok" autocomplete="off"></div>';
-    foot='Создадим пустой кабинет коуча с рабочим временем «будни 10–20», его можно поменять в настройках календаря. Потом добавьте клиента и отправьте ему приглашение. Демо-данные останутся на месте.'}
+  else if(sh.type==='space'){title='Общий кабинет';content='<div class="ca-row"><input class="ca-input" id="sh-name" placeholder="Ваше имя" value="'+esc(S.coachName||'')+'" data-enter="sheet-ok" autocomplete="off"></div>'+
+      (AU?'<div class="ca-row ca-sub" style="margin:0">Кабинет будет закреплён за '+esc(AU.email)+'</div>':'<div class="ca-row"><input class="ca-input" id="sh-email" type="email" placeholder="Почта для входа" autocomplete="email" autocapitalize="off"></div><div class="ca-row"><input class="ca-input" id="sh-pw" type="password" placeholder="Пароль, от 6 символов" autocomplete="new-password" data-enter="sheet-ok"></div>');
+    foot=(AU?'':'По почте и паролю вы войдёте в кабинет с любого устройства, а без них его не откроет никто. ')+'Создадим пустой кабинет коуча с рабочим временем «будни 10–20», его можно поменять в настройках календаря. Потом добавьте клиента и отправьте ему приглашение. Демо-данные останутся на месте.'}
+  else if(sh.type==='login'){var up=sh.mode==='up';title=sh.why==='protect'?'Вход по паролю':up?'Регистрация':'Вход';
+    content=(sh.why==='locked'||sh.why==='join'?'<div class="ca-row ca-sub" style="margin:0;display:block">Кабинет защищён паролем. Войдите в свой аккаунт.</div>':'')+
+      (sh.sent==='confirm'?'<div class="ca-row ca-sub" style="margin:0;display:block">Мы отправили письмо на '+esc(sh.email||'')+'. Подтвердите почту по ссылке из письма и войдите.</div>':'')+
+      (sh.sent==='reset'?'<div class="ca-row ca-sub" style="margin:0;display:block">Письмо со ссылкой для нового пароля отправлено на '+esc(sh.email||'')+'. Если его нет, проверьте папку «Спам».</div>':'')+
+      '<div class="ca-row"><input class="ca-input" id="sh-email" type="email" placeholder="Почта" value="'+esc(sh.email||'')+'" autocomplete="email" autocapitalize="off"></div>'+
+      '<div class="ca-row"><input class="ca-input" id="sh-pw" type="password" placeholder="'+(up?'Придумайте пароль, от 6 символов':'Пароль')+'" autocomplete="'+(up?'new-password':'current-password')+'" data-enter="sheet-ok"></div>'+
+      '<button class="ca-row ca-accent" data-act="login-mode">'+(up?'Уже есть аккаунт? Войти':'Нет аккаунта? Зарегистрироваться')+'</button>'+
+      (up?'':'<button class="ca-row ca-accent" data-act="pw-forgot">Забыли пароль?</button>');
+    foot=sh.why==='protect'?(ui.role==='coach'?'После этого ссылка «Войти с другого устройства» без пароля не откроет кабинет. Клиенты входят по своим приглашениям, как раньше.':'Почта и пароль нужны, чтобы входить в кабинет с любого устройства. Ссылка-приглашение без пароля перестанет открывать ваши данные, даже у коуча.'):'Войдите, и на этом устройстве появятся все кабинеты, закреплённые за аккаунтом.'}
+  else if(sh.type==='newpw'){title=sh.rec?'Новый пароль':'Сменить пароль';
+    content=(AU?'<div class="ca-row ca-sub" style="margin:0">'+esc(AU.email)+'</div>':'')+'<div class="ca-row"><input class="ca-input" id="sh-pw" type="password" placeholder="Новый пароль, от 6 символов" autocomplete="new-password"></div><div class="ca-row"><input class="ca-input" id="sh-pw2" type="password" placeholder="Повторите пароль" autocomplete="new-password" data-enter="sheet-ok"></div>';
+    foot='Пароль сменится на всех устройствах. Там, где вы уже вошли, вход сохранится.'}
   else if(sh.type==='day'){title=sh.pick?'Исключение':'Время на этот день';sh.edit=true;
     content=(sh.pick?field('С','<input class="ca-tin" type="date" id="sh-date" value="'+sh.k+'" min="'+todayKey()+'">')+field('По','<input class="ca-tin" type="date" id="sh-date2" value="'+(sh.k2||sh.k)+'" min="'+todayKey()+'">'):'<div class="ca-row"><span class="ca-grow">'+cap(dayLabel(sh.k))+'</span></div>')+
       (sh.pick?'<label class="ca-row"><span class="ca-grow">Выходной (отпуск)</span><span class="ca-switch"><input type="checkbox" id="sh-off" '+(sh.off?'checked':'')+'><span></span></span></label>':'')+
@@ -1607,7 +1678,7 @@ function sheetHtml(){
     foot='Отметьте дни, в которые работаете в это время. Перерыв необязателен, например обед. Если у дней разное время, добавьте несколько строк: «Пн, Ср, Пт 10–20» и «Сб 11–15».';
     if(sh.edit)extra='<section class="ca-group"><div class="ca-card"><button class="ca-row ca-red" style="justify-content:center" data-act="del-rule">Убрать эти дни из шаблона</button></div></section>';}
   else{title='Занятое время';content=field('С','<input class="ca-tin" type="time" id="sh-from" step="900" value="'+sh.from+'">')+field('До','<input class="ca-tin" type="time" id="sh-to" step="900" value="'+sh.to+'">');foot=dayLabel(sh.k)+'. В это время записаться к вам будет нельзя.'}
-  var ok=sh.type==='npkg'?'Добавить':sh.type==='space'?'Создать':sh.type==='client'||!sh.edit?'Добавить':'Готово';
+  var ok=sh.type==='login'?(sh.mode==='up'?'Готово':'Войти'):sh.type==='newpw'?'Сохранить':sh.type==='npkg'?'Добавить':sh.type==='space'?'Создать':sh.type==='client'||!sh.edit?'Добавить':'Готово';
   if(sh.busy)ok='…';
   return '<div class="ca-ov" data-act="close"><div class="ca-sheet"><div class="ca-grab"></div><div class="ca-sheetbar"><div style="justify-self:start">'+navBtn('close','Отмена')+'</div><div class="ca-nav-t">'+title+'</div><div style="justify-self:end">'+navBtn('sheet-ok','<b>'+ok+'</b>')+'</div></div>'+group('',content,foot)+extra+'</div></div>';
 }
@@ -1743,9 +1814,11 @@ function render(){
   var cur=ui.tab[ui.role],badge=bellCount();if(cur==='booking')cur='home';app.classList.toggle('ca-nd',!!ui.nd);
   var header=top?'<header class="ca-nav"><div class="ca-nav-l">'+(sc.left||'')+'</div><div class="ca-nav-t">'+(sc.title||'')+'</div><div class="ca-nav-r">'+(sc.right||'')+'</div></header>'
     :'<header class="ca-nav ca-nav-root"><div style="min-width:0">'+meChip()+'</div><div class="ca-nav-r">'+(sc.right||'')+(ui.nd?ndAvaBtn():bellBtn())+'</div></header>';
+  var kv=null,ksh=ui.sheet;if(ksh&&/^(login|space|newpw)$/.test(ksh.type)){kv={};Array.prototype.forEach.call(app.querySelectorAll('.ca-ov input[id^="sh-"]'),function(e){kv[e.id]=e.value})}
   app.innerHTML='<div class="ca-screen'+(ui.anim?' ca-'+ui.anim:'')+'">'+header+'<main class="ca-scroll">'+(sc.large?(sc.titleBtn?'<div class="ca-lrow"><h1 class="ca-large">'+sc.title+'</h1>'+sc.titleBtn+'</div>':'<h1 class="ca-large">'+sc.title+'</h1>'):'')+sc.body+'</main></div>'+
     '<nav class="ca-tabbar">'+tabs.map(function(t){return '<button class="ca-tab'+(t[0]===cur&&!top?' on':t[0]===cur?' on':'')+'" data-act="tab" data-v="'+t[0]+'">'+t[2]+'<span>'+t[1]+'</span>'+((ui.nd?(t[0]==='today'||t[0]==='home'):(t[0]==='clients'||t[0]==='home'))&&badge?'<span class="ca-badge">'+badge+'</span>':'')+'</button>'}).join('')+'</nav>'+
     '<div class="ca-rotate">'+svgc(ic.reset,'ca-ico')+'<b>Поверните телефон</b>Приложение работает только в вертикальном положении.</div>'+sheetHtml()+(ui.toast?'<div class="ca-toast'+(ui.toast.warn?' warn':'')+'">'+(ui.toast.warn?ic.warn:ic.check)+ui.toast.text+(ui.toast.undo?'<button class="ca-undo" data-act="'+(ui.toast.undo.a||'undo-deltask')+'"data-c="'+ui.toast.undo.c+'" data-t="'+ui.toast.undo.t+'" data-i="'+ui.toast.undo.i+'">Вернуть</button>':'')+'</div>':'');
+  if(kv&&ui.sheet===ksh)Object.keys(kv).forEach(function(id){var e=document.getElementById(id);if(e&&kv[id])e.value=kv[id]});
   var sc2=app.querySelector('.ca-scroll');
   if(sc2){if(key===lastKey&&scrollMem[key])sc2.scrollTop=scrollMem[key];else if((ui.anim==='pop'||(!ui.anim&&!top))&&scrollMem[key])sc2.scrollTop=scrollMem[key]}
   var nd=app.querySelector('.ca-days');if(nd&&key===lastKey)nd.scrollLeft=daysScroll;
@@ -1779,8 +1852,9 @@ function joinClient(cc,silent){
     var c=(rows||[]).filter(function(r){return r.kind==='client'})[0],p=(rows||[]).filter(function(r){return r.kind==='profile'})[0];
     if(!c)return toast('Приглашение не найдено',true);
     addAccount({id:cc,mode:'client',ccode:cc,cid:c.id,name:c.data.name,coachName:p&&p.data.coachName||''});
-    toast('Вы вошли как '+first(c.data.name));
-  }).catch(function(){toast('Нет связи с сервером',true)});
+    if(AU){claimCur().then(function(){toast('Вы вошли как '+first(c.data.name))},function(){toast('Вы вошли как '+first(c.data.name))})}
+    else{ui.sheet={type:'login',mode:'up',why:'protect',first:true};render()}
+  }).catch(function(e){if(e&&e.login){ui.sheet={type:'login',mode:'in',why:'join',code:cc,email:AU?AU.email:''};render();return}toast('Нет связи с сервером',true)});
 }
 function joinCoach(code){
   var ex=A.list.filter(function(x){return x.code===code})[0];if(ex){switchTo(ex.id);return}
@@ -1788,18 +1862,19 @@ function joinCoach(code){
     var p=(rows||[]).filter(function(r){return r.kind==='profile'})[0];
     if(!p)return toast('Кабинет не найден',true);
     addAccount({id:code,mode:'coach',code:code,name:p.data.coachName||'Коуч'});toast('Кабинет открыт');
-  }).catch(function(){toast('Нет связи с сервером',true)});
+  }).catch(function(e){if(e&&e.login){ui.sheet={type:'login',mode:'in',why:'join',code:code,email:AU?AU.email:''};render();return}toast('Нет связи с сервером',true)});
 }
-function createSpace(name){
+function createSpace(name,email,pw){
   var code='k'+rnd();ui.sheet.busy=true;render();
-  rpc('ca_create_space',{p_code:code}).then(function(){
-    A.list.push({id:code,mode:'coach',code:code,name:name});A.cur=code;saveA();
+  var au=AU?Promise.resolve(AU):signUp(email,pw).catch(function(e){if(/user_already_exists|already registered/i.test(e.code+e.message))return signIn(email,pw);throw e});
+  au.then(function(x){if(!x){var er=new Error('confirm');er.confirm=true;throw er}return rpc('ca_create_space',{p_code:code})}).then(function(){return rpc('ca_claim_space',{p_code:code})}).then(function(){
+    A.list.push({id:code,mode:'coach',code:code,name:name,own:AU.email});A.cur=code;saveA();
     stopLive();ui.stack=[];ui.sheet=null;ui.tab={coach:'clients',client:'home'};ui.role='coach';ui.sync='ok';
     S=emptyS();S.coachName=name;S.settings={duration:60,buffer:0};S.intake=defIntake();
     S.settings.week=[{id:uid(),days:[0,1,2,3,4],from:'10:00',to:'20:00'}];
     put('profile');
     startLive();render();toast('Кабинет создан');
-  }).catch(function(){if(ui.sheet)ui.sheet.busy=false;toast('Не удалось создать. Проверьте интернет или VPN',true)});
+  }).catch(function(e){if(ui.sheet)ui.sheet.busy=false;if(e&&e.confirm){ui.sheet={type:'login',mode:'in',why:'plain',email:email,sent:'confirm'};render();return}toast(e&&e.status?authErr(e):'Не удалось создать. Проверьте интернет или VPN',true)});
 }
 function baseUrl(){return location.origin+location.pathname}
 function copyText(t,msg){msg=msg||'Ссылка скопирована';
@@ -1837,6 +1912,16 @@ function act(a,d){
   case 'copy':copyText(ui.sheet.link);return;
   case 'share':try{navigator.share({title:'Приложение для коучинга',url:ui.sheet.link}).catch(function(){})}catch(e){}return;
   case 'forget':ui.sheet={type:'forget'};break;
+  case 'login':ui.sheet={type:'login',mode:d.v==='up'?'up':'in',why:d.w||'plain',email:AU?AU.email:''};break;
+  case 'login-mode':if(!ui.sheet)return;ui.sheet.email=val('sh-email');ui.sheet.mode=ui.sheet.mode==='up'?'in':'up';ui.sheet.sent=null;break;
+  case 'pw-forgot':var fe=val('sh-email').toLowerCase(),fs=ui.sheet;if(!validEmail(fe))return toast('Сначала укажите почту',true);fs.email=fe;fs.busy=true;render();
+    recoverPw(fe).then(function(){fs.busy=false;fs.sent='reset';render()},function(e){fs.busy=false;render();toast(authErr(e),true)});return;
+  case 'pw-change':ui.sheet={type:'newpw'};break;
+  case 'claim':claimCur().then(function(){toast('Готово: кабинет открывается только после входа')},function(e){toast(authErr(e),true)});return;
+  case 'signout':ui.sheet={type:'signout'};break;
+  case 'confirm-signout':var em=AU&&AU.email;A.list.filter(function(x){return x.own&&x.own===em}).forEach(function(x){lsDel(CACHE+x.id);feedReset(x.id+'-')});
+    var wasOwn=acc().own===em;A.list=A.list.filter(function(x){return !(x.own&&x.own===em)});if(!A.list.some(function(x){return x.id==='demo'}))A.list.unshift({id:'demo',mode:'demo'});signOut();
+    ui.sync=ui.sync==='auth'?'ok':ui.sync;if(wasOwn||!A.list.some(function(x){return x.id===A.cur}))switchTo('demo');else{ui.sheet=null;render()}toast('Вы вышли из аккаунта');return;
   case 'confirm-forget':var cur=acc();lsDel(CACHE+cur.id);feedReset(cur.id+'-');A.list=A.list.filter(function(x){return x.id!==cur.id});if(!A.list.some(function(x){return x.id==='demo'}))A.list.unshift({id:'demo',mode:'demo'});switchTo('demo');return;
   case 'tab':dropEmptyNote();if(d.v==='calendar')ui.calScroll=true;ui.sheet=null;ui.rxOpen=null;ui.resched=null;if(d.v==='booking'){ui.tab.client='home';ui.stack=[{type:'booking'}];ui.bookDay=null;ui.bookFmt=null;ui.bookDur=null;break}ui.tab[ui.role]=d.v;ui.stack=[];break;
   case 'open-booking':ui.sheet=null;ui.resched=null;ui.bookDay=null;ui.bookFmt=null;ui.bookDur=null;push({type:'booking'});return;
@@ -2077,7 +2162,17 @@ function sheetOk(){
     var tl2=prof().prices=Array.isArray(prof().prices)?prof().prices:[],to2=sh.id&&find(tl2,sh.id);if(!to2){to2={id:uid()};tl2.push(to2)}to2.n=tn2;to2.dur=td2;to2.price=tpr;to2.name=tnm;put('profile');ui.sheet=null;toast(sh.edit?'Вариант сохранён':'Вариант добавлен');return}
   if(sh.type==='npkg'){var pc3=cl(sh.c);if(!pc3)return;var pn3=Math.round(Number(val('sh-n'))||0),pp3=Math.round(Number(val('sh-price'))||0),pa3=val('sh-at')||todayKey(),pd3=document.getElementById('sh-paid');if(pn3<2)return toast('В пакете минимум 2 сессии',true);
     var np3={id:'pk-'+uid(),name:sh.tar&&pn3===sh.n?sh.name||'':'',n:pn3,dur:sh.dur||S.settings.duration,price:pp3,at:pa3,paid:!!(pd3&&pd3.checked)};np3.paidAt=np3.paid?isoNow():null;pc3.pkgs=pkgOf(pc3).concat([np3]);put('client',pc3);ui.sheet=null;toast('Пакет добавлен');return}
-  if(sh.type==='space'){var sn=val('sh-name');if(!sn)return toast('Укажите имя',true);createSpace(sn);return}
+  if(sh.type==='space'){var sn=val('sh-name');if(!sn)return toast('Укажите имя',true);var se=AU?'':val('sh-email').toLowerCase(),sp=AU?'':(document.getElementById('sh-pw')||{}).value||'';
+    if(!AU&&!validEmail(se))return toast('Укажите почту',true);if(!AU&&sp.length<6)return toast('Пароль: не меньше 6 символов',true);createSpace(sn,se,sp);return}
+  if(sh.type==='login'){var le=val('sh-email').toLowerCase(),lp=(document.getElementById('sh-pw')||{}).value||'';sh.email=le;
+    if(!validEmail(le))return toast('Укажите почту',true);if(lp.length<6)return toast('Пароль: не меньше 6 символов',true);
+    sh.busy=true;render();
+    (sh.mode==='up'?signUp(le,lp).catch(function(e){if(/user_already_exists|already registered/i.test(e.code+e.message))return signIn(le,lp);throw e}):signIn(le,lp)).then(function(x){
+      if(!x){sh.busy=false;sh.mode='in';sh.sent='confirm';render();return}
+      return afterLogin(sh)}).then(function(){if(ui.sheet===sh)ui.sheet=null;render()},function(e){sh.busy=false;render();toast(e&&e.status?authErr(e):authErr(e),true)});return}
+  if(sh.type==='newpw'){var n1=(document.getElementById('sh-pw')||{}).value||'',n2=(document.getElementById('sh-pw2')||{}).value||'';
+    if(n1.length<6)return toast('Пароль: не меньше 6 символов',true);if(n1!==n2)return toast('Пароли не совпадают',true);
+    sh.busy=true;render();setPassword(n1).then(function(){ui.sheet=null;toast('Пароль изменён');if(sh.rec)syncMe().then(function(f){if(f&&acc().mode==='demo')switchTo(f.id)},function(){})},function(e){sh.busy=false;render();toast(authErr(e),true)});return}
   if(sh.type==='sedit'){var ec2=cl(sh.c),es2=ec2&&find(ec2.sessions,sh.s);if(!es2)return;var ek=val('sh-date'),ef=val('sh-from'),edu=Number(val('sh-dur'))||es2.dur||60;
     if(!ek||!ef)return toast('Укажите дату и время',true);var en=new Date(ek+'T00:00');en.setMinutes(toMin(ef));
     if(en.getTime()+edu*60000>now())return toast('Сессия должна закончиться в прошлом',true);
@@ -2222,9 +2317,18 @@ root.addEventListener('keydown',function(e){
   act(a,btn?btn.dataset:{});
 });
 window.addEventListener('pagehide',function(){if(busy())flush()});
+function authHash(h){
+  var q={};h.replace(/^#/,'').split('&').forEach(function(kv){var i=kv.indexOf('=');if(i>0)q[kv.slice(0,i)]=decodeURIComponent(kv.slice(i+1).replace(/\+/g,' '))});
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  if(!q.access_token){toast('Ссылка из письма устарела или уже использована. Запросите новую',true);return}
+  var x={email:'',at:q.access_token,rt:q.refresh_token,exp:Date.now()+((Number(q.expires_in)||3600)-60)*1000};auSave(x);
+  authFetch('user','GET',null,x.at).then(function(u){if(AU&&AU.at===x.at){AU.email=(u&&u.email)||'';auSave(AU)}
+    if(q.type==='recovery'){ui.sheet={type:'newpw',rec:true};render();return}
+    return syncMe().then(function(f){if(f&&acc().mode==='demo')switchTo(f.id);toast('Почта подтверждена, вы вошли')})}).catch(function(){toast('Не получилось войти по ссылке. Попробуйте ещё раз',true)})}
 function boot(){
   loadS();render();
-  var h=location.hash||'',mj=h.match(/join=([A-Za-z0-9-]+)/),mk=h.match(/coach=([A-Za-z0-9-]+)/);
+  var h=location.hash||'';if(/access_token=|error_description=|error_code=/.test(h)){authHash(h);return}
+  var mj=h.match(/join=([A-Za-z0-9-]+)/),mk=h.match(/coach=([A-Za-z0-9-]+)/);
   if(mj||mk){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
     if(mj)joinClient(mj[1]);else joinCoach(mk[1]);}
 }

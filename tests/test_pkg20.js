@@ -1,0 +1,164 @@
+// Package 20 (v25): sign-in by e-mail and password, claimed cabinets and invites, password change and recovery (COACH-175).
+// Mock Supabase in memory: Auth (signup, password, refresh, user, recover, logout) and the schema v15 rules.
+const { chromium } = require('playwright');
+const SHOT = (process.env.SHOT || __dirname) + '/';
+const users = {}, tokens = {}, spaces = {}, links = {}, items = {}, recovers = [];
+let nid = 1;
+const sess = uid => { const t = 'T' + (nid++), r = 'R' + (nid++); tokens[t] = uid; tokens[r] = uid; return { access_token: t, refresh_token: r, expires_in: 3600, user: { id: uid, email: Object.keys(users).find(e => users[e].id === uid) } } };
+function rpc(fn, b, uid) {
+  const gateS = c => { const s = spaces[c]; if (s && s.owner && s.owner !== uid) throw 'login required' };
+  const gateL = c => { const l = links[c]; if (l && l.owner && l.owner !== uid) throw 'login required' };
+  const its = c => (items[c] = items[c] || {});
+  switch (fn) {
+    case 'ca_create_space': spaces[b.p_code] = spaces[b.p_code] || { owner: null }; return true;
+    case 'ca_claim_space': { if (!uid) throw 'login required'; const s = spaces[b.p_code]; if (!s) throw 'no such space'; if (s.owner && s.owner !== uid) throw 'taken'; s.owner = uid; return true }
+    case 'ca_claim_link': { if (!uid) throw 'login required'; const l = links[b.p_ccode]; if (!l) throw 'no such link'; if (l.owner && l.owner !== uid) throw 'taken'; if (spaces[l.space].owner === uid) throw 'own client'; l.owner = uid; return true }
+    case 'ca_me': { if (!uid) return []; const r = [];
+      for (const c in spaces) if (spaces[c].owner === uid) r.push({ role: 'coach', code: c, cid: null, name: (its(c).p || {}).data?.coachName, coach_name: null });
+      for (const k in links) if (links[k].owner === uid) { const l = links[k]; r.push({ role: 'client', code: k, cid: l.cid, name: its(l.space)[l.cid]?.data?.name, coach_name: (its(l.space)['profile'] || {}).data?.coachName }) }
+      return r }
+    case 'ca_get': gateS(b.p_code); return Object.values(its(b.p_code));
+    case 'ca_put': gateS(b.p_code); its(b.p_code)[b.p_id] = { id: b.p_id, kind: b.p_kind, data: b.p_data, updated_at: new Date().toISOString() }; return new Date().toISOString();
+    case 'ca_del': gateS(b.p_code); delete its(b.p_code)[b.p_id]; return true;
+    case 'ca_links_list': gateS(b.p_code); return Object.keys(links).filter(k => links[k].space === b.p_code).map(k => ({ client_id: links[k].cid, ccode: k }));
+    case 'ca_invite': { gateS(b.p_code); const ex = Object.keys(links).find(k => links[k].space === b.p_code && links[k].cid === b.p_client_id); if (ex) return ex; links[b.p_new] = { space: b.p_code, cid: b.p_client_id, owner: null }; return b.p_new }
+    case 'ca_client_get': { gateL(b.p_ccode); const l = links[b.p_ccode]; if (!l) return []; const it = its(l.space); return Object.values(it).filter(r => r.kind === 'profile' || (r.kind === 'client' && r.id === l.cid) || (r.data && r.data.cid === l.cid)) }
+    case 'ca_client_put': { gateL(b.p_ccode); const l = links[b.p_ccode]; its(l.space)[b.p_id] = { id: b.p_id, kind: b.p_kind, data: b.p_data }; return new Date().toISOString() }
+    case 'ca_client_del': gateL(b.p_ccode); return true;
+    default: return null;
+  }
+}
+async function handle(r) {
+  const req = r.request(), u = new URL(req.url()), body = JSON.parse(req.postData() || 'null') || {};
+  const auth = req.headers()['authorization'] || '', uid = tokens[auth.replace('Bearer ', '')] || null;
+  const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+  if (req.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: CORS, body: '' });
+  const json = (st, o) => r.fulfill({ status: st, headers: CORS, contentType: 'application/json', body: JSON.stringify(o) });
+  if (u.pathname.startsWith('/rest/v1/rpc/')) {
+    try { return json(200, rpc(u.pathname.split('/').pop(), body, uid)) } catch (e) { return json(400, { message: String(e) }) }
+  }
+  const p = u.pathname.replace('/auth/v1/', '');
+  if (p === 'signup') { if (users[body.email]) return json(422, { error_code: 'user_already_exists', msg: 'User already registered' }); if (body.password.length < 6) return json(422, { error_code: 'weak_password', msg: 'Password should be at least 6 characters' }); users[body.email] = { id: 'u' + (nid++), pw: body.password }; return json(200, sess(users[body.email].id)) }
+  if (p === 'token') {
+    const gt = u.searchParams.get('grant_type');
+    if (gt === 'password') { const x = users[body.email]; if (!x || x.pw !== body.password) return json(400, { error_code: 'invalid_credentials', msg: 'Invalid login credentials' }); return json(200, sess(x.id)) }
+    if (gt === 'refresh_token') { const id = tokens[body.refresh_token]; if (!id) return json(400, { error_code: 'refresh_token_not_found', msg: 'Invalid Refresh Token' }); delete tokens[body.refresh_token]; return json(200, sess(id)) }
+  }
+  if (p === 'user') { if (!uid) return json(401, { msg: 'no' }); const em = Object.keys(users).find(e => users[e].id === uid);
+    if (req.method() === 'PUT') { if (body.password.length < 6) return json(422, { error_code: 'weak_password', msg: 'weak' }); users[em].pw = body.password } return json(200, { id: uid, email: em }) }
+  if (p.startsWith('recover')) { recovers.push([body.email, u.searchParams.get('redirect_to')]); return json(200, {}) }
+  if (p === 'logout') return r.fulfill({ status: 204, headers: CORS, body: '' });
+  return r.abort();
+}
+(async () => {
+  const b = await chromium.launch(); const errs = [];
+  const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1 } else console.log('ok  ', m) };
+  async function open(hash, ctx) {
+    ctx = ctx || await b.newContext({ viewport: { width: 390, height: 844 } }); const p = await ctx.newPage();
+    p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_FAILED/.test(m.text())) errs.push(m.text()) });
+    await p.route(/supabase\.co/, handle); await p.route(/jsdelivr|unpkg/, r => r.abort());
+    await p.goto('file://' + __dirname + '/../index.html' + (hash || '')); await p.waitForTimeout(700); p.ctx = ctx; return p;
+  }
+  const H = p => ({
+    act: async (a, extra) => { await p.click(`[data-act="${a}"]${extra || ''}`); await p.waitForTimeout(400) },
+    ok_: async () => { await p.click('.ca-sheetbar [data-act="sheet-ok"]'); await p.waitForTimeout(700) },
+    txt: async () => (await p.evaluate(() => document.getElementById('ca-app').textContent)).replace(/ /g, ' '),
+    sheet: async () => (await p.evaluate(() => (document.querySelector('.ca-ov') || {}).textContent || '')).replace(/ /g, ' '),
+    A: async () => p.evaluate(() => JSON.parse(localStorage.getItem('coachapp-accounts-v1')) || { list: [], cur: 'demo' }),
+    AU: async () => p.evaluate(() => JSON.parse(localStorage.getItem('coachapp-auth-v1'))),
+    prof: async () => { await p.click('[data-act="tab"][data-v="settings"]'); await p.waitForTimeout(400) },
+  });
+
+  // 1. coach creates a cabinet with e-mail and password
+  const c1 = await open(); const h1 = H(c1);
+  await h1.prof(); let t = await h1.txt();
+  ok(t.includes('Войти по почте и паролю'), 'demo profile offers sign-in');
+  await h1.act('new-space'); ok(!!(await c1.$('#sh-email')) && !!(await c1.$('#sh-pw')), 'new cabinet asks e-mail and password');
+  await c1.fill('#sh-name', 'Коуч Тест'); await c1.fill('#sh-email', 'coach@test.ru'); await c1.fill('#sh-pw', '123'); await h1.ok_();
+  ok((await h1.txt()).includes('не меньше 6'), 'short password refused');
+  await c1.fill('#sh-pw', 'secret1'); await h1.ok_(); await c1.waitForTimeout(500);
+  const code = Object.keys(spaces)[0];
+  ok(code && spaces[code].owner === users['coach@test.ru'].id, 'cabinet claimed by coach account on server');
+  let A = await h1.A(); ok(A.list.find(x => x.id === code).own === 'coach@test.ru', 'device knows the cabinet is protected');
+  await h1.prof(); t = await h1.txt();
+  ok(t.includes('coach@test.ru') && t.includes('Сменить пароль') && t.includes('Выйти из аккаунта'), 'profile: account, change password, sign out');
+  await c1.screenshot({ path: SHOT + 'p20-1-coach-profile.png' });
+  // add a client and get the invite
+  await c1.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'add-client'; document.querySelector('#ca-app main').appendChild(b); b.click() }); await c1.waitForTimeout(400);
+  await c1.fill('#sh-name', 'Анна Клиент'); await h1.ok_(); await c1.waitForTimeout(400);
+  let link = await c1.evaluate(() => (document.getElementById('sh-link') || {}).value || '');
+  if (!link) { const cid = Object.values(items[code]).find(r => r.kind === 'client').id; await c1.evaluate(cid => { const b = document.createElement('button'); b.dataset.act = 'invite'; b.dataset.c = cid; document.querySelector('#ca-app main').appendChild(b); b.click() }, cid); await c1.waitForTimeout(800); link = await c1.evaluate(() => (document.getElementById('sh-link') || {}).value || '') }
+  const ccode = (link.match(/join=(\w+)/) || [])[1];
+  ok(!!ccode && links[ccode], 'invite link created ' + (ccode || ''));
+  ok(!(await c1.$('[data-act="open-as-client"]')), 'no «open client cabinet here» button');
+  ok((await h1.sheet()).includes('придумает пароль'), 'invite note mentions password');
+
+  // 2. client opens the invite and protects it
+  const k1 = await open('#join=' + ccode); const hk = H(k1); await k1.waitForTimeout(600);
+  let sh = await hk.sheet(); ok(sh.includes('Вход по паролю') && sh.includes('даже у коуча'), 'client is asked to set a password after joining');
+  await k1.screenshot({ path: SHOT + 'p20-2-client-protect.png' });
+  await k1.fill('#sh-email', 'anna@test.ru'); await k1.fill('#sh-pw', 'annapw1'); await hk.ok_(); await k1.waitForTimeout(500);
+  ok(links[ccode].owner === users['anna@test.ru'].id, 'invite claimed by client account');
+  ok((await hk.txt()).includes('Анна'), 'client sees own cabinet');
+
+  // 3. the invite link alone no longer opens the cabinet; the coach account cannot open it
+  const x1 = await open('#join=' + ccode); const hx = H(x1); await x1.waitForTimeout(500);
+  sh = await hx.sheet(); ok(sh.includes('Кабинет защищён паролем'), 'link without sign-in asks to sign in');
+  ok(!(await hx.A()).list.some(a => a.id === ccode), 'no client cabinet added without sign-in');
+  await x1.fill('#sh-email', 'coach@test.ru'); await x1.fill('#sh-pw', 'secret1'); await hx.ok_(); await x1.waitForTimeout(600);
+  A = await hx.A(); ok(!A.list.some(a => a.id === ccode), 'coach account does not get the client cabinet');
+  ok(A.list.some(a => a.id === code), 'coach account gets own cabinet instead');
+  let thrown = ''; try { rpc('ca_client_get', { p_ccode: ccode }, users['coach@test.ru'].id) } catch (e) { thrown = e } ok(thrown === 'login required', 'server refuses client data to coach account');
+  thrown = ''; try { rpc('ca_claim_link', { p_ccode: ccode }, users['coach@test.ru'].id) } catch (e) { thrown = e } ok(thrown === 'taken', 'coach cannot claim the client invite');
+
+  // 4. coach link without sign-in, then sign-in on a new device
+  const x2 = await open('#coach=' + code); const h2 = H(x2); await x2.waitForTimeout(500);
+  ok((await h2.sheet()).includes('Кабинет защищён паролем'), 'coach link without sign-in asks to sign in');
+  await x2.fill('#sh-email', 'coach@test.ru'); await x2.fill('#sh-pw', 'wrong11'); await h2.ok_();
+  ok((await h2.txt()).includes('Неверная почта или пароль'), 'wrong password message');
+  await x2.fill('#sh-pw', 'secret1'); await h2.ok_(); await x2.waitForTimeout(600);
+  A = await h2.A(); ok(A.cur === code, 'coach cabinet opened after sign-in');
+
+  // 5. fresh device: sign in from the account sheet, client cabinet appears
+  const x3 = await open(); const h3 = H(x3);
+  await h3.act('me'); await h3.act('login', '[data-v="in"]');
+  await x3.fill('#sh-email', 'anna@test.ru'); await x3.fill('#sh-pw', 'annapw1'); await h3.ok_(); await x3.waitForTimeout(700);
+  A = await h3.A(); ok(A.cur === ccode && A.list.find(a => a.id === ccode).mode === 'client', 'client signs in on a new device and lands in her cabinet');
+
+  // 6. forgot password -> e-mail -> recovery link -> new password
+  const x4 = await open(); const h4 = H(x4);
+  await h4.prof(); await h4.act('login', '[data-v="in"]'); await x4.fill('#sh-email', 'anna@test.ru'); await h4.act('pw-forgot'); await x4.waitForTimeout(300);
+  ok(recovers.length === 1 && recovers[0][0] === 'anna@test.ru' && /index\.html$/.test(recovers[0][1]), 'recovery e-mail requested with redirect to the app');
+  ok((await h4.sheet()).includes('Письмо со ссылкой'), 'recovery sent note');
+  const rs = sess(users['anna@test.ru'].id);
+  const x5 = await open('#access_token=' + rs.access_token + '&expires_in=3600&refresh_token=' + rs.refresh_token + '&token_type=bearer&type=recovery'); const h5 = H(x5); await x5.waitForTimeout(600);
+  ok((await h5.sheet()).includes('Новый пароль'), 'recovery link opens «Новый пароль»');
+  ok(!(await x5.evaluate(() => location.hash)), 'tokens removed from the address');
+  await x5.fill('#sh-pw', 'newpw22'); await x5.fill('#sh-pw2', 'newpw2X'); await h5.ok_(); ok((await h5.txt()).includes('Пароли не совпадают'), 'mismatch refused');
+  await x5.fill('#sh-pw2', 'newpw22'); await h5.ok_(); await x5.waitForTimeout(700);
+  ok(users['anna@test.ru'].pw === 'newpw22', 'password changed on server');
+  ok((await h5.A()).cur === ccode, 'after recovery the client cabinet is on the device');
+  const x6 = await open('#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid'); await x6.waitForTimeout(300);
+  ok((await H(x6).txt()).includes('устарела'), 'expired e-mail link message');
+
+  // 7. change password from the profile, then sign out
+  if (await c1.$('.ca-sheetbar [data-act="close"]')) { await c1.click('.ca-sheetbar [data-act="close"]'); await c1.waitForTimeout(300) }
+  await h1.prof(); await h1.act('pw-change'); await c1.fill('#sh-pw', 'secret2'); await c1.fill('#sh-pw2', 'secret2'); await h1.ok_();
+  ok(users['coach@test.ru'].pw === 'secret2', 'coach changed password');
+  await h1.prof(); await h1.act('signout'); await h1.act('confirm-signout'); await c1.waitForTimeout(400);
+  A = await h1.A(); ok(A.cur === 'demo' && !A.list.some(a => a.id === code) && !(await h1.AU()), 'sign out removes protected cabinets and the session');
+
+  // 8. an old cabinet opened by link (not claimed) can be protected from the profile
+  spaces.kOLD000000000000000000 = { owner: null }; items.kOLD000000000000000000 = { profile: { id: 'profile', kind: 'profile', data: { coachName: 'Старый Коуч' } } };
+  const x7 = await open('#coach=kOLD000000000000000000'); const h7 = H(x7); await x7.waitForTimeout(500);
+  await h7.prof(); t = await h7.txt(); ok(t.includes('Защитить вход паролем') && t.includes('любой, у кого она есть'), 'unprotected cabinet offers protection');
+  await x7.screenshot({ path: SHOT + 'p20-3-protect.png' });
+  await h7.act('login', '[data-v="up"]'); await x7.fill('#sh-email', 'old@test.ru'); await x7.fill('#sh-pw', 'oldpw11'); await h7.ok_(); await x7.waitForTimeout(600);
+  ok(spaces.kOLD000000000000000000.owner === users['old@test.ru'].id, 'old cabinet claimed');
+  // expired session: refresh fails -> sign-in asked again
+  await x7.evaluate(() => { const a = JSON.parse(localStorage.getItem('coachapp-auth-v1')); a.exp = 0; a.rt = 'bad'; localStorage.setItem('coachapp-auth-v1', JSON.stringify(a)) }); await x7.reload(); await x7.waitForTimeout(900);
+  ok((await H(x7).sheet()).includes('Кабинет защищён паролем'), 'expired session asks to sign in again');
+
+  ok(errs.length === 0, 'no page errors ' + errs.join(' | '));
+  await b.close();
+})();
