@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v32 · 14 декабря 2026';
+var VERSION='v33 · 14 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -2332,6 +2332,26 @@ function sheetOk(){
   put('day',day);ui.sheet=null;toast('Занятое время добавлено');
 }
 var root=document.getElementById('ca-root');
+/* v33: иконка и название на рабочем столе как у iOS-приложения. Страница на shatrovphoto.ru собрана в Tilda,
+   её иконки (shatrovphoto) убираем и ставим свои из репозитория; так же и в index.html. */
+var ICON_BASE=(function(){try{var c=document.currentScript&&document.currentScript.src;return c?c.replace(/app\.js(\?.*)?$/,''):''}catch(e){return ''}})();
+function setAppIcons(){try{var h=document.head,b=ICON_BASE+'icons/';if(!h)return;
+  Array.prototype.slice.call(h.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"],link[rel="apple-touch-icon-precomposed"],link[rel="manifest"],meta[name="apple-mobile-web-app-title"],meta[name="application-name"]')).forEach(function(e){if(!e.hasAttribute('data-ca'))e.remove()});
+  if(h.querySelector('[data-ca]'))return;
+  var add=function(tag,at){var e=document.createElement(tag);for(var k in at)e.setAttribute(k,at[k]);e.setAttribute('data-ca','1');h.appendChild(e)};
+  add('link',{rel:'apple-touch-icon',sizes:'180x180',href:b+'apple-touch-icon.png'});
+  add('link',{rel:'icon',type:'image/png',sizes:'32x32',href:b+'favicon-32.png'});
+  add('link',{rel:'icon',type:'image/png',sizes:'192x192',href:b+'icon-192.png'});
+  add('meta',{name:'apple-mobile-web-app-title',content:'Коуч'});
+  add('meta',{name:'application-name',content:'Коуч'});
+  add('meta',{name:'apple-mobile-web-app-capable',content:'yes'});
+  add('meta',{name:'mobile-web-app-capable',content:'yes'});
+  var u=location.href.split('#')[0],m={name:'Коуч',short_name:'Коуч',start_url:u,scope:u.replace(/[^\/]*$/,''),display:'standalone',background_color:'#F5F2EC',theme_color:'#F5F2EC',
+    icons:[{src:b+'icon-192.png',sizes:'192x192',type:'image/png'},{src:b+'icon-512.png',sizes:'512x512',type:'image/png'}]};
+  add('link',{rel:'manifest',href:'data:application/manifest+json,'+encodeURIComponent(JSON.stringify(m))});
+  if(!h.querySelector('meta[name="theme-color"]'))add('meta',{name:'theme-color',content:'#F5F2EC'});
+  document.title='Коуч'}catch(e){}}
+setAppIcons();
 applyTheme();
 /* swipe: rows (reveal action), week and day (navigate) */
 var sw=null,noClick=false,SWW=96;
