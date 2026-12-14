@@ -511,3 +511,4 @@ button.ca-step.ca-more{font-size:14px}
 .ca-nd .ca-ghs{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;font-weight:400;color:var(--sec);font-size:13px}
 .ca-nd .ca-ndtitle .ca-row:first-child{padding-top:14px}
 #ca-app button.ca-row:disabled{opacity:.45;cursor:default}
+#ca-app .ca-rolesw{padding:6px 16px 2px}#ca-app .ca-rolesw .ca-seg{width:100%}#ca-app .ca-rolesw .ca-seg button{flex:1;padding:8px 11px;font-size:15px}

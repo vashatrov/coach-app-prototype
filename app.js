@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v33 · 14 декабря 2026';
+var VERSION='v34 · 14 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -1911,7 +1911,7 @@ function render(){
   var header=top?'<header class="ca-nav"><div class="ca-nav-l">'+(sc.left||'')+'</div><div class="ca-nav-t">'+(sc.title||'')+'</div><div class="ca-nav-r">'+(sc.right||'')+'</div></header>'
     :'<header class="ca-nav ca-nav-root"><div style="min-width:0">'+meChip()+'</div><div class="ca-nav-r">'+(sc.right||'')+(ui.nd?ndAvaBtn():bellBtn())+'</div></header>';
   var kv=null,ksh=ui.sheet;if(ksh&&/^(login|space|newpw)$/.test(ksh.type)){kv={};Array.prototype.forEach.call(app.querySelectorAll('.ca-ov input[id^="sh-"]'),function(e){kv[e.id]=e.value})}
-  app.innerHTML='<div class="ca-screen'+(ui.anim?' ca-'+ui.anim:'')+'">'+header+'<main class="ca-scroll">'+(sc.large?(sc.titleBtn?'<div class="ca-lrow"><h1 class="ca-large">'+sc.title+'</h1>'+sc.titleBtn+'</div>':'<h1 class="ca-large">'+sc.title+'</h1>'):'')+sc.body+'</main></div>'+
+  app.innerHTML='<div class="ca-screen'+(ui.anim?' ca-'+ui.anim:'')+'">'+header+'<main class="ca-scroll">'+(top?'':roleSwitch())+(sc.large?(sc.titleBtn?'<div class="ca-lrow"><h1 class="ca-large">'+sc.title+'</h1>'+sc.titleBtn+'</div>':'<h1 class="ca-large">'+sc.title+'</h1>'):'')+sc.body+'</main></div>'+
     '<nav class="ca-tabbar">'+tabs.map(function(t){return '<button class="ca-tab'+(t[0]===cur&&!top?' on':t[0]===cur?' on':'')+'" data-act="tab" data-v="'+t[0]+'">'+t[2]+'<span>'+t[1]+'</span>'+((ui.nd?(t[0]==='today'||t[0]==='home'):(t[0]==='clients'||t[0]==='home'))&&badge?'<span class="ca-badge">'+badge+'</span>':'')+'</button>'}).join('')+'</nav>'+
     '<div class="ca-rotate">'+svgc(ic.reset,'ca-ico')+'<b>Поверните телефон</b>Приложение работает только в вертикальном положении.</div>'+sheetHtml()+(ui.toast?'<div class="ca-toast'+(ui.toast.warn?' warn':'')+'">'+(ui.toast.warn?ic.warn:ic.check)+ui.toast.text+(ui.toast.undo?'<button class="ca-undo" data-act="'+(ui.toast.undo.a||'undo-deltask')+'"data-c="'+ui.toast.undo.c+'" data-t="'+ui.toast.undo.t+'" data-i="'+ui.toast.undo.i+'">Вернуть</button>':'')+'</div>':'');
   if(kv&&ui.sheet===ksh)Object.keys(kv).forEach(function(id){var e=document.getElementById(id);if(e&&kv[id])e.value=kv[id]});
@@ -1936,9 +1936,16 @@ function push(item){ui.stack.push(item);ui.anim='push';render()}
 function val(id){var el=document.getElementById(id);return el?el.value.trim():''}
 
 /* accounts */
+/* role switch: shown when this device has a coach cabinet and a client cabinet */
+function roleAccs(mode){return A.list.filter(function(x){return x.mode===mode})}
+function roleTarget(mode){var l=roleAccs(mode);if(!l.length)return null;var w=l.filter(function(x){return AU&&x.own===AU.email});if(w.length)l=w;
+  return l.slice().sort(function(a,b){return (b.used||0)-(a.used||0)})[0]}
+function roleSwitch(){var a=acc();if(a.mode==='demo'||!roleAccs('coach').length||!roleAccs('client').length)return '';
+  return '<div class="ca-rolesw"><div class="ca-seg" role="tablist" aria-label="Роль">'+[['coach','Я коуч'],['client','Я клиент']].map(function(o){var on=a.mode===o[0];
+    return '<button role="tab" aria-selected="'+on+'" class="'+(on?'on':'')+'" data-act="role-sw" data-v="'+o[0]+'">'+o[1]+'</button>'}).join('')+'</div></div>'}
 function switchTo(id){
   if(busy())flush();stopLive();
-  A.cur=id;saveA();ui.stack=[];ui.sheet=null;ui.bookDay=null;ui.tab={coach:ui.nd?'today':'clients',client:'home'};
+  A.cur=id;var na=acc();if(na)na.used=Date.now();saveA();ui.stack=[];ui.sheet=null;ui.bookDay=null;ui.tab={coach:ui.nd?'today':'clients',client:'home'};
   loadS();render();
 }
 function addAccount(a){A.list=A.list.filter(function(x){return x.id!==a.id});A.list.push(a);saveA();switchTo(a.id)}
@@ -1994,6 +2001,8 @@ function act(a,d){
   case 'nds-nopkg':var nk0=c&&find(c.sessions,d.s);ui.sheet=null;if(!nk0)break;nk0.nopkg=!nk0.nopkg;put('session',nk0,c);break;
   case 'close':if(ui.sheet&&ui.sheet.busy)return;ui.sheet=null;break;
   case 'switch':switchTo(d.v);return;
+  case 'role-sw':if(acc().mode===d.v)return;var rl=roleAccs(d.v);if(rl.length>1&&!roleTarget(d.v).used){ui.sheet={type:'acc'};break}
+    var rt=roleTarget(d.v);if(rt){switchTo(rt.id);toast(d.v==='coach'?'Вы в кабинете коуча':'Вы в кабинете клиента')}return;
   case 'demo-as':
     if(d.v==='coach'){A.demoRole='coach'}else{A.demoRole='client';S.currentClientId=d.v;save()}
     saveA();ui.role=A.demoRole;ui.stack=[];ui.sheet=null;ui.bookDay=null;

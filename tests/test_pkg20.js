@@ -173,6 +173,22 @@ ok(await x4.$eval('#ca-rst', e => e.disabled && /через [01]:\d\d/.test(e.te
   const sx = await H(x8).sheet();
   ok(sx.includes('Кабинет защищён паролем'), 'expired session asks to sign in again');
 
+  // 9. role switch «Я коуч / Я клиент» when the device has both kinds of cabinets
+  spaces.kSW00000000000000000 = { owner: null }; items.kSW00000000000000000 = { profile: { id: 'profile', kind: 'profile', data: { coachName: 'Вова Коуч' } } };
+  spaces.kZH00000000000000000 = { owner: null }; items.kZH00000000000000000 = { profile: { id: 'profile', kind: 'profile', data: { coachName: 'Женя Б' } }, cv: { id: 'cv', kind: 'client', data: { name: 'Вова Клиент' } } };
+  links.cSW00000000000000000 = { space: 'kZH00000000000000000', cid: 'cv', owner: null };
+  const x9 = await open('#coach=kSW00000000000000000'); const h9 = H(x9); await x9.waitForTimeout(400);
+  ok(!(await x9.$('.ca-rolesw')), 'no role switch with only a coach cabinet');
+  await x9.goto('file://' + __dirname + '/../index.html#join=cSW00000000000000000'); await x9.reload(); await x9.waitForTimeout(900);
+  if (await x9.$('.ca-sheetbar [data-act="close"]')) { await x9.click('.ca-sheetbar [data-act="close"]'); await x9.waitForTimeout(300) }
+  ok(!!(await x9.$('.ca-rolesw')) && (await x9.$eval('.ca-rolesw .on', e => e.textContent)) === 'Я клиент', 'role switch shown, «Я клиент» selected');
+  await x9.screenshot({ path: SHOT + 'p20-5-roleswitch.png' });
+  await h9.act('role-sw', '[data-v="coach"]'); await x9.waitForTimeout(400);
+  A = await h9.A(); ok(A.cur === 'kSW00000000000000000' && (await x9.$eval('.ca-rolesw .on', e => e.textContent)) === 'Я коуч', 'switched to coach cabinet in one tap');
+  await h9.act('role-sw', '[data-v="client"]'); await x9.waitForTimeout(400);
+  ok((await h9.A()).cur === 'cSW00000000000000000', 'and back to client');
+  await x9.click('.ca-tabbar .ca-tab:nth-child(2)'); await x9.waitForTimeout(400); ok(!!(await x9.$('.ca-rolesw')), 'switch on other root tabs');
+
   ok(errs.length === 0, 'no page errors ' + errs.join(' | '));
   await b.close();
 })();
