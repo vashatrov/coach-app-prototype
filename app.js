@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v25 · 14 декабря 2026';
+var VERSION='v26 · 14 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -261,8 +261,11 @@ function stopLive(){rtStop();clearInterval(poll);poll=null;gen++}
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&live())refresh()});
 
 /* theme */
-var TH=lsGet(THEME_KEY)||'auto',mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
-function applyTheme(){var r=document.getElementById('ca-root');if(!r)return;var d=TH==='dark'||(TH==='auto'&&mq&&mq.matches);r.classList.toggle('ca-dark',!!d);if(r.classList.contains('ca-standalone')){document.documentElement.style.background=document.body.style.background=d?'#000':'#F2F2F7'}}
+var THEMES=[['system','Как в системе','Днём Лён, ночью Графит'],['linen','Лён','Тёплый светлый','#F5F2EC','#FFFFFF','#8A7560'],['sage','Шалфей','Светлый, зеленоватый','#F1F2EE','#FBFBF9','#6F7D6A'],['mist','Туман','Холодный светлый','#EFF1F3','#FFFFFF','#5E6E7E'],['graphite','Графит','Тёмный, шампань','#1C1C1E','#2A2A2C','#C2B49A'],['mocha','Мокко','Тёплый тёмный','#221E1B','#2E2925','#B08D6E']];
+function thNorm(v){v={auto:'system',light:'linen',dark:'graphite'}[v]||v;return THEMES.some(function(t){return t[0]===v})?v:'linen'}
+var TH=thNorm(lsGet(THEME_KEY)),mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
+function thKey(){return TH==='system'?(mq&&mq.matches?'graphite':'linen'):TH}
+function applyTheme(){var r=document.getElementById('ca-root');if(!r)return;var k=thKey(),d=k==='graphite'||k==='mocha';THEMES.forEach(function(t){r.classList.toggle('th-'+t[0],t[0]===k)});r.classList.toggle('ca-dark',d);var bg=(THEMES.filter(function(t){return t[0]===k})[0]||[])[3];var mc=document.querySelector('meta[name=theme-color]');if(mc&&bg)mc.setAttribute('content',bg);if(r.classList.contains('ca-standalone')){document.documentElement.style.background=document.body.style.background=bg||'#F5F2EC'}}
 if(mq){if(mq.addEventListener)mq.addEventListener('change',applyTheme);else if(mq.addListener)mq.addListener(applyTheme)}
 
 /* helpers */
@@ -1314,6 +1317,7 @@ function intakeEditor(){
   return {title:'Анкета',left:backBtn,body:'<div style="height:12px"></div>'+group('Вопросы клиенту',rows,'Пишите вопросы так, как задали бы их на первой встрече. Клиент отвечает текстом.')+group('','<button class="ca-row ca-accent" style="justify-content:center" data-act="reset-q">Вернуть вопросы по умолчанию</button>')};
 }
 /* settings */
+function themeGroup(){return group('Тема',THEMES.map(function(t){var sw=t[0]==='system'?[THEMES[1],THEMES[4]].map(function(x){return '<i style="background:'+x[5]+'"></i>'}).join(''):'<i style="background:'+t[3]+'"></i><i style="background:'+t[4]+'"></i><i style="background:'+t[5]+'"></i>';return '<button class="ca-row" data-act="theme" data-v="'+t[0]+'"><span class="ca-thsw">'+sw+'</span><div class="ca-grow"><div>'+t[1]+'</div><div class="ca-sub">'+t[2]+'</div></div><span class="ca-thchk">'+(TH===t[0]?ic.check:'')+'</span></button>'}).join(''),'Тема хранится на этом устройстве.')}
 function seg(act,cur,opts){return '<div class="ca-seg">'+opts.map(function(o){return '<button data-act="'+act+'" data-v="'+o[0]+'" class="'+(o[0]===cur?'on':'')+'">'+o[1]+'</button>'}).join('')+'</div>'}
 /* pkg 11: profile, avatars, feedback, diary, task photos */
 var TZS=[['Europe/Kaliningrad','Калининград'],['Europe/Moscow','Москва'],['Europe/Samara','Самара'],['Asia/Yekaterinburg','Екатеринбург'],['Asia/Omsk','Омск'],['Asia/Novosibirsk','Новосибирск'],['Asia/Krasnoyarsk','Красноярск'],['Asia/Irkutsk','Иркутск'],['Asia/Yakutsk','Якутск'],['Asia/Vladivostok','Владивосток'],['Asia/Magadan','Магадан'],['Asia/Kamchatka','Камчатка']];
@@ -1485,7 +1489,7 @@ function settings(){
       (S.intake&&S.intake.questions.length||m.intake?'<button class="ca-row" data-act="open-intake"><span class="ca-accent" style="width:22px">'+ic.pen+'</span><div class="ca-grow">Анкета знакомства</div><span class="ca-val">'+(m.intake&&m.intake.sent?'Отправлена':'Не заполнена')+'</span>'+ic.chev+'</button>':'')+
       (rv||m.rq?'<button class="ca-row" data-act="open-review"><span class="ca-accent" style="width:22px">'+ic.star+'</span><div class="ca-grow">Отзыв о коуче</div><span class="ca-val">'+(rv&&rv.stars?rv.stars+' ★':'Коуч просит')+'</span>'+ic.chev+'</button>':''));
   }
-  body+=group('Оформление','<div class="ca-row"><div class="ca-grow">Тема</div>'+seg('theme',TH,[['auto','Авто'],['light','Светлая'],['dark','Тёмная']])+'</div>','«Авто» повторяет настройку телефона или компьютера.');
+  body+=themeGroup();
   if(co){var iq=S.intake||{on:false,questions:[]};
     body+=group('Анкета перед первой сессией','<label class="ca-row"><span class="ca-grow">Выдавать новым клиентам</span><span class="ca-switch"><input type="checkbox" data-input="intake-on" '+(iq.on?'checked':'')+'><span></span></span></label>'+
       '<button class="ca-row" data-act="open-qedit"><div class="ca-grow">Вопросы</div><span class="ca-val">'+iq.questions.length+'</span>'+ic.chev+'</button>',
