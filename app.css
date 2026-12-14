@@ -496,3 +496,13 @@ button.ca-step.ca-more{font-size:14px}
 .ca-ndwhen{font-family:var(--serif);font-size:22px;line-height:28px;font-weight:600}
 .ca-ndtags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .ca-nd .ca-ndkeepf .ca-gf{display:block}
+/* v29: день календаря списком */
+.ca-agh{display:flex;align-items:center;gap:8px;margin:14px 16px 10px 20px}
+.ca-agr{gap:14px}
+.ca-agt{width:52px;flex:none;display:flex;flex-direction:column;font-variant-numeric:tabular-nums}
+.ca-agt b{font-size:15px;font-weight:500}.ca-agt small{font-size:12px;color:var(--ter)}
+.ca-ndbook svg{width:20px;height:20px}
+.ca-nd .ca-agenda .ca-row+.ca-row::before{left:82px}
+.ca-wd.today b{color:var(--accent)}
+.ca-wd.on b,.ca-wd.on.today b{background:var(--accent);color:var(--on-accent)}
+.ca-wd i.dot{background:var(--accent)}

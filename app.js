@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v28 · 14 декабря 2026';
+var VERSION='v29 · 14 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -933,6 +933,7 @@ function coachCalendar(){
     wk+='<button class="ca-wd'+(wo?' off':'')+(dk===k?' on':'')+(dk===t0?' today':'')+'" data-act="cal-day" data-k="'+dk+'" aria-label="'+FDL.format(dd)+'"><small>'+FW.format(dd)+'</small><b>'+dd.getDate()+'</b><i class="'+(has?'dot':'')+'"></i></button>'}
   body+='<div class="ca-week" data-swipe="week"><button class="ca-wnav" data-act="cal-shift" data-v="-7" aria-label="Прошлая неделя">'+ic.back+'</button>'+wk+'<button class="ca-wnav" data-act="cal-shift" data-v="7" aria-label="Следующая неделя" style="transform:scaleX(-1)">'+ic.back+'</button></div>';
   var day=workOf(k),ses=sessionsOn(k),n=ses.length,dx=dayBy(k);
+  if(ui.nd)return {title:'Календарь',body:body+'</div>'+ndAgenda(k,day,ses,dx)};
   body+='<div class="ca-dayl"><div class="ca-grow" style="min-width:0">'+cap(FDL.format(new Date(k+'T00:00')))+' · '+(n?n+' '+plural(n,'сессия','сессии','сессий'):'сессий нет')+(maxM()&&day&&dayLoad(k)>=maxM()?' · <span class="ca-orange" style="margin:0">лимит набран</span>':'')+'</div><button class="ca-mini ca-wtb'+(isExc(dx)?' exc':'')+'" data-act="day-menu" data-k="'+k+'">'+svgc(ic.clock,'ca-ico-s')+(day?day.from+'–'+day.to:'Выходной')+'</button></div></div>';
   var tl='';
   if(day){tl+='<div class="ca-work" style="top:'+ty(toMin(day.from))+'px;height:'+(ty(toMin(day.to))-ty(toMin(day.from)))+'px"></div>';
@@ -945,6 +946,27 @@ function coachCalendar(){
   body+='<p class="ca-gf" style="margin:8px 16px 0">Белое поле: рабочее время. Пунктир: запись ждёт подтверждения. Нажмите на свободное время, чтобы записать клиента. Смахните влево или вправо, чтобы сменить день. Часы над шкалой меняют рабочее время этого дня, шестерёнка открывает шаблон недели.</p>';
   return {title:'Календарь',body:body};
 }
+/* v29: день в календаре коуча списком, как в iOS: сессии, свободные окна, занятое время */
+function ndAgenda(k,day,ses,dx){var t0=todayKey(),past=k<t0,items=[],load=dayLoad(k),full=!!(maxM()&&day&&load>=maxM()),n=new Date();
+  ses.forEach(function(x){items.push({a:x.start,b:x.start+x.dur,x:x})});
+  if(day)day.busy.forEach(function(b){if(!(past&&b.brk))items.push({a:toMin(b.from),b:toMin(b.to),busy:b})});
+  if(day&&!past&&!full){var lo=toMin(day.from),hi=toMin(day.to),cur=lo;if(k===t0)cur=Math.max(lo,Math.ceil((n.getHours()*60+n.getMinutes())/30)*30);
+    var occ=items.map(function(i){return [i.a,i.b]}).sort(function(a,b){return a[0]-b[0]});
+    occ.forEach(function(o){if(o[0]-cur>=30)items.push({a:cur,b:o[0],free:1});cur=Math.max(cur,o[1])});if(hi-cur>=30)items.push({a:cur,b:hi,free:1})}
+  items.sort(function(a,b){return a.a-b.a||(a.free?1:0)-(b.free?1:0)});
+  var tm=function(a,b){return '<span class="ca-agt"><b>'+fromMin(a)+'</b><small>'+fromMin(b)+'</small></span>'};
+  var rows=items.map(function(i){
+    if(i.x){var s=i.x.s,p=st(s)==='pending';return '<button class="ca-row ca-agr" data-act="open-note" data-c="'+i.x.c.id+'" data-s="'+s.id+'">'+tm(i.a,i.b)+'<div class="ca-grow"><div class="ca-head">'+esc(i.x.c.name)+'</div><div class="ca-sub">'+fmtLbl(s)+(p?' <span class="ca-tag pend">'+(waitsClient(s)?'Ждёт клиента':'Ждёт подтверждения')+'</span>':'')+(isPast(s)&&s.noshow?' <span class="ca-tag busy">Неявка</span>':'')+'</div></div>'+ic.chev+'</button>'}
+    if(i.free)return '<button class="ca-row ca-agr" data-act="tl-tap" data-t="'+i.a+'">'+tm(i.a,i.b)+'<div class="ca-grow ca-accent">Свободно</div><span class="ca-accent">'+ic.plus+'</span></button>';
+    return '<button class="ca-row ca-agr" data-act="busy-menu" data-k="'+k+'" data-b="'+i.busy.id+'">'+tm(i.a,i.b)+'<div class="ca-grow ca-sub" style="margin:0">'+(i.busy.brk?'Перерыв':'Занято')+'</div>'+(past?'':'<span class="ca-sub" style="margin:0">'+ic.more+'</span>')+'</button>'}).join('');
+  var sub=[day?day.from+'–'+day.to:'выходной'];if(isExc(dx))sub.push('своё время');if(load)sub.push('сессий на '+fmtDur(load));
+  var h='<div class="ca-agh"><div class="ca-grow"><div class="ca-ndwhen">'+cap(FDL.format(new Date(k+'T00:00')))+'</div><div class="ca-sub">'+cap(sub.join(' · '))+'</div></div>'+(past?'':'<button class="ca-btn-nav" data-act="day-menu" data-k="'+k+'" aria-label="Настроить день">'+ic.more+'</button>')+'</div>';
+  if(full&&!past)h+=group('','<div class="ca-row ca-sub" style="margin:0">Лимит '+fmtDur(maxM())+' набран. Клиенты не могут записаться, вы можете.</div>');
+  if(rows)h+=group('',rows,'',null,'ca-agenda');
+  if(!day)h+=group('','<div class="ca-empty" style="padding:24px 16px"><b>Выходной</b>'+(past?'':'Клиенты не могут записаться на этот день')+'</div>');
+  else if(!rows||(!past&&!full&&!items.some(function(i){return i.free})))h+=group('','<div class="ca-row ca-sub" style="margin:0">'+(past?'Сессий не было':'Свободных окон больше нет')+'</div>');
+  if(!past)h+='<div style="margin:0 16px 24px"><button class="ca-ndbook" data-act="cal-new">'+ic.plus+'Записать на другое время</button></div>';
+  return '<div data-swipe="day">'+h+'</div>'}
 function calTarget(){var k=ui.calDay,day=workOf(k),ses=sessionsOn(k),m=ses.length?ses[0].start:day?toMin(day.from):9*60;return ty(Math.max(H0*60,m-60))}
 /* goals and tasks after sessions (v10) */
 var REFL_PH='Что помогло достичь цели? Что мешало? Что возьмёте с собой дальше?';
