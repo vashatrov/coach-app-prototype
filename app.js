@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v30 · 14 декабря 2026';
+var VERSION='v31 · 14 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -688,6 +688,10 @@ function noteRow(e){
   return '<button class="ca-row ca-nrow" data-act="'+e.open+'"'+e.a+' data-q="'+esc((nt+' '+e.text+' '+e.label).toLowerCase())+'"><span class="'+(e.from?'ca-green':'ca-accent')+'" style="margin:0">'+svgc(e.from?ic.person:e.free?ic.note:ic.cal,'ca-ico')+'</span>'+
     '<div class="ca-grow" style="min-width:0"><div class="ca-clamp1'+(nt?' ca-nt':'')+'">'+esc(line)+'</div>'+(nt&&String(e.text||'').trim()?'<div class="ca-sub ca-clamp1" style="margin:0">'+esc(firstLine(e.text))+'</div>':'')+'<div class="ca-sub ca-clamp1">'+(e.at&&!e.sid?fmtDay(e.at)+' · ':'')+esc(e.label)+(e.sent?' · <span class="ca-green">'+svgc(ic.send,'ca-ico-s')+'отправлено</span>':'')+'</div></div>'+ic.chev+'</button>';
 }
+/* v31: вкладка клиента «Дневник», как в iOS: переключатель «Записи дня» / «Заметки» */
+function ndClientDiary(){var n=ui.dseg==='n',sg='<div class="ca-nfilter">'+seg('nd-dseg',n?'n':'d',[['d','Записи дня'],['n','Заметки']])+'</div>';
+  if(S.loading)return {title:'Дневник',large:true,body:loadingBody()};
+  var sc=n?notesTab():diaryView(null);sc.title='Дневник';sc.large=true;sc.left='';sc.body=sg+String(sc.body||'').replace(/^<div style="height:12px"><\/div>/,'');return sc}
 function notesTab(){
   if(S.loading)return {title:'Заметки',large:true,body:loadingBody()};
   var coach=ui.role==='coach',f=ui.nf||'all',all=noteEntries(),list=all.filter(function(e){return f==='all'||(f==='free'?e.free:!e.free)});
@@ -1857,7 +1861,7 @@ function ndClientCoach(){
 function ndTabs(){return ui.role==='coach'?[['today','Сегодня',ic.clock],['clients','Клиенты',ic.users],['calendar','Календарь',ic.cal],['notes','Заметки',ic.note]]:[['home','Главная',ic.cal],['progress','Задания',ic.target],['notes','Дневник',ic.note],['coach','Коуч',ic.person]]}
 function ndScreen(){var t=ui.tab[ui.role];
   if(ui.role==='coach'){if(t==='settings'||!t)t=ui.tab.coach='today';return t==='today'?ndCoachToday():t==='clients'?ndCoachClients():t==='calendar'?coachCalendar():notesTab()}
-  if(t==='settings')t=ui.tab.client='coach';return t==='progress'?clientProgress():t==='notes'?notesTab():t==='coach'?ndClientCoach():ndClientHome()}
+  if(t==='settings')t=ui.tab.client='coach';return t==='progress'?clientProgress():t==='notes'?ndClientDiary():t==='coach'?ndClientCoach():ndClientHome()}
 
 /* render */
 var lastKey='',scrollMem={},deferred=false;
@@ -1959,6 +1963,7 @@ function act(a,d){
   case 'nd-prof':ui.sheet=null;push({type:'ndprof'});return;
   case 'nd-seg':ui.cseg=d.v;break;
   case 'nd-cmenu':ui.sheet={type:'ndcm',c:d.c};break;
+  case 'nd-dseg':ui.dseg=d.v;break;
   case 'nds-menu':ui.sheet={type:'ndsm',c:d.c,s:d.s};break;
   case 'nds-pay':var np0=c&&find(c.sessions,d.s);ui.sheet=null;if(!np0)break;var npv=d.v==='true'?true:d.v==='false'?false:'free';setPaid(c,np0,np0.paid===npv?null:npv);break;
   case 'nds-noshow':var nn0=c&&find(c.sessions,d.s);ui.sheet=null;if(!nn0)break;nn0.noshow=!nn0.noshow;put('session',nn0,c);toast(nn0.noshow?'Отмечена неявка':'Отметка о неявке снята');break;
