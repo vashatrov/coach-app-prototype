@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v39 · 15 декабря 2026';
+var VERSION='v40 · 15 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -171,7 +171,7 @@ function welcomeHtml(){var w=ui.welcome=ui.welcome||{type:'login',mode:'in',why:
       '<button class="ca-row ca-accent" data-act="w-forgot">Забыли пароль?</button>')+
     group('Нет аккаунта?','<button class="ca-row ca-accent" data-act="new-space"><span style="width:22px">'+ic.cloud+'</span><div class="ca-grow">Я коуч: создать кабинет</div>'+ic.chev+'</button>'+
       '<div class="ca-row ca-sub" style="margin:0;display:block">Я клиент: откройте ссылку-приглашение от своего коуча, по ней вы попадёте в свой кабинет и придумаете пароль.</div>')+
-    (function(){var l=A.list.filter(function(x){return x.mode!=='demo'});return l.length?group('Кабинеты на этом устройстве',l.map(function(x){return '<button class="ca-row ca-accent" data-act="switch" data-v="'+esc(x.id)+'"><div class="ca-grow">'+esc(x.name||'Кабинет')+'<div class="ca-sub">'+(x.mode==='coach'?'Коуч':'Клиент'+(x.coachName?' · коуч '+esc(x.coachName):''))+'</div></div>'+ic.chev+'</button>'}).join('')):''})()+
+    (function(){var l=A.list.filter(function(x){return x.mode!=='demo'});return l.length?group('Кабинеты на этом устройстве',l.map(function(x){return '<button class="ca-row ca-accent" data-act="switch" data-v="'+esc(x.id)+'"><div class="ca-grow">'+esc(x.name||'Кабинет')+'<div class="ca-sub">'+(x.mode==='coach'?(isPsyAcc(x)?'Психолог':'Коуч'):'Клиент'+(x.coachName?(x.spec==='psy'?' · психолог ':' · коуч ')+esc(x.coachName):''))+'</div></div>'+ic.chev+'</button>'}).join('')):''})()+
     '<p class="ca-gf" style="text-align:center">Прототип '+VERSION+'</p></main></div>'}
 function validEmail(e){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)}
 function claimCur(){var a=acc();if(a.mode==='demo'||!AU)return Promise.resolve(false);
@@ -197,6 +197,7 @@ function afterLogin(sh){var a=acc(),why=sh&&sh.why;
     if(why==='join'&&sh.code){var j=A.list.filter(function(x){return x.id===sh.code})[0];if(j){switchTo(j.id);toast('Вы вошли');return}toast('Этот кабинет закреплён за другим аккаунтом',true);return}
     var mine=!!a.own&&a.own===(AU&&AU.email)&&A.list.indexOf(a)>=0;
     if(ui.sync==='auth'&&mine){ui.sync='ok';ui.sheet=null;refresh();toast('Вы вошли');return}
+    if(pickNeeded()){ui.sheet=null;ui.pick=true;toast('Вы вошли');return}
     if((a.mode==='demo'||ui.sync==='auth')&&f&&f.id!==a.id){switchTo(f.id);toast('Вы вошли');return}
     if(!f&&acc().mode==='demo'&&cl0!=='had'){ui.sheet={type:'space'};render();toast('Вы вошли. Кабинета у этой почты пока нет: создайте его. Клиенту нужна ссылка-приглашение от коуча');return}
     ui.sheet=null;toast(cl0?'Готово: кабинет открывается только после входа':'Вы вошли');})})}
@@ -311,7 +312,8 @@ function notify(){for(var k in RT.ch){try{RT.ch[k].send({type:'broadcast',event:
 var poll=null;
 function startLive(){rtStop();clearInterval(poll);refresh();poll=setInterval(function(){if(!document.hidden)refresh()},20000)}
 function stopLive(){rtStop();clearInterval(poll);poll=null;gen++}
-document.addEventListener('visibilitychange',function(){if(!document.hidden&&live())refresh()});
+document.addEventListener('visibilitychange',function(){if(document.hidden){pickSeen();return}if(pickDue()&&!ui.sheet){ui.pick=true;render();return}if(live())refresh()});
+window.addEventListener('pagehide',function(){pickSeen()});
 
 /* theme */
 var THEMES=[['system','Как в системе','Днём Лён, ночью Графит'],['linen','Лён','Тёплый светлый','#F5F2EC','#FFFFFF','#8A7560'],['sage','Шалфей','Светлый, зеленоватый','#F1F2EE','#FBFBF9','#6F7D6A'],['mist','Туман','Холодный светлый','#EFF1F3','#FFFFFF','#5E6E7E'],['graphite','Графит','Тёмный, шампань','#1C1C1E','#2A2A2C','#C2B49A'],['mocha','Мокко','Тёплый тёмный','#221E1B','#2E2925','#B08D6E']];
@@ -1950,6 +1952,8 @@ function render(){
   if(welcomeOn()){var wv={};Array.prototype.forEach.call(app.querySelectorAll('.ca-welcome input[id^="sh-"]'),function(e){wv[e.id]=e.value});
     app.innerHTML=welcomeHtml()+sheetHtml()+(ui.toast?'<div class="ca-toast'+(ui.toast.warn?' warn':'')+'">'+(ui.toast.warn?ic.warn:ic.check)+ui.toast.text+'</div>':'');
     Object.keys(wv).forEach(function(id){var e=app.querySelector('.ca-welcome #'+id);if(e&&wv[id])e.value=wv[id]});return}
+  if(ui.pick&&pickNeeded()){app.classList.remove('ca-psy');app.innerHTML=pickHtml()+(ui.toast?'<div class="ca-toast'+(ui.toast.warn?' warn':'')+'">'+(ui.toast.warn?ic.warn:ic.check)+ui.toast.text.split('\u2063').join('')+'</div>':'');return}
+  ui.pick=false;
   var top=ui.stack[ui.stack.length-1],sc,key;
   if(S&&!S.loading&&FEED.key!==feedKey())feedSync(true);
   if(S&&!S.loading){var ca0=acc();if(ca0&&ca0.mode==='client'){var sp0=S.prof&&S.prof.spec||'';if((ca0.spec||'')!==sp0){ca0.spec=sp0;saveA()}}}
@@ -2007,6 +2011,17 @@ function psyWords(h){return h.replace(/([Кк])оуч(ами|ам|ах|ей|ем
 function psyText(h){return h.split('⁣').map(function(x,i){return i%2?x:psyWords(x)}).join('')}
 function keepText(h){return '⁣'+h+'⁣'}
 var ROLE_NAMES={coach:'Я коуч',psy:'Я психолог',client:'Я клиент'};
+/* v40 (P-2): «Кто ты сегодня?» after sign-in or on opening the app after 3 hours, only for accounts with 2+ roles */
+var PICK_KEY='coachapp-pick-at',PICK_GAP=3*3600*1000;
+function pickList(){var o={coach:0,psy:1,client:2};return A.list.filter(function(x){return x.mode!=='demo'&&(!AU||!x.own||x.own===AU.email)}).sort(function(a,b){return o[accRole(a)]-o[accRole(b)]||(b.used||0)-(a.used||0)})}
+function pickNeeded(){if(!AU)return false;var r={};pickList().forEach(function(x){r[accRole(x)]=1});return Object.keys(r).length>=2}
+function pickDue(){return pickNeeded()&&Date.now()-(lsGet(PICK_KEY)||0)>PICK_GAP}
+function pickSeen(){if(!ui.pick)lsSet(PICK_KEY,Date.now())}
+function pickHtml(){var RT={coach:'Коуч',psy:'Психолог',client:'Клиент'},cur=acc();
+  var rows=pickList().map(function(x){var r=accRole(x),sub=r==='client'?(x.coachName?'у '+(x.spec==='psy'?'психолога ':'коуча ')+x.coachName:'кабинет клиента'):(x.name||'');
+    return '<button class="ca-row ca-pick" data-act="pick" data-v="'+esc(x.id)+'">'+avatar(r==='client'?(x.name||'К'):(x.name||RT[r]),48,r==='client'?'client':'coach')+'<div class="ca-grow"><div class="ca-head">'+RT[r]+'</div><div class="ca-sub">'+esc(sub)+'</div></div>'+(x.id===cur.id?'<span class="ca-sub">сейчас</span>':'')+ic.chev+'</button>'}).join('');
+  return '<div class="ca-screen ca-welcome ca-pickscr"><main class="ca-scroll"><div class="ca-wtop"><div class="ca-wlogo">'+ic.users+'</div><h1 class="ca-large" style="padding:0">Кто ты сегодня?</h1><div class="ca-sub">'+esc(AU?AU.email:'')+'</div></div>'+
+    group('',rows,'Сменить роль можно в любой момент: Профиль → «Роль».')+'</main></div>'}
 function roleAccs(role){return A.list.filter(function(x){return accRole(x)===role})}
 function roleTarget(role){var l=roleAccs(role);if(!l.length)return null;var w=l.filter(function(x){return AU&&x.own===AU.email});if(w.length)l=w;
   return l.slice().sort(function(a,b){return (b.used||0)-(a.used||0)})[0]}
@@ -2087,6 +2102,7 @@ function act(a,d){
     A.demoOk=false;saveA();ui.stack=[];ui.sheet=null;ui.welcome=null;render();return;
   case 'role-sw':if(accRole(acc())===d.v)return;var rl=roleAccs(d.v);if(rl.length>1&&!roleTarget(d.v).used){ui.sheet={type:'acc'};break}
     var rt=roleTarget(d.v);if(rt){switchTo(rt.id);toast(keepText(d.v==='coach'?'Вы в кабинете коуча':d.v==='psy'?'Вы в кабинете психолога':'Вы в кабинете клиента'))}return;
+  case 'pick':ui.pick=false;lsSet(PICK_KEY,Date.now());if(d.v===A.cur){render();return}switchTo(d.v);return;
   case 'new-psy':if(!AU||!live()||roleAccs('psy').length)return;createPsy();return;
   case 'demo-as':
     if(d.v==='coach'){A.demoRole='coach'}else{A.demoRole='client';S.currentClientId=d.v;save()}
@@ -2549,8 +2565,12 @@ function authHash(h){
         if(!f&&acc().mode==='demo'){ui.sheet={type:'space'};render();toast('Почта подтверждена. Осталось создать кабинет');return}
         ui.sheet=null;toast('Почта подтверждена, вы вошли')})})}).catch(function(){toast('Не получилось войти по ссылке. Попробуйте ещё раз',true)})}
 function boot(){
+  var h=location.hash||'',plain=!/access_token=|error_description=|error_code=|join=|coach=/.test(h);
+  if(plain&&pickDue())ui.pick=true;
   loadS();render();
-  var h=location.hash||'';if(/access_token=|error_description=|error_code=/.test(h)){authHash(h);return}
+  if(plain&&AU)syncMe().then(function(){if(!ui.pick&&pickDue()&&!document.hidden&&!ui.sheet){ui.pick=true;render()}else if(ui.pick)render();pickSeen()},function(){});
+  else pickSeen();
+  if(/access_token=|error_description=|error_code=/.test(h)){authHash(h);return}
   var mj=h.match(/join=([A-Za-z0-9-]+)/),mk=h.match(/coach=([A-Za-z0-9-]+)/);
   if(mj||mk){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
     if(mj)joinClient(mj[1]);else joinCoach(mk[1]);}
