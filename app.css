@@ -538,3 +538,6 @@ button.ca-step.ca-more{font-size:14px}
 .ca-fmti{width:1.05em;height:1.05em;vertical-align:-.17em;margin-right:.25em;display:inline-block;flex:none}
 .ca-seg .ca-fmti{width:15px;height:15px;vertical-align:-3px}
 .ca-ev .ca-fmti{width:11px;height:11px;vertical-align:-1px;margin-right:2px}
+.ca-plab{font-size:13px;color:var(--sec);padding:10px 16px 0}
+.ca-plsep{border-top:.5px solid var(--sep);margin-left:16px;padding-left:0}
+.ca-plta{padding-top:4px}

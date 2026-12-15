@@ -19,11 +19,18 @@ const act = (p, a, ds) => p.evaluate(([a, ds]) => { const b = document.createEle
   await p.fill('[data-input="splace"]', 'Парк Горького, вход'); await p.waitForTimeout(900);
   const pl = await p.evaluate(([c, s]) => JSON.parse(localStorage.getItem('coachapp-proto-v2')).clients.find(x => x.id === c).sessions.find(x => x.id === s).place, [sx.c, sx.s]);
   ok(pl === 'Парк Горького, вход', 'coach can change the place');
+  const LONG = 'Кофейня Текстура, ТРК Город на Рязанке, второй этаж у фонтана';
+  await p.fill('[data-input="saddr"]', LONG); await p.waitForTimeout(900);
+  const ad = await p.evaluate(([c, s]) => JSON.parse(localStorage.getItem('coachapp-proto-v2')).clients.find(x => x.id === c).sessions.find(x => x.id === s).addr, [sx.c, sx.s]);
+  ok(ad === LONG, 'v56: long address saved whole');
+  const hh = await p.$eval('[data-input="saddr"]', e => [e.clientHeight, e.scrollHeight]);
+  ok(hh[0] >= hh[1] - 2 && hh[0] > 40, 'v56: address field grows to fit (' + hh + ')');
   await p.screenshot({ path: __dirname + '/v53-1-coach-place.png' });
   await act(p, 'demo-as', { v: sx.c }); await p.waitForTimeout(500);
   await act(p, 'open-csess', { s: sx.s }); await p.waitForTimeout(400);
   const t = await p.evaluate(() => document.querySelector('#ca-app').innerText);
   ok(t.includes('Место встречи') && t.includes('Парк Горького, вход'), 'client sees the place');
+  ok(t.includes('Адрес') && t.includes('второй этаж у фонтана'), 'v56: client sees the whole address');
   await p.screenshot({ path: __dirname + '/v53-2-client-place.png' });
   ok(errs.length === 0, 'no page errors ' + errs.join(' | '));
   await b.close(); process.exit(fails ? 1 : 0)
