@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v49 · 15 декабря 2026';
+var VERSION='v50 · 15 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -63,7 +63,7 @@ function seed(){
   anna.diary=[[-6,3,'Тяжёлый день, начальник опять давил на сроки. Но я сказала «мне нужно подумать» и не согласилась сразу!',true],[-5,4,'',false],[-4,4,'Читала главу про переговоры. Записала две фразы.',false],[-3,2,'Не выспалась, всё раздражает.',false],[-2,4,'Написала черновик письма о повышении. Страшно, но уже не так.',true],[-1,5,'Отличная пробежка утром и спокойный рабочий день.',false]].map(function(x){return {day:keyOff(x[0]),mood:x[1],text:x[2],shared:x[3],at:dayAt(x[0],22)}});
   var ph=demoPhoto(['1. Не согласилась на дедлайн','   в пятницу, попросила вторник.','2. Сказала «мне нужно подумать».','3. ...']);
   var imgs=ph?[{id:'im-demo1',cid:anna.id,tid:at[0].id,by:'client',at:dayAt(-8,20),w:ph.w,h:ph.h,th:ph.th,data:ph.data}]:[];
-  var prof={contact:'@coach_demo',tz:'Europe/Moscow',about:'Сертифицированный коуч ICF (ACC), 6 лет практики. До коучинга 10 лет руководил командами в IT.',approach:'Карьерный коучинг и переговоры. Работаю через ясные цели и маленькие шаги между встречами.',format:'Онлайн в Zoom или очно в Москве',prices:[{id:'tr-1',n:1,dur:90,price:5000,name:''},{id:'tr-2',n:1,dur:60,price:3500,name:'Короткая сессия'},{id:'tr-3',n:5,dur:90,price:22000,name:''}],rules:'Перенести или отменить можно бесплатно за 24 часа до начала. Позже сессия считается проведённой.'};
+  var prof={contact:'@coach_demo',tz:'Europe/Moscow',about:'Сертифицированный коуч ICF (ACC), 6 лет практики. До коучинга 10 лет руководил командами в IT.',approach:'Карьерный коучинг и переговоры. Работаю через ясные цели и маленькие шаги между встречами.',format:'Онлайн в Zoom или лично в Москве',prices:[{id:'tr-1',n:1,dur:90,price:5000,name:''},{id:'tr-2',n:1,dur:60,price:3500,name:'Короткая сессия'},{id:'tr-3',n:5,dur:90,price:22000,name:''}],rules:'Перенести или отменить можно бесплатно за 24 часа до начала. Позже сессия считается проведённой.'};
   var fresh={cid:anna.id,coach:['rv:'+igor.id,'dy:'+anna.id+'-'+keyOff(-2),'s:'+igor.sessions[2].id,'t:'+at[4].id,'cs:'+as[1].id,'in:'+anna.id,['t:'+at[0].id,{cm:''}],['g:g-a1',{ma:''}]],
     client:['rq:'+anna.id,'s:'+as[3].id,'sn:'+as[1].id,'t:'+at[3].id,['t:'+at[0].id,{rx:0}],['s:'+as[2].id,{st:'pending',w:'coach'}]]};
   return {fresh:fresh,prof:prof,imgs:imgs,coachName:'Ирина Лебедева',clients:[anna,igor,maria,olga].concat(extra),currentClientId:anna.id,other:[],links:{},intake:defIntake(),notes:notes,
@@ -341,7 +341,7 @@ function now(){return Date.now()}
 function st(s){return s.status||'confirmed'}
 /* pkg 17: format (online / in person), reason of cancel or move */
 function fmtOf(s){return s&&s.fmt==='offline'?'offline':'online'}
-function fmtLbl(s){return fmtOf(s)==='offline'?'Очно':'Онлайн'}
+function fmtLbl(s){return fmtOf(s)==='offline'?'Лично':'Онлайн'}
 function fmtTag(s){return '<span class="ca-tag fmt'+(fmtOf(s)==='offline'?' off':'')+'">'+fmtLbl(s)+'</span>'}
 var OFFLINE_NOTE='Очную встречу коуч подтверждает отдельно: место и время.';
 function offNote(txt){return '<div class="ca-row ca-offnote" style="align-items:flex-start"><span class="ca-orange" style="margin:0">'+svgc(ic.warn,'ca-ico')+'</span><div class="ca-grow ca-sub" style="margin:0;line-height:1.4">'+txt+'</div></div>'}
@@ -1005,7 +1005,7 @@ function coachCalendar(){
     day.busy.forEach(function(b){tl+='<button class="ca-busy'+(b.brk?' brk':'')+'" data-act="busy-menu" data-k="'+k+'" data-b="'+b.id+'" style="top:'+ty(toMin(b.from))+'px;height:'+(ty(toMin(b.to))-ty(toMin(b.from)))+'px">'+(b.brk?'Перерыв ':'Занято ')+b.from+'–'+b.to+'</button>'})}
   for(i=H0;i<H1;i++)tl+='<div class="ca-hr" style="top:'+(i-H0)*PX+'px"><span>'+pad(i)+':00</span></div>';
   ses.forEach(function(x){var p=st(x.s)==='pending',h=Math.max(26,ty(x.start+x.dur)-ty(x.start)-2);
-    tl+='<button class="ca-ev'+(p?' pend':'')+'" data-act="open-client" data-c="'+x.c.id+'" style="top:'+(ty(x.start)+1)+'px;height:'+h+'px"><b>'+esc(x.c.name)+'</b><span>'+fromMin(x.start)+'–'+fromMin(x.start+x.dur)+(fmtOf(x.s)==='offline'?' · очно':'')+(p?(waitsClient(x.s)?' · ждёт клиента':' · ждёт подтверждения'):'')+'</span></button>'});
+    tl+='<button class="ca-ev'+(p?' pend':'')+'" data-act="open-client" data-c="'+x.c.id+'" style="top:'+(ty(x.start)+1)+'px;height:'+h+'px"><b>'+esc(x.c.name)+'</b><span>'+fromMin(x.start)+'–'+fromMin(x.start+x.dur)+(fmtOf(x.s)==='offline'?' · лично':'')+(p?(waitsClient(x.s)?' · ждёт клиента':' · ждёт подтверждения'):'')+'</span></button>'});
   if(k===t0){var nm=new Date().getHours()*60+new Date().getMinutes();if(nm>=H0*60&&nm<=H1*60)tl+='<div class="ca-nowl" style="top:'+ty(nm)+'px"></div>'}
   body+='<div class="ca-tl" data-swipe="day" style="height:'+((H1-H0)*PX+10)+'px">'+tl+'</div>';
   body+='<p class="ca-gf" style="margin:8px 16px 0">Белое поле: рабочее время. Пунктир: запись ждёт подтверждения. Нажмите на свободное время, чтобы записать клиента. Смахните влево или вправо, чтобы сменить день. Часы над шкалой меняют рабочее время этого дня, шестерёнка открывает шаблон недели.</p>';
@@ -1221,7 +1221,7 @@ function sessionNote(cid,sid){
   if(isPast(s))body+=sessPayBlock(c,s);
   if(isPast(s))body+=sessTasks(c,s);
   if(s.reason&&(st(s)==='cancelled'||(st(s)==='pending'&&s.movedFrom)))body+=group('Причина '+(st(s)==='cancelled'?'отмены':'переноса'),'<div class="ca-row" style="display:block;line-height:1.4">'+longTxt(s.reason,'rs-'+sid)+'</div>','','client');
-  if(fut&&active(s)&&fmtOf(s)==='offline')body+=group('',offNote('Очная встреча. Договоритесь с '+esc(first(c.name))+' о месте и подтвердите время.'));
+  if(fut&&active(s)&&fmtOf(s)==='offline')body+=group('',offNote('Личная встреча. Договоритесь с '+esc(first(c.name))+' о месте и подтвердите время.'));
   if(fut&&st(s)==='confirmed'){var hv=(new Date(s.date)-now())/36e5;if(s.visit)body+=group('','<div class="ca-row"><span class="ca-tag ok">Придёт</span><div class="ca-grow ca-sub" style="margin:0">'+esc(first(c.name))+' подтвердил(а) визит '+fmtWhen(s.visit)+'</div></div>');
     else body+=group('','<div class="ca-row"><span class="ca-sub" style="margin:0">'+svgc(ic.clock,'ca-ico')+'</span><div class="ca-grow ca-sub" style="margin:0">'+(hv<=30?esc(first(c.name))+' пока не подтвердил(а) визит. Напоминание уже пришло.':'За 30 часов до начала клиент получит напоминание и подтвердит, что придёт.')+'</div></div>')}
   var isReq=st(s)==='pending'&&fut&&!waitsClient(s);
@@ -1272,7 +1272,7 @@ function ndSession(cid,sid){
   if(st(s)==='declined'&&s.declinedBy==='client')body+=group('','<div class="ca-row ca-sub" style="margin:0">'+esc(fn)+' отклонил(а) это время. Оно снова свободно.</div>');
   if(s.comment||s.reason&&(st(s)==='cancelled'||(st(s)==='pending'&&s.movedFrom)))body+=group('Клиент написал',(s.comment?'<div class="ca-row" style="display:block;line-height:1.4">'+longTxt(s.comment,'cm-'+sid)+rxHtml(s.crx,'',true,'crx-'+sid,' data-t="crx"'+sa)+'</div>':'')+
     (s.reason&&(st(s)==='cancelled'||(st(s)==='pending'&&s.movedFrom))?'<div class="ca-row" style="display:block;line-height:1.4"><div class="ca-sub" style="margin:0 0 2px">Причина '+(st(s)==='cancelled'?'отмены':'переноса')+'</div>'+longTxt(s.reason,'rs-'+sid)+'</div>':''),'','client');
-  if(fut&&active(s)&&fmtOf(s)==='offline')body+=group('',offNote('Очная встреча. Договоритесь с '+esc(fn)+' о месте и подтвердите время.'));
+  if(fut&&active(s)&&fmtOf(s)==='offline')body+=group('',offNote('Личная встреча. Договоритесь с '+esc(fn)+' о месте и подтвердите время.'));
   if(fut&&active(s))body+=group(prepHead(),'<textarea class="ca-ta" maxlength="500" data-input="sccomment"'+sa+' placeholder="Например: возьмите блокнот, вспомните, что получилось за неделю">'+esc(s.ccomment)+'</textarea>','Клиент увидит это у себя на главной','coach','ca-prep ca-ndkeepf');
   var csn=s.cs&&s.cs.sentAt?s.cs:null;
   if(csn)body+=group('Заметка клиента','<div class="ca-row" style="display:block;line-height:1.4">'+longTxt(csn.text,'cs-'+sid)+'<div class="ca-sub" style="margin-top:6px">Отправлено '+fmtWhen(csn.sentAt)+'</div>'+rxHtml(csn.rx,'',true,'cs-'+sid,' data-t="cs"'+sa)+'</div>','','client');
@@ -1427,7 +1427,7 @@ function booking(){
   var avail={};keys.forEach(function(k){avail[k]=options(k,ui.resched,bd).length>0});
   if(!ui.bookDay||!avail[ui.bookDay]){ui.bookDay=null;for(i=0;i<keys.length;i++)if(avail[keys[i]]){ui.bookDay=keys[i];break}}
   if(ui.bookFmt!=='online'&&ui.bookFmt!=='offline')ui.bookFmt=rs?fmtOf(rs):'online';
-  var fmtBlk=group('Формат встречи','<div class="ca-row"><span class="ca-grow">Как встречаемся</span>'+seg('book-fmt',ui.bookFmt,[['online','Онлайн'],['offline','Очно']])+'</div>'+(ui.bookFmt==='offline'?offNote(OFFLINE_NOTE):''),ui.bookFmt==='offline'?'':'Коуч пришлёт ссылку на видеозвонок.');
+  var fmtBlk=group('Формат встречи','<div class="ca-row"><span class="ca-grow">Как встречаемся</span>'+seg('book-fmt',ui.bookFmt,[['online','Онлайн'],['offline','Лично']])+'</div>'+(ui.bookFmt==='offline'?offNote(OFFLINE_NOTE):''),ui.bookFmt==='offline'?'':'Коуч пришлёт ссылку на видеозвонок.');
   var body='<div style="height:12px"></div>'+(rs?group('','<div class="ca-row"><span class="ca-accent">'+svgc(ic.cal,'ca-ico')+'</span><div class="ca-grow"><div class="ca-head">Перенос записи</div><div class="ca-sub">Сейчас: '+fmtS(rs)+'. Выберите новое время.</div></div><button class="ca-mini" data-act="resched-off">Отмена</button></div>',lateNow(rs)?'До сессии меньше 24 часов: перенос будет считаться поздним, коуч это увидит.':''):'')+fmtBlk;
   if(bds.length>1)body+=group('Длительность','<div class="ca-row"><span class="ca-grow">Сессия'+(durPrice(bd)?'<div class="ca-sub">'+rub(durPrice(bd))+'</div>':'')+'</span>'+seg('book-dur',String(bd),bds.map(function(x){return [String(x),fmtDur(x)]}))+'</div>');
   body+='<div class="ca-days">'+keys.map(function(k){var d=new Date(k+'T00:00');return '<button class="ca-day'+(k===ui.bookDay?' on':'')+'" data-act="pick-day" data-k="'+k+'" '+(avail[k]?'':'disabled')+'><small>'+FW.format(d)+'</small><b>'+d.getDate()+'</b></button>'}).join('')+'</div>';
@@ -1604,7 +1604,7 @@ function settings(){
     body+=group('Специализация и подход','<textarea class="ca-ta" maxlength="1000" data-input="papproach" placeholder="'+(psy()?'Например: КПТ, работа с тревогой и самооценкой, взрослые от 18 лет':'Например: карьерный коучинг, ICF, работаю через цели и маленькие шаги')+'">'+esc(p.approach||'')+'</textarea>');
     body+=group('Стоимость',tarRows(true)+(p.price&&!tariffs().length?'<div class="ca-row" style="display:block"><div class="ca-sub" style="margin:0">Сейчас клиенты видят текст: «'+esc(p.price)+'». Добавьте варианты, и он заменится.</div></div>':'')+
       '<button class="ca-row ca-accent" data-act="tar-new"><span style="width:22px">'+ic.plus+'</span>Добавить вариант</button>','Цена и длительность задаются отдельно. Пакет: несколько сессий по одной цене. Если у вариантов разная длительность, клиент выберет её при записи.');
-    body+=group('Формат и правила','<div class="ca-row"><span style="width:110px;flex:none">Формат</span><input class="ca-input" data-input="pformat" value="'+esc(p.format||'')+'" placeholder="Онлайн в Zoom или очно" maxlength="200"></div>'+
+    body+=group('Формат и правила','<div class="ca-row"><span style="width:110px;flex:none">Формат</span><input class="ca-input" data-input="pformat" value="'+esc(p.format||'')+'" placeholder="Онлайн в Zoom или лично" maxlength="200"></div>'+
       '<button class="ca-row" data-act="open-calset"><div class="ca-grow">Длительность и расписание</div><span class="ca-val">'+fmtDur(S.settings.duration)+'</span>'+ic.chev+'</button>'+
       '<textarea class="ca-ta" maxlength="1000" data-input="prules" placeholder="Правила переноса и отмены. Например: бесплатно за 24 часа, позже сессия считается проведённой">'+esc(p.rules||'')+'</textarea>','Длительность из расписания подставляется в запись по умолчанию. Оплаты в приложении нет: отмечайте её в сессиях.');
     var fl=allFb(),av=avgStars(fl);
@@ -1716,7 +1716,7 @@ function sheetHtml(){
     return actSheet(fmtS(ss),sx.sub+(lateNow(ss)?'<br>До сессии меньше 24 часов: перенос или отмена будут считаться поздними.':''),'<button data-act="resched" data-s="'+ss.id+'">'+ic.cal+'Перенести на другое время</button><button class="danger" data-act="cancel-s" data-s="'+ss.id+'">'+ic.trash+'Отменить запись</button>');}
   if(sh.type==='cancel'){var cs=find(me().sessions,sh.s);if(!cs)return '';var pend=st(cs)==='pending';
     return actSheet(pend?'Отменить запрос?':'Отменить сессию?',fmtS(cs)+'<br>'+(pend?'Коуч ещё не подтвердил время, запрос просто исчезнет.':lateNow(cs)?'До сессии меньше 24 часов. Это поздняя отмена: коуч увидит пометку, и по его правилам сессия может считаться проведённой.':'До сессии больше 24 часов, отмена бесплатная. Коуч увидит, что вы отменили.')+(ui.chgR&&ui.chgR.trim()?'<br>Причина: «'+esc(ui.chgR.trim())+'»':''),'<button class="danger" data-act="confirm-cancel">'+(pend?'Отменить запрос':'Отменить сессию')+'</button>',true,'Не отменять');}
-  if(sh.type==='book')return actSheet(ui.resched?'Перенести сессию?':'Записаться на сессию?',dayLabel(sh.k)+', '+fromMin(sh.t)+'–'+fromMin(sh.t+bookDur())+' · '+(ui.bookFmt==='offline'?'очно':'онлайн')+'<br>'+(ui.resched?'Коуч получит запрос на перенос и подтвердит новое время.':'Коуч получит запрос и подтвердит время.')+(ui.bookFmt==='offline'?'<br>'+OFFLINE_NOTE:'')+(ui.resched&&ui.chgR&&ui.chgR.trim()?'<br>Причина: «'+esc(ui.chgR.trim())+'»':'')+cmtBox(),'<button class="bold" data-act="confirm-book">'+(ui.resched?'Перенести':'Отправить запрос')+'</button>');
+  if(sh.type==='book')return actSheet(ui.resched?'Перенести сессию?':'Записаться на сессию?',dayLabel(sh.k)+', '+fromMin(sh.t)+'–'+fromMin(sh.t+bookDur())+' · '+(ui.bookFmt==='offline'?'лично':'онлайн')+'<br>'+(ui.resched?'Коуч получит запрос на перенос и подтвердит новое время.':'Коуч получит запрос и подтвердит время.')+(ui.bookFmt==='offline'?'<br>'+OFFLINE_NOTE:'')+(ui.resched&&ui.chgR&&ui.chgR.trim()?'<br>Причина: «'+esc(ui.chgR.trim())+'»':'')+cmtBox(),'<button class="bold" data-act="confirm-book">'+(ui.resched?'Перенести':'Отправить запрос')+'</button>');
   if(sh.type==='daymenu'){var mk=sh.k,mw=workOf(mk),md=dayBy(mk),mr=ruleFor(mk);
     var msub=mw?'Рабочее время '+mw.from+'–'+mw.to+(mw.src==='tmpl'?', как в шаблоне недели.':', только в этот день.'):(md&&md.off?'Выходной только в этот день.':'Нерабочий день по шаблону недели.');
     if(sessionsOn(mk).length)msub+='<br>Уже записанные сессии останутся как есть.';
@@ -1775,7 +1775,7 @@ function sheetHtml(){
     content=(sh.fixed?'<div class="ca-row"><span class="ca-grow">Клиент</span><span class="ca-val">'+esc((cl(sh.fixed)||{}).name||'')+'</span></div>':field('Клиент','<select class="ca-tin" id="sh-cl">'+liveCl().map(function(o){return '<option value="'+o.id+'"'+(o.id===sh.cid?' selected':'')+'>'+esc(o.name)+'</option>'}).join('')+'</select>'))+
       field('Дата','<input class="ca-tin" type="date" id="sh-date" value="'+sh.k+'">')+field('Начало','<input class="ca-tin" type="time" id="sh-from" step="900" value="'+sh.from+'">')+
       field('Длительность','<select class="ca-tin" id="sh-dur">'+durs.join('')+'</select>')+
-      field('Формат','<select class="ca-tin" id="sh-fmt"><option value="online">Онлайн</option><option value="offline"'+(sh.fmt==='offline'?' selected':'')+'>Очно</option></select>')+
+      field('Формат','<select class="ca-tin" id="sh-fmt"><option value="online">Онлайн</option><option value="offline"'+(sh.fmt==='offline'?' selected':'')+'>Лично</option></select>')+
       '<label class="ca-row"><span class="ca-grow">Уже договорились<div class="ca-sub">Сессия сразу подтверждена</div></span><span class="ca-switch"><input type="checkbox" id="sh-agreed" '+(sh.agreed?'checked':'')+'><span></span></span></label>'+
       '<div class="ca-row" style="padding:0"><textarea class="ca-ta" id="sh-cmt" maxlength="500" placeholder="Что подготовить к сессии, необязательно">'+esc(sh.cmt)+'</textarea></div>';
     foot='Время можно поставить и вне рабочих часов. Если выключить «Уже договорились», клиент сам подтвердит или отклонит время. Сессия в прошлом сохранится как проведённая, клиенту ничего не придёт.'}
