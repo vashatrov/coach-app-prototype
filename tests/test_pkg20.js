@@ -3,7 +3,7 @@
 const { chromium } = require('playwright');
 const SHOT = (process.env.SHOT || __dirname) + '/';
 const users = {}, tokens = {}, spaces = {}, links = {}, items = {}, recovers = [];
-let nid = 1, rateLimit = false;
+let nid = 1, rateLimit = false, CONFIRM = false; const resends = [];
 const sess = uid => { const t = 'T' + (nid++), r = 'R' + (nid++); tokens[t] = uid; tokens[r] = uid; return { access_token: t, refresh_token: r, expires_in: 3600, user: { id: uid, email: Object.keys(users).find(e => users[e].id === uid) } } };
 function rpc(fn, b, uid) {
   const gateS = c => { const s = spaces[c]; if (s && s.owner && s.owner !== uid) throw 'login required' };
@@ -38,10 +38,11 @@ async function handle(r) {
     try { return json(200, rpc(u.pathname.split('/').pop(), body, uid)) } catch (e) { return json(400, { message: String(e) }) }
   }
   const p = u.pathname.replace('/auth/v1/', '');
-  if (p === 'signup') { if (users[body.email]) return json(422, { error_code: 'user_already_exists', msg: 'User already registered' }); if (body.password.length < 6) return json(422, { error_code: 'weak_password', msg: 'Password should be at least 6 characters' }); users[body.email] = { id: 'u' + (nid++), pw: body.password }; return json(200, sess(users[body.email].id)) }
+  if (p === 'signup') { if (users[body.email]) return json(422, { error_code: 'user_already_exists', msg: 'User already registered' }); if (body.password.length < 6) return json(422, { error_code: 'weak_password', msg: 'Password should be at least 6 characters' }); users[body.email] = { id: 'u' + (nid++), pw: body.password, unconfirmed: CONFIRM, redirect: u.searchParams.get('redirect_to') }; if (CONFIRM) return json(200, { id: users[body.email].id, email: body.email }); return json(200, sess(users[body.email].id)) }
+  if (p === 'resend') { resends.push(body.email); return json(200, {}) }
   if (p === 'token') {
     const gt = u.searchParams.get('grant_type');
-    if (gt === 'password') { const x = users[body.email]; if (!x || x.pw !== body.password) return json(400, { error_code: 'invalid_credentials', msg: 'Invalid login credentials' }); return json(200, sess(x.id)) }
+    if (gt === 'password') { const x = users[body.email]; if (!x || x.pw !== body.password) return json(400, { error_code: 'invalid_credentials', msg: 'Invalid login credentials' }); if (x.unconfirmed) return json(400, { error_code: 'email_not_confirmed', msg: 'Email not confirmed' }); return json(200, sess(x.id)) }
     if (gt === 'refresh_token') { const id = tokens[body.refresh_token]; if (!id) return json(400, { error_code: 'refresh_token_not_found', msg: 'Invalid Refresh Token' }); delete tokens[body.refresh_token]; return json(200, sess(id)) }
   }
   if (p === 'user') { if (!uid) return json(401, { msg: 'no' }); const em = Object.keys(users).find(e => users[e].id === uid);
@@ -54,6 +55,9 @@ async function handle(r) {
 (async () => {
   const b = await chromium.launch(); const errs = [];
   const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1 } else console.log('ok  ', m) };
+  // file:// localStorage is not reliably shared between pages in headless Chromium: carry it over explicitly
+  async function seeded(ls) { const c = await b.newContext({ viewport: { width: 390, height: 844 } }); await c.addInitScript(d => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.clear(); for (const k in d) localStorage.setItem(k, d[k]) } }, ls); return c }
+  const dumpLS = p => p.evaluate(() => Object.assign({}, localStorage));
   async function open(hash, ctx) {
     ctx = ctx || await b.newContext({ viewport: { width: 390, height: 844 } }); const p = await ctx.newPage(); await p.addInitScript(() => localStorage.setItem('coachapp-nd-off', '1'));
     p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_FAILED/.test(m.text())) errs.push(m.text()) });
@@ -128,7 +132,10 @@ async function handle(r) {
 
   // 6. forgot password -> e-mail -> recovery link -> new password
   const x4 = await open(); const h4 = H(x4);
-  await h4.prof(); await h4.act('login', '[data-v="in"]'); await x4.fill('#sh-email', 'anna@test.ru'); await h4.act('pw-forgot'); await x4.waitForTimeout(300);
+  await h4.prof(); await h4.act('login', '[data-v="in"]'); await x4.fill('#sh-email', 'anna@test.ru'); await h4.act('pw-forgot');
+  sh = await h4.sheet(); ok(sh.includes('Сброс пароля') && sh.includes('Отправить ссылку для сброса') && recovers.length === 0, '«Забыли пароль?» opens a separate screen, nothing sent yet');
+  ok(await x4.inputValue('#sh-email') === 'anna@test.ru', 'e-mail carried over');
+  await h4.act('sheet-ok', '.ca-wmain'); await x4.waitForTimeout(300);
   ok(recovers.length === 1 && recovers[0][0] === 'anna@test.ru' && /index\.html$/.test(recovers[0][1]), 'recovery e-mail requested with redirect to the app');
   sh = await h4.sheet(); ok(sh.includes('Проверьте почту') && sh.includes('anna@test.ru') && sh.includes('no-reply@shatrovphoto.ru') && sh.includes('Спам'), 'reset screen: address, sender, spam hint');
 ok(await x4.$eval('#ca-rst', e => e.disabled && /через [01]:\d\d/.test(e.textContent)), 'resend disabled with countdown');
@@ -136,7 +143,7 @@ ok(await x4.$eval('#ca-rst', e => e.disabled && /через [01]:\d\d/.test(e.te
   await x4.evaluate(() => { const b = document.getElementById('ca-rst'); b.disabled = false; b.click() }); await x4.waitForTimeout(300);
   ok(recovers.length === 1, 'no second letter during countdown');
   await h4.act('pw-other'); ok(!!(await x4.$('#sh-email')), '«Указать другую почту» returns to the form');
-  await h4.act('pw-forgot'); ok(recovers.length === 1 && (await h4.sheet()).includes('Проверьте почту'), 'forgot again within a minute shows the screen without sending');
+  await h4.act('pw-forgot'); await h4.act('sheet-ok', '.ca-wmain'); ok(recovers.length === 1 && (await h4.sheet()).includes('Проверьте почту'), 'forgot again within a minute shows the screen without sending');
   // server rate limit: clear the local countdown, server answers 429
   rateLimit = true; await x4.evaluate(() => localStorage.removeItem('coachapp-reset'));
   await x4.evaluate(() => { const b = document.getElementById('ca-rst'); b.disabled = false; b.click() }); await x4.waitForTimeout(500);
@@ -168,7 +175,8 @@ ok(await x4.$eval('#ca-rst', e => e.disabled && /через [01]:\d\d/.test(e.te
   await h7.act('login', '[data-v="up"]'); await x7.fill('#sh-email', 'old@test.ru'); await x7.fill('#sh-pw', 'oldpw11'); await h7.ok_(); await x7.waitForTimeout(600);
   ok(spaces.kOLD000000000000000000.owner === users['old@test.ru'].id, 'old cabinet claimed');
   // expired session: refresh fails -> sign-in asked again
-  await x7.evaluate(() => { const a = JSON.parse(localStorage.getItem('coachapp-auth-v1')); a.exp = 0; a.rt = 'bad'; localStorage.setItem('coachapp-auth-v1', JSON.stringify(a)) }); const ctx7 = x7.ctx; await x7.close(); const x8 = await open('', ctx7);
+  const ls7 = await x7.evaluate(() => { const a = JSON.parse(localStorage.getItem('coachapp-auth-v1')); a.exp = 0; a.rt = 'bad'; localStorage.setItem('coachapp-auth-v1', JSON.stringify(a)); return Object.assign({}, localStorage) }); await x7.close();
+  const ctx7 = await seeded(ls7); const x8 = await open('', ctx7);
   await x8.waitForFunction(() => /Кабинет защищён/.test((document.querySelector('.ca-ov') || {}).textContent || ''), null, { timeout: 6000 }).catch(() => {});
   const sx = await H(x8).sheet();
   ok(sx.includes('Кабинет защищён паролем'), 'expired session asks to sign in again');
@@ -177,19 +185,52 @@ ok(await x4.$eval('#ca-rst', e => e.disabled && /через [01]:\d\d/.test(e.te
   spaces.kSW00000000000000000 = { owner: null }; items.kSW00000000000000000 = { profile: { id: 'profile', kind: 'profile', data: { coachName: 'Вова Коуч' } } };
   spaces.kZH00000000000000000 = { owner: null }; items.kZH00000000000000000 = { profile: { id: 'profile', kind: 'profile', data: { coachName: 'Женя Б' } }, cv: { id: 'cv', kind: 'client', data: { name: 'Вова Клиент' } } };
   links.cSW00000000000000000 = { space: 'kZH00000000000000000', cid: 'cv', owner: null };
-  const x9 = await open('#coach=kSW00000000000000000'); const h9 = H(x9); await x9.waitForTimeout(400);
+  const x9 = await open('#coach=kSW00000000000000000'); const h9 = H(x9); await x9.waitForFunction(() => (JSON.parse(localStorage.getItem('coachapp-accounts-v1') || '{}').list || []).some(x => x.id === 'kSW00000000000000000'), null, { timeout: 5000 }).catch(() => console.log('DBG9 kSW never saved'));
   const toProf = async () => { await x9.evaluate(() => { const b = document.createElement('button'); b.dataset.act = document.querySelector('[data-act="nd-prof"]') ? 'nd-prof' : 'tab'; b.dataset.v = 'settings'; document.querySelector('#ca-app main').appendChild(b); b.click() }); await x9.waitForTimeout(400) };
   await toProf(); ok(!(await x9.$('.ca-rolesw')), 'no role switch with only a coach cabinet');
-  await x9.goto('file://' + __dirname + '/../index.html#join=cSW00000000000000000'); await x9.reload(); await x9.waitForTimeout(900);
+  await x9.goto('file://' + __dirname + '/../index.html#join=cSW00000000000000000'); await x9.reload(); await x9.waitForFunction(() => (JSON.parse(localStorage.getItem('coachapp-accounts-v1') || '{}') || {}).cur === 'cSW00000000000000000', null, { timeout: 5000 }); await x9.waitForSelector('.ca-ov', { timeout: 3000 }).catch(() => {});
   if (await x9.$('.ca-sheetbar [data-act="close"]')) { await x9.click('.ca-sheetbar [data-act="close"]'); await x9.waitForTimeout(300) }
   ok(!(await x9.$('.ca-rolesw')), 'no role switch on the main screen');
-  await toProf();
+  await toProf(); await x9.waitForSelector('.ca-rolesw', { timeout: 3000 }).catch(() => {});
+  if(!(await x9.$('.ca-rolesw'))) console.log('DBG9', JSON.stringify(await h9.A()).slice(0,400), await x9.evaluate(()=>document.body.innerText.slice(0,400)));
   ok(!!(await x9.$('.ca-rolesw')) && (await x9.$eval('.ca-rolesw .on', e => e.textContent)) === 'Я клиент', 'role switch in the profile, «Я клиент» selected');
   await x9.$eval('.ca-rolesw', e => e.scrollIntoView()); await x9.screenshot({ path: SHOT + 'p20-5-roleswitch.png' });
   await h9.act('role-sw', '[data-v="coach"]'); await x9.waitForTimeout(400);
   ok((await h9.A()).cur === 'kSW00000000000000000', 'switched to coach cabinet in one tap');
   await toProf(); await h9.act('role-sw', '[data-v="client"]'); await x9.waitForTimeout(400);
   ok((await h9.A()).cur === 'cSW00000000000000000', 'and back to client');
+
+  // 10. start screen: sign-in first, demo on request; password eye
+  const ctxW = await b.newContext({ viewport: { width: 390, height: 844 } }); await ctxW.addInitScript(() => localStorage.setItem('coachapp-welcome-test', '1'));
+  const xw = await open('', ctxW); const hw = H(xw);
+  t = await hw.txt(); ok(t.includes('Вход') && !!(await xw.$('.ca-welcome #sh-email')) && !(await xw.$('.ca-tabbar')), 'new device opens the sign-in screen, not the demo');
+  ok(t.includes('Я коуч: создать кабинет') && t.includes('ссылку-приглашение') && t.includes('Посмотреть демо'), 'start screen: create cabinet, client hint, demo');
+  await xw.fill('#sh-pw', 'secret9'); await hw.act('pw-eye', '[data-v="sh-pw"]');
+  ok(await xw.$eval('#sh-pw', e => e.type) === 'text' && await xw.$eval('[data-act="pw-eye"]', e => e.getAttribute('aria-pressed')) === 'true', 'eye shows the password');
+  await hw.act('pw-eye', '[data-v="sh-pw"]'); ok(await xw.$eval('#sh-pw', e => e.type) === 'password', 'eye hides it again');
+  await xw.screenshot({ path: SHOT + 'p20-6-welcome.png' });
+  await xw.fill('#sh-email', 'anna@test.ru'); await xw.fill('#sh-pw', 'newpw22'); await hw.act('w-login'); await xw.waitForTimeout(700);
+  A = await hw.A(); ok(A.cur === ccode && !(await xw.$('.ca-welcome')), 'sign-in from the start screen opens the cabinet');
+  const xw2 = await open('', await b.newContext({ viewport: { width: 390, height: 844 } }).then(async c => { await c.addInitScript(() => localStorage.setItem('coachapp-welcome-test', '1')); return c }));
+  await xw2.waitForSelector('[data-act="w-demo"]'); await H(xw2).act('w-demo'); await xw2.waitForFunction(() => (JSON.parse(localStorage.getItem('coachapp-accounts-v1') || '{}') || {}).demoOk === true, null, { timeout: 3000 }).catch(() => {}); ok(!(await xw2.$('.ca-welcome')) && !!(await xw2.$('.ca-tabbar')), '«Посмотреть демо» opens the demo');
+  await xw2.reload(); await xw2.waitForTimeout(500); ok(!(await xw2.$('.ca-welcome')), 'demo choice remembered');
+
+  // 11. e-mail confirmation on: coach signs up, confirms by the link, the cabinet is created then
+  CONFIRM = true;
+  const xc = await open(); const hc = H(xc);
+  await hc.prof(); await hc.act('new-space'); await xc.fill('#sh-name', 'Новый Коуч'); await xc.fill('#sh-email', 'new@test.ru'); await xc.fill('#sh-pw', 'newpw33'); await hc.ok_(); await xc.waitForTimeout(500);
+  sh = await hc.sheet(); ok(sh.includes('Подтвердите почту') && sh.includes('new@test.ru') && sh.includes('кабинет будет создан'), 'sign-up shows «Подтвердите почту»');
+  ok(/index\.html$/.test(users['new@test.ru'].redirect || ''), 'confirmation link returns to the app');
+  ok(!Object.values(spaces).some(x => x.owner === users['new@test.ru'].id), 'no cabinet before confirmation');
+  await xc.screenshot({ path: SHOT + 'p20-7-confirm.png' });
+  await hc.act('pw-other'); await xc.fill('#sh-email', 'new@test.ru'); await xc.fill('#sh-pw', 'newpw33'); await hc.ok_(); await xc.waitForTimeout(400);
+  ok((await hc.sheet()).includes('ещё не подтверждена'), 'sign-in before confirming explains it');
+  users['new@test.ru'].unconfirmed = false; const cs = sess(users['new@test.ru'].id);
+  const xc2 = await open('#access_token=' + cs.access_token + '&expires_in=3600&refresh_token=' + cs.refresh_token + '&token_type=bearer&type=signup', await seeded(await dumpLS(xc))); await xc2.waitForFunction(() => /кабинет создан/.test(document.body.textContent), null, { timeout: 5000 }).catch(() => {});
+  const nsp = Object.keys(spaces).find(k => spaces[k].owner === users['new@test.ru'].id);
+  if (!(nsp && (await H(xc2).A()).cur === nsp)) console.log('DBGC', nsp, JSON.stringify(await H(xc2).A()).slice(0,300), await xc2.evaluate(() => localStorage.getItem('coachapp-pending')), (await H(xc2).txt()).slice(0,200));
+  ok(!!nsp && (await H(xc2).A()).cur === nsp, 'after the link the cabinet is created, claimed and opened');
+  CONFIRM = false;
 
   ok(errs.length === 0, 'no page errors ' + errs.join(' | '));
   await b.close();

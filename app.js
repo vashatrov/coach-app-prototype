@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v35 · 14 декабря 2026';
+var VERSION='v36 · 15 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -115,9 +115,10 @@ function auToken(){if(!AU)return Promise.resolve(null);if(Date.now()<AU.exp)retu
     function(e){auRef=null;if(e.status>=400&&e.status<500&&AU&&AU.rt===rt){auSave(null);safeRender()}return null})}
   return auRef}
 function signIn(email,pw){return authFetch('token?grant_type=password','POST',{email:email,password:pw}).then(function(j){auSave(auFrom(j,email));return AU})}
-function signUp(email,pw){return authFetch('signup','POST',{email:email,password:pw}).then(function(j){var x=auFrom(j,email);if(x)auSave(x);return x})}
+function signUp(email,pw){return authFetch('signup?redirect_to='+encodeURIComponent(baseUrl()),'POST',{email:email,password:pw}).then(function(j){var x=auFrom(j,email);if(x)auSave(x);return x})}
 function signOut(){var t=AU&&AU.at;auSave(null);if(t)authFetch('logout','POST',null,t).catch(function(){})}
 function setPassword(pw){return auToken().then(function(t){if(!t)throw new Error('Войдите ещё раз');return authFetch('user','PUT',{password:pw},t)})}
+function resendConfirm(email){return authFetch('resend?redirect_to='+encodeURIComponent(baseUrl()),'POST',{type:'signup',email:email})}
 function recoverPw(email){return authFetch('recover?redirect_to='+encodeURIComponent(baseUrl()),'POST',{email:email})}
 function authErr(e){var m=String(e&&e.message||''),c=String(e&&e.code||'');
   if(/invalid_credentials|Invalid login/i.test(c+m))return 'Неверная почта или пароль';
@@ -139,7 +140,7 @@ function rstLeft(email){var r=lsGet(RST_KEY);if(!r||r.email!==email)return 0;ret
 function rstMark(email,sec){lsSet(RST_KEY,{email:email,until:Date.now()+sec*1000})}
 function rstFmt(n){return Math.floor(n/60)+':'+pad(n%60)}
 function rstTick(){clearInterval(rstT);rstT=setInterval(function(){var sh=ui.sheet,b=document.getElementById('ca-rst');
-  if(!sh||sh.type!=='login'||sh.sent!=='reset'){clearInterval(rstT);return}var n=rstLeft(sh.email);
+  if(!sh||sh.type!=='login'||(sh.sent!=='reset'&&sh.sent!=='confirm')){clearInterval(rstT);return}var n=rstLeft(sh.email);
   if(b){b.disabled=n>0;b.textContent=n>0?'Отправить ещё раз через '+rstFmt(n):'Отправить письмо ещё раз'}if(!n)clearInterval(rstT)},1000)}
 function rstWait(e){var m=String(e&&e.message||''),c=String(e&&e.code||''),k=m.match(/after (\d+) seconds?/i);
   if(k)return {sec:Number(k[1]),hour:false};if(/over_email_send_rate_limit|email rate limit/i.test(c+m))return {sec:3600,hour:true};
@@ -149,6 +150,29 @@ function sendReset(sh){var em=sh.email;sh.busy=true;sh.err=null;render();
     function(e){sh.busy=false;var w=rstWait(e);
       if(w){sh.sent='reset';rstMark(em,w.sec);sh.err=w.hour?'Писем на этот адрес за последний час отправлено слишком много. Новое можно будет запросить позже. Ссылка из последнего письма по-прежнему работает: поищите его, в том числе в «Спаме».':'Письмо на этот адрес уже отправлено недавно. Новое можно запросить, когда закончится отсчёт. Пока проверьте почту, в том числе «Спам».';render();rstTick();return}
       render();toast(authErr(e),true)})}
+function loginWith(sh){var le=val('sh-email').toLowerCase(),lp=(document.getElementById('sh-pw')||{}).value||'';sh.email=le;
+  if(!validEmail(le))return toast('Укажите почту',true);if(lp.length<6)return toast('Пароль: не меньше 6 символов',true);
+  sh.busy=true;render();
+  (sh.mode==='up'?signUp(le,lp).catch(function(e){if(/user_already_exists|already registered/i.test(e.code+e.message))return signIn(le,lp);throw e}):signIn(le,lp)).then(function(x){
+    if(!x){pendSet(le);if(sh===ui.welcome){ui.sheet={type:'login',mode:'in',why:'plain'};sh.busy=false;sh=ui.sheet}confirmSent(sh,le);return 'wait'}
+    return afterLogin(sh)}).then(function(r){if(r==='wait')return;if(ui.sheet===sh)ui.sheet=null;sh.busy=false;render()},function(e){sh.busy=false;
+      if(/email_not_confirmed|not confirmed/i.test(String(e&&e.code)+String(e&&e.message))){if(sh===ui.welcome){ui.sheet={type:'login',mode:'in',why:'plain',email:le};sh=ui.sheet}sh.sent='confirm';sh.email=le;sh.err='Почта ещё не подтверждена. Найдите письмо или отправьте его ещё раз.';render();rstTick();return}
+      render();toast(authErr(e),true)})}
+function sendAsk(sh){var em=val('sh-email').toLowerCase();if(!validEmail(em))return toast('Укажите почту, на неё придёт ссылка',true);if(sh.busy)return;sh.email=em;
+  if(rstLeft(em)>0){sh.sent='reset';sh.err=null;render();rstTick();return}sendReset(sh)}
+function pwField(id,ph,ac,enter){return '<div class="ca-row ca-pwrow"><input class="ca-input" id="'+id+'" type="password" placeholder="'+ph+'" autocomplete="'+ac+'"'+(enter?' data-enter="'+enter+'"':'')+'>'+
+  '<button type="button" class="ca-eye" data-act="pw-eye" data-v="'+id+'" aria-label="Показать пароль" aria-pressed="false">'+ic.eye+'</button></div>'}
+/* start screen for a new device: sign-in first, demo on request */
+function welcomeOn(){return (location.protocol!=='file:'||lsGet('coachapp-welcome-test'))&&!AU&&acc().mode==='demo'&&!A.demoOk&&!A.list.some(function(x){return x.mode!=='demo'})}
+function welcomeHtml(){var w=ui.welcome=ui.welcome||{type:'login',mode:'in',why:'plain'};
+  return '<div class="ca-screen ca-welcome"><main class="ca-scroll"><div class="ca-wtop"><div class="ca-wlogo">'+ic.users+'</div><h1 class="ca-large" style="padding:0">Вход</h1><div class="ca-sub">Кабинет коуча и клиента</div></div>'+
+    group('','<div class="ca-row"><input class="ca-input" id="sh-email" type="email" placeholder="Почта" value="'+esc(w.email||'')+'" autocomplete="email" autocapitalize="off"></div>'+pwField('sh-pw','Пароль','current-password','w-login')+
+      '<button class="ca-row ca-accent ca-wmain" data-act="w-login"'+(w.busy?' disabled':'')+'><b>'+(w.busy?'Входим…':'Войти')+'</b></button>'+
+      '<button class="ca-row ca-accent" data-act="w-forgot">Забыли пароль?</button>')+
+    group('Нет аккаунта?','<button class="ca-row ca-accent" data-act="new-space"><span style="width:22px">'+ic.cloud+'</span><div class="ca-grow">Я коуч: создать кабинет</div>'+ic.chev+'</button>'+
+      '<div class="ca-row ca-sub" style="margin:0;display:block">Я клиент: откройте ссылку-приглашение от своего коуча, по ней вы попадёте в свой кабинет и придумаете пароль.</div>')+
+    group('','<button class="ca-row ca-accent" style="justify-content:center" data-act="w-demo">Посмотреть демо без входа</button>','В демо-режиме примеры хранятся только в этом браузере.')+
+    '<p class="ca-gf" style="text-align:center">Прототип '+VERSION+'</p></main></div>'}
 function validEmail(e){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)}
 function claimCur(){var a=acc();if(a.mode==='demo'||!AU)return Promise.resolve(false);
   return rpc(a.mode==='coach'?'ca_claim_space':'ca_claim_link',a.mode==='coach'?{p_code:a.code}:{p_ccode:a.ccode}).then(function(){a.own=AU.email;saveA();return true})}
@@ -156,9 +180,17 @@ function syncMe(){return rpc('ca_me',{}).then(function(rows){var first0=null;(ro
     var ex=A.list.filter(function(x){return x.id===r.code})[0];
     if(!ex){ex=r.role==='coach'?{id:r.code,mode:'coach',code:r.code,name:r.name||'Коуч'}:{id:r.code,mode:'client',ccode:r.code,cid:r.cid,name:r.name||'Клиент',coachName:r.coach_name||''};A.list.push(ex)}
     ex.own=AU&&AU.email;first0=first0||ex});saveA();return first0})}
+/* registration with e-mail confirmation: what to do once the address is confirmed (create a cabinet or claim this one) */
+var PEND_KEY='coachapp-pending';
+function pendSet(email){var a=acc(),sh=ui.sheet,x={email:email};if(sh&&sh.spaceName)x.space=sh.spaceName;else if(live()&&!a.own)x.claim={mode:a.mode,code:a.mode==='coach'?a.code:a.ccode};lsSet(PEND_KEY,x)}
+function runPending(){var x=lsGet(PEND_KEY);if(!x||!AU||x.email!==AU.email)return Promise.resolve(null);lsDel(PEND_KEY);
+  if(x.space){var code='k'+rnd();return rpc('ca_create_space',{p_code:code}).then(function(){return rpc('ca_claim_space',{p_code:code})}).then(function(){initSpace(code,x.space);return 'space'})}
+  if(x.claim)return rpc(x.claim.mode==='coach'?'ca_claim_space':'ca_claim_link',x.claim.mode==='coach'?{p_code:x.claim.code}:{p_ccode:x.claim.code}).then(function(){var a=A.list.filter(function(y){return y.id===x.claim.code})[0];if(a){a.own=AU.email;saveA()}return 'claim'},function(){return null});
+  return Promise.resolve(null)}
+function confirmSent(sh,email){sh.busy=false;sh.mode='in';sh.sent='confirm';sh.email=email;sh.err=null;sh.at=Date.now();rstMark(email,RST_GAP);render();rstTick()}
 function afterLogin(sh){var a=acc(),why=sh&&sh.why;
-  var p=why==='protect'&&live()&&!a.own?claimCur():Promise.resolve(false);
-  return p.then(function(cl0){return syncMe().then(function(f){
+  var p=runPending().then(function(r){if(r==='space')return 'space';return why==='protect'&&live()&&!acc().own?claimCur():false});
+  return p.then(function(cl0){if(cl0==='space'){ui.sheet=null;return}return syncMe().then(function(f){
     if(why==='join'&&sh.code){var j=A.list.filter(function(x){return x.id===sh.code})[0];if(j){switchTo(j.id);toast('Вы вошли');return}toast('Этот кабинет закреплён за другим аккаунтом',true);return}
     var mine=!!a.own&&a.own===(AU&&AU.email)&&A.list.indexOf(a)>=0;
     if(ui.sync==='auth'&&mine){ui.sync='ok';ui.sheet=null;refresh();toast('Вы вошли');return}
@@ -565,6 +597,7 @@ function I(p,fill){return '<svg viewBox="0 0 24 24" fill="'+(fill||'none')+'" st
 var ic={
  more:I('<circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/>'),
  back:I('<path d="M15 4.5 7.5 12l7.5 7.5" stroke-width="2.6"/>'),
+ eye:I('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),eyeOff:I('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="m4 4 16 16"/>'),
  chev:'<svg class="ca-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>',
  down:I('<path d="m6 9.5 6 6 6-6" stroke-width="2.6"/>'),
  plus:I('<path d="M12 5v14M5 12h14" stroke-width="2.2"/>'),
@@ -1741,8 +1774,21 @@ function sheetHtml(){
     foot=coach0?'Задание относится к проведённой сессии. Цель и дедлайн необязательны, шаги можно добавить в самом задании.':'Своё задание относится к последней проведённой сессии. Коуч его увидит.'}
   else if(sh.type==='client'){title='Новый клиент';content='<div class="ca-row"><input class="ca-input" id="sh-name" placeholder="Имя и фамилия" data-enter="sheet-ok" autocomplete="off"></div>'}
   else if(sh.type==='space'){title='Общий кабинет';content='<div class="ca-row"><input class="ca-input" id="sh-name" placeholder="Ваше имя" value="'+esc(S.coachName||'')+'" data-enter="sheet-ok" autocomplete="off"></div>'+
-      (AU?'<div class="ca-row ca-sub" style="margin:0">Кабинет будет закреплён за '+esc(AU.email)+'</div>':'<div class="ca-row"><input class="ca-input" id="sh-email" type="email" placeholder="Почта для входа" autocomplete="email" autocapitalize="off"></div><div class="ca-row"><input class="ca-input" id="sh-pw" type="password" placeholder="Пароль, от 6 символов" autocomplete="new-password" data-enter="sheet-ok"></div>');
+      (AU?'<div class="ca-row ca-sub" style="margin:0">Кабинет будет закреплён за '+esc(AU.email)+'</div>':'<div class="ca-row"><input class="ca-input" id="sh-email" type="email" placeholder="Почта для входа" autocomplete="email" autocapitalize="off"></div>'+pwField('sh-pw','Пароль, от 6 символов','new-password','sheet-ok')+'');
     foot=(AU?'':'По почте и паролю вы войдёте в кабинет с любого устройства, а без них его не откроет никто. ')+'Создадим пустой кабинет коуча с рабочим временем «будни 10–20», его можно поменять в настройках календаря. Потом добавьте клиента и отправьте ему приглашение. Демо-данные останутся на месте.'}
+  else if(sh.type==='login'&&sh.sent==='confirm'){var cl1=rstLeft(sh.email);title='Подтвердите почту';
+    content='<div class="ca-row" style="display:block;line-height:1.45"><div class="ca-head" style="margin-bottom:6px">Письмо для подтверждения отправлено</div><div>Адрес: <b>'+esc(sh.email||'')+'</b></div>'+(sh.at?'<div class="ca-sub">Отправлено в '+hm(new Date(sh.at))+'</div>':'')+'</div>'+
+      (sh.err?'<div class="ca-row ca-sub" style="margin:0;display:block;color:var(--orange,#c76a00)">'+esc(sh.err)+'</div>':'')+
+      '<div class="ca-row ca-sub" style="margin:0;display:block;line-height:1.45">1. Откройте почту на этом телефоне или компьютере и найдите письмо от <b>no-reply@shatrovphoto.ru</b>. Если его нет через пару минут, проверьте «Спам» и «Промоакции».<br>2. Нажмите ссылку в письме: приложение откроется, вы войдёте автоматически'+(sh.spaceName?', и кабинет будет создан':'')+'.</div>'+
+      '<button class="ca-row ca-accent" id="ca-rst" data-act="cf-resend"'+(cl1>0?' disabled':'')+'>'+(cl1>0?'Отправить ещё раз через '+rstFmt(cl1):'Отправить письмо ещё раз')+'</button>'+
+      '<button class="ca-row ca-accent" data-act="pw-other">Уже подтвердил(а): войти</button>';
+    foot='Без подтверждения войти нельзя: так мы знаем, что почта ваша и на неё придёт ссылка, если забудете пароль.'}
+  else if(sh.type==='login'&&sh.sent==='ask'){title='Сброс пароля';
+    content='<div class="ca-row ca-sub" style="margin:0;display:block;line-height:1.45">Пришлём на почту ссылку. По ней вы зададите новый пароль, старый перестанет действовать.</div>'+
+      '<div class="ca-row"><input class="ca-input" id="sh-email" type="email" placeholder="Почта" value="'+esc(sh.email||'')+'" autocomplete="email" autocapitalize="off" data-enter="sheet-ok"></div>'+
+      '<button class="ca-row ca-accent ca-wmain" data-act="sheet-ok"'+(sh.busy?' disabled':'')+'><b>'+(sh.busy?'Отправляем…':'Отправить ссылку для сброса')+'</b></button>'+
+      '<button class="ca-row ca-accent" data-act="pw-other">Я вспомнил пароль</button>';
+    foot='Письмо обычно приходит за минуту-две, иногда дольше. Повторно отправить можно раз в минуту.'}
   else if(sh.type==='login'&&sh.sent==='reset'){var rl=rstLeft(sh.email);title='Проверьте почту';
     content='<div class="ca-row" style="display:block;line-height:1.45"><div class="ca-head" style="margin-bottom:6px">Письмо '+(sh.err?'уже отправлено':'отправлено')+'</div>'+
       '<div>Адрес: <b>'+esc(sh.email||'')+'</b></div>'+(sh.at?'<div class="ca-sub">Отправлено в '+hm(new Date(sh.at))+'</div>':'')+'</div>'+
@@ -1753,14 +1799,14 @@ function sheetHtml(){
     foot='Повторно отправить письмо можно раз в минуту. Частые повторы сервер ненадолго блокирует.'}
   else if(sh.type==='login'){var up=sh.mode==='up';title=sh.why==='protect'?'Вход по паролю':up?'Регистрация':'Вход';
     content=(sh.why==='locked'||sh.why==='join'?'<div class="ca-row ca-sub" style="margin:0;display:block">Кабинет защищён паролем. Войдите в свой аккаунт.</div>':'')+
-      (sh.sent==='confirm'?'<div class="ca-row ca-sub" style="margin:0;display:block">Мы отправили письмо на '+esc(sh.email||'')+'. Подтвердите почту по ссылке из письма и войдите.</div>':'')+
+
       '<div class="ca-row"><input class="ca-input" id="sh-email" type="email" placeholder="Почта" value="'+esc(sh.email||'')+'" autocomplete="email" autocapitalize="off"></div>'+
-      '<div class="ca-row"><input class="ca-input" id="sh-pw" type="password" placeholder="'+(up?'Придумайте пароль, от 6 символов':'Пароль')+'" autocomplete="'+(up?'new-password':'current-password')+'" data-enter="sheet-ok"></div>'+
+      pwField('sh-pw',up?'Придумайте пароль, от 6 символов':'Пароль',up?'new-password':'current-password','sheet-ok')+
       '<button class="ca-row ca-accent" data-act="login-mode">'+(up?'Уже есть аккаунт? Войти':'Нет аккаунта? Зарегистрироваться')+'</button>'+
       (up?'':'<button class="ca-row ca-accent" data-act="pw-forgot">Забыли пароль?</button>');
     foot=sh.why==='protect'?(ui.role==='coach'?'После этого ссылка «Войти с другого устройства» без пароля не откроет кабинет. Клиенты входят по своим приглашениям, как раньше.':'Почта и пароль нужны, чтобы входить в кабинет с любого устройства. Ссылка-приглашение без пароля перестанет открывать ваши данные, даже у коуча.'):'Войдите, и на этом устройстве появятся все кабинеты, закреплённые за аккаунтом.'}
   else if(sh.type==='newpw'){title=sh.rec?'Новый пароль':'Сменить пароль';
-    content=(AU?'<div class="ca-row ca-sub" style="margin:0">'+esc(AU.email)+'</div>':'')+'<div class="ca-row"><input class="ca-input" id="sh-pw" type="password" placeholder="Новый пароль, от 6 символов" autocomplete="new-password"></div><div class="ca-row"><input class="ca-input" id="sh-pw2" type="password" placeholder="Повторите пароль" autocomplete="new-password" data-enter="sheet-ok"></div>';
+    content=(AU?'<div class="ca-row ca-sub" style="margin:0">'+esc(AU.email)+'</div>':'')+pwField('sh-pw','Новый пароль, от 6 символов','new-password')+pwField('sh-pw2','Повторите пароль','new-password','sheet-ok');
     foot='Пароль сменится на всех устройствах. Там, где вы уже вошли, вход сохранится.'}
   else if(sh.type==='day'){title=sh.pick?'Исключение':'Время на этот день';sh.edit=true;
     content=(sh.pick?field('С','<input class="ca-tin" type="date" id="sh-date" value="'+sh.k+'" min="'+todayKey()+'">')+field('По','<input class="ca-tin" type="date" id="sh-date2" value="'+(sh.k2||sh.k)+'" min="'+todayKey()+'">'):'<div class="ca-row"><span class="ca-grow">'+cap(dayLabel(sh.k))+'</span></div>')+
@@ -1775,7 +1821,7 @@ function sheetHtml(){
     foot='Отметьте дни, в которые работаете в это время. Перерыв необязателен, например обед. Если у дней разное время, добавьте несколько строк: «Пн, Ср, Пт 10–20» и «Сб 11–15».';
     if(sh.edit)extra='<section class="ca-group"><div class="ca-card"><button class="ca-row ca-red" style="justify-content:center" data-act="del-rule">Убрать эти дни из шаблона</button></div></section>';}
   else{title='Занятое время';content=field('С','<input class="ca-tin" type="time" id="sh-from" step="900" value="'+sh.from+'">')+field('До','<input class="ca-tin" type="time" id="sh-to" step="900" value="'+sh.to+'">');foot=dayLabel(sh.k)+'. В это время записаться к вам будет нельзя.'}
-  var ok=sh.type==='login'?(sh.sent==='reset'?'Ко входу':sh.mode==='up'?'Готово':'Войти'):sh.type==='newpw'?'Сохранить':sh.type==='npkg'?'Добавить':sh.type==='space'?'Создать':sh.type==='client'||!sh.edit?'Добавить':'Готово';
+  var ok=sh.type==='login'?(sh.sent==='confirm'?'Ко входу':sh.sent==='ask'?'Отправить':sh.sent==='reset'?'Ко входу':sh.mode==='up'?'Готово':'Войти'):sh.type==='newpw'?'Сохранить':sh.type==='npkg'?'Добавить':sh.type==='space'?'Создать':sh.type==='client'||!sh.edit?'Добавить':'Готово';
   if(sh.busy)ok='…';
   return '<div class="ca-ov" data-act="close"><div class="ca-sheet"><div class="ca-grab"></div><div class="ca-sheetbar"><div style="justify-self:start">'+navBtn('close','Отмена')+'</div><div class="ca-nav-t">'+title+'</div><div style="justify-self:end">'+navBtn('sheet-ok','<b>'+ok+'</b>')+'</div></div>'+group('',content,foot)+extra+'</div></div>';
 }
@@ -1894,6 +1940,9 @@ function editing(){var el=document.activeElement;return el&&(el.tagName==='TEXTA
 function safeRender(){if(editing()){deferred=true;return}render()}
 function render(){
   var app=document.getElementById('ca-app');if(!app)return;deferred=false;
+  if(welcomeOn()){var wv={};Array.prototype.forEach.call(app.querySelectorAll('.ca-welcome input[id^="sh-"]'),function(e){wv[e.id]=e.value});
+    app.innerHTML=welcomeHtml()+sheetHtml()+(ui.toast?'<div class="ca-toast'+(ui.toast.warn?' warn':'')+'">'+(ui.toast.warn?ic.warn:ic.check)+ui.toast.text+'</div>':'');
+    Object.keys(wv).forEach(function(id){var e=app.querySelector('.ca-welcome #'+id);if(e&&wv[id])e.value=wv[id]});return}
   var top=ui.stack[ui.stack.length-1],sc,key;
   if(S&&!S.loading&&FEED.key!==feedKey())feedSync(true);
   var nk=top?top.type+(top.c||'')+(top.s||top.t||top.n||top.g||''):ui.role+ui.tab[ui.role];if(nk!==ui.navKey){ui.navKey=nk;ui.viewStart=Date.now();ui.keep={};ui.more={};ui.fbJust=null;if(!top||top.type!=='review')ui.rvd=null}
@@ -1971,14 +2020,18 @@ function joinCoach(code){
 function createSpace(name,email,pw){
   var code='k'+rnd();ui.sheet.busy=true;render();
   var au=AU?Promise.resolve(AU):signUp(email,pw).catch(function(e){if(/user_already_exists|already registered/i.test(e.code+e.message))return signIn(email,pw);throw e});
-  au.then(function(x){if(!x){var er=new Error('confirm');er.confirm=true;throw er}return rpc('ca_create_space',{p_code:code})}).then(function(){return rpc('ca_claim_space',{p_code:code})}).then(function(){
+  au.then(function(x){if(!x){var er=new Error('confirm');er.confirm=true;throw er}return rpc('ca_create_space',{p_code:code})}).then(function(){return rpc('ca_claim_space',{p_code:code})}).then(function(){initSpace(code,name)
+  }).catch(function(e){if(ui.sheet)ui.sheet.busy=false;if(e&&e.confirm){ui.sheet={type:'login',mode:'in',why:'plain',spaceName:name};pendSet(email);confirmSent(ui.sheet,email);return}
+    if(/email_not_confirmed|not confirmed/i.test(String(e&&e.code)+String(e&&e.message))){ui.sheet={type:'login',mode:'in',why:'plain',spaceName:name};pendSet(email);ui.sheet.sent='confirm';ui.sheet.email=email;ui.sheet.err='Почта ещё не подтверждена. Найдите письмо или отправьте его ещё раз.';render();rstTick();return}
+    toast(e&&e.status?authErr(e):'Не удалось создать. Проверьте интернет или VPN',true)});
+}
+function initSpace(code,name){
     A.list.push({id:code,mode:'coach',code:code,name:name,own:AU.email});A.cur=code;saveA();
     stopLive();ui.stack=[];ui.sheet=null;ui.tab={coach:ui.nd?'today':'clients',client:'home'};ui.role='coach';ui.sync='ok';
     S=emptyS();S.coachName=name;S.settings={duration:60,buffer:0};S.intake=defIntake();
     S.settings.week=[{id:uid(),days:[0,1,2,3,4],from:'10:00',to:'20:00'}];
     put('profile');
     startLive();render();toast('Кабинет создан');
-  }).catch(function(e){if(ui.sheet)ui.sheet.busy=false;if(e&&e.confirm){ui.sheet={type:'login',mode:'in',why:'plain',email:email,sent:'confirm'};render();return}toast(e&&e.status?authErr(e):'Не удалось создать. Проверьте интернет или VPN',true)});
 }
 function baseUrl(){return location.origin+location.pathname}
 function copyText(t,msg){msg=msg||'Ссылка скопирована';
@@ -2025,8 +2078,14 @@ function act(a,d){
   case 'forget':ui.sheet={type:'forget'};break;
   case 'login':ui.sheet={type:'login',mode:d.v==='up'?'up':'in',why:d.w||'plain',email:AU?AU.email:''};break;
   case 'login-mode':if(!ui.sheet)return;ui.sheet.email=val('sh-email');ui.sheet.mode=ui.sheet.mode==='up'?'in':'up';ui.sheet.sent=null;break;
-  case 'pw-forgot':var fe=val('sh-email').toLowerCase(),fs=ui.sheet;if(!validEmail(fe))return toast('Сначала укажите почту, на неё придёт письмо',true);if(fs.busy)return;fs.email=fe;
-    if(rstLeft(fe)>0){fs.sent='reset';fs.err=null;render();rstTick();return}sendReset(fs);return;
+  case 'pw-forgot':var fs=ui.sheet;if(!fs||fs.busy)return;fs.email=val('sh-email').toLowerCase()||fs.email;fs.sent='ask';fs.err=null;break;
+  case 'pw-eye':var pe=document.getElementById(d.v),pb=document.querySelector('[data-act="pw-eye"][data-v="'+d.v+'"]');if(!pe)return;var shw=pe.type==='password';pe.type=shw?'text':'password';
+    if(pb){pb.innerHTML=shw?ic.eyeOff:ic.eye;pb.setAttribute('aria-pressed',String(shw));pb.setAttribute('aria-label',shw?'Скрыть пароль':'Показать пароль')}pe.focus();return;
+  case 'w-login':loginWith(ui.welcome);return;
+  case 'w-forgot':ui.sheet={type:'login',mode:'in',why:'plain',sent:'ask',email:val('sh-email').toLowerCase()};break;
+  case 'w-demo':A.demoOk=true;saveA();break;
+  case 'cf-resend':var cs4=ui.sheet;if(!cs4||cs4.busy||rstLeft(cs4.email)>0)return;cs4.busy=true;
+    resendConfirm(cs4.email).then(function(){confirmSent(cs4,cs4.email)},function(e){cs4.busy=false;var w=rstWait(e);if(w){rstMark(cs4.email,w.sec);cs4.err='Письмо уже отправлено недавно. Новое можно запросить, когда закончится отсчёт.';render();rstTick();return}render();toast(authErr(e),true)});return;
   case 'pw-resend':var rs2=ui.sheet;if(!rs2||rs2.busy||rstLeft(rs2.email)>0)return;sendReset(rs2);return;
   case 'pw-other':if(!ui.sheet)return;ui.sheet.sent=null;ui.sheet.err=null;ui.sheet.mode='in';break;
   case 'pw-change':ui.sheet={type:'newpw'};break;
@@ -2277,13 +2336,10 @@ function sheetOk(){
     var np3={id:'pk-'+uid(),name:sh.tar&&pn3===sh.n?sh.name||'':'',n:pn3,dur:sh.dur||S.settings.duration,price:pp3,at:pa3,paid:!!(pd3&&pd3.checked)};np3.paidAt=np3.paid?isoNow():null;pc3.pkgs=pkgOf(pc3).concat([np3]);put('client',pc3);ui.sheet=null;toast('Пакет добавлен');return}
   if(sh.type==='space'){var sn=val('sh-name');if(!sn)return toast('Укажите имя',true);var se=AU?'':val('sh-email').toLowerCase(),sp=AU?'':(document.getElementById('sh-pw')||{}).value||'';
     if(!AU&&!validEmail(se))return toast('Укажите почту',true);if(!AU&&sp.length<6)return toast('Пароль: не меньше 6 символов',true);createSpace(sn,se,sp);return}
+  if(sh.type==='login'&&sh.sent==='confirm'){sh.sent=null;sh.err=null;sh.mode='in';render();return}
   if(sh.type==='login'&&sh.sent==='reset'){sh.sent=null;sh.err=null;sh.mode='in';render();return}
-  if(sh.type==='login'){var le=val('sh-email').toLowerCase(),lp=(document.getElementById('sh-pw')||{}).value||'';sh.email=le;
-    if(!validEmail(le))return toast('Укажите почту',true);if(lp.length<6)return toast('Пароль: не меньше 6 символов',true);
-    sh.busy=true;render();
-    (sh.mode==='up'?signUp(le,lp).catch(function(e){if(/user_already_exists|already registered/i.test(e.code+e.message))return signIn(le,lp);throw e}):signIn(le,lp)).then(function(x){
-      if(!x){sh.busy=false;sh.mode='in';sh.sent='confirm';render();return}
-      return afterLogin(sh)}).then(function(){if(ui.sheet===sh)ui.sheet=null;render()},function(e){sh.busy=false;render();toast(e&&e.status?authErr(e):authErr(e),true)});return}
+  if(sh.type==='login'&&sh.sent==='ask'){sendAsk(sh);return}
+  if(sh.type==='login'){loginWith(sh);return}
   if(sh.type==='newpw'){var n1=(document.getElementById('sh-pw')||{}).value||'',n2=(document.getElementById('sh-pw2')||{}).value||'';
     if(n1.length<6)return toast('Пароль: не меньше 6 символов',true);if(n1!==n2)return toast('Пароли не совпадают',true);
     sh.busy=true;render();setPassword(n1).then(function(){ui.sheet=null;toast('Пароль изменён');if(sh.rec)syncMe().then(function(f){if(f&&acc().mode==='demo')switchTo(f.id)},function(){})},function(e){sh.busy=false;render();toast(authErr(e),true)});return}
@@ -2457,7 +2513,8 @@ function authHash(h){
   var x={email:'',at:q.access_token,rt:q.refresh_token,exp:Date.now()+((Number(q.expires_in)||3600)-60)*1000};auSave(x);
   authFetch('user','GET',null,x.at).then(function(u){if(AU&&AU.at===x.at){AU.email=(u&&u.email)||'';auSave(AU)}
     if(q.type==='recovery'){ui.sheet={type:'newpw',rec:true};render();return}
-    return syncMe().then(function(f){if(f&&acc().mode==='demo')switchTo(f.id);toast('Почта подтверждена, вы вошли')})}).catch(function(){toast('Не получилось войти по ссылке. Попробуйте ещё раз',true)})}
+    return runPending().then(function(r){if(r==='space'){toast('Почта подтверждена, кабинет создан');return}
+      return syncMe().then(function(f){if(f&&(acc().mode==='demo'||r==='claim'))switchTo(r==='claim'?acc().id:f.id);ui.sheet=null;toast('Почта подтверждена, вы вошли')})})}).catch(function(){toast('Не получилось войти по ссылке. Попробуйте ещё раз',true)})}
 function boot(){
   loadS();render();
   var h=location.hash||'';if(/access_token=|error_description=|error_code=/.test(h)){authHash(h);return}

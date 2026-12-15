@@ -512,3 +512,12 @@ button.ca-step.ca-more{font-size:14px}
 .ca-nd .ca-ndtitle .ca-row:first-child{padding-top:14px}
 #ca-app button.ca-row:disabled{opacity:.45;cursor:default}
 #ca-app .ca-rolesw{padding:8px 12px}#ca-app .ca-rolesw .ca-seg{width:100%}#ca-app .ca-rolesw .ca-seg button{flex:1;padding:8px 11px;font-size:15px}
+#ca-app .ca-pwrow{gap:6px}
+#ca-app .ca-pwrow .ca-input{flex:1;min-width:0}
+#ca-app .ca-eye{flex:none;width:36px;height:36px;display:flex;align-items:center;justify-content:center;color:var(--sec);border-radius:8px}
+#ca-app .ca-eye svg{width:22px;height:22px}
+#ca-app .ca-eye:active{background:var(--fill)}
+#ca-app .ca-wmain{justify-content:center}
+#ca-app .ca-welcome .ca-wtop{display:flex;flex-direction:column;align-items:center;gap:6px;padding:48px 16px 18px;text-align:center}
+#ca-app .ca-wlogo{width:64px;height:64px;border-radius:18px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center}
+#ca-app .ca-wlogo svg{width:34px;height:34px}
