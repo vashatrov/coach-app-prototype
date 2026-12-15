@@ -521,3 +521,7 @@ button.ca-step.ca-more{font-size:14px}
 #ca-app .ca-welcome .ca-wtop{display:flex;flex-direction:column;align-items:center;gap:6px;padding:48px 16px 18px;text-align:center}
 #ca-app .ca-wlogo{width:64px;height:64px;border-radius:18px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center}
 #ca-app .ca-wlogo svg{width:34px;height:34px}
+/* v38: psychologist cabinet has its own author colour */
+#ca-root .ca-psy{--coach:#5B7A99;--coach-soft:rgba(91,122,153,0.09);--coach-prep:rgba(91,122,153,0.14)}
+#ca-root.ca-dark .ca-psy,#ca-root.th-graphite .ca-psy,#ca-root.th-mocha .ca-psy{--coach:#93AECB;--coach-soft:rgba(147,174,203,0.12);--coach-prep:rgba(147,174,203,0.18)}
+.ca-role.psy{background:rgba(91,122,153,0.14);color:#5B7A99}
