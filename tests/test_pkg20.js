@@ -46,7 +46,7 @@ async function handle(r) {
     if (gt === 'refresh_token') { const id = tokens[body.refresh_token]; if (!id) return json(400, { error_code: 'refresh_token_not_found', msg: 'Invalid Refresh Token' }); delete tokens[body.refresh_token]; return json(200, sess(id)) }
   }
   if (p === 'user') { if (!uid) return json(401, { msg: 'no' }); const em = Object.keys(users).find(e => users[e].id === uid);
-    if (req.method() === 'PUT') { if (body.password.length < 6) return json(422, { error_code: 'weak_password', msg: 'weak' }); users[em].pw = body.password } return json(200, { id: uid, email: em, user_metadata: users[em].meta || {} }) }
+    if (req.method() === 'PUT') { if (body.data) users[em].meta = Object.assign({}, users[em].meta, body.data); if (body.password !== undefined) { if (body.password.length < 6) return json(422, { error_code: 'weak_password', msg: 'weak' }); users[em].pw = body.password } } return json(200, { id: uid, email: em, user_metadata: users[em].meta || {} }) }
   if (p.startsWith('recover') && rateLimit) return json(429, { error_code: 'over_email_send_rate_limit'.slice(0, 0) + 'over_request_rate_limit', msg: 'For security purposes, you can only request this after 45 seconds.' });
   if (p.startsWith('recover')) { recovers.push([body.email, u.searchParams.get('redirect_to')]); return json(200, {}) }
   if (p === 'logout') return r.fulfill({ status: 204, headers: CORS, body: '' });
@@ -266,6 +266,26 @@ ok(await x4.$eval('#ca-rst', e => e.disabled && /через [01]:\d\d/.test(e.te
     await xs.click('.ca-ov [data-act="pw-eye"]'); ok(await xs.$eval('.ca-ov #sh-pw', e => e.type) === 'text', 'eye works in the sheet over the start screen');
     await hs.ok_(); await xs.waitForTimeout(600);
     ok(!!users['start@test.ru'], 'registration from the start screen reads the sheet fields') }
+
+  // 15. «Убрать из списка»: an extra client cabinet of the account is hidden on all devices, the coach's data stays
+  { spaces.kOLDZH000000000000000 = { owner: null }; items.kOLDZH000000000000000 = { profile: { id: 'profile', kind: 'profile', data: { coachName: 'Евгений Б' } }, vo: { id: 'vo', kind: 'client', data: { name: 'Вова старый' } } };
+    spaces.kNEWZH000000000000000 = { owner: null }; items.kNEWZH000000000000000 = { profile: { id: 'profile', kind: 'profile', data: { coachName: 'Евгений Бобров' } }, vn: { id: 'vn', kind: 'client', data: { name: 'Вова новый' } } };
+    users['vova@test.ru'] = { id: 'u' + (nid++), pw: 'vovapw1', meta: {} }; const vid = users['vova@test.ru'].id;
+    links.cOLDV000000000000000 = { space: 'kOLDZH000000000000000', cid: 'vo', owner: vid }; links.cNEWV000000000000000 = { space: 'kNEWZH000000000000000', cid: 'vn', owner: vid };
+    const xv = await open('', await seeded({ 'coachapp-welcome-test': '1' })); const hv = H(xv);
+    await xv.fill('#sh-email', 'vova@test.ru'); await xv.fill('#sh-pw', 'vovapw1'); await hv.act('w-login'); await xv.waitForTimeout(800);
+    A = await hv.A(); ok(A.list.filter(x => x.mode === 'client').length === 2, 'two client cabinets after sign-in');
+    if ((await hv.A()).cur === 'cOLDV000000000000000') { await xv.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'switch'; b.dataset.v = 'cNEWV000000000000000'; document.querySelector('#ca-app').appendChild(b); b.click() }); await xv.waitForTimeout(500) }
+    await xv.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'hide-list'; document.querySelector('#ca-app').appendChild(b); b.click() }); await xv.waitForTimeout(300);
+    sh = await hv.sheet(); ok(sh.includes('Убрать из списка') && sh.includes('Евгений Б') && !sh.includes('Вова новый'), 'hide list shows the other cabinet with the full coach name');
+    await xv.screenshot({ path: SHOT + 'p20-10-hide.png' });
+    await hv.act('acc-hide', '[data-v="cOLDV000000000000000"]'); await hv.act('confirm-hide'); await xv.waitForTimeout(500);
+    A = await hv.A(); ok(!A.list.some(x => x.id === 'cOLDV000000000000000') && (users['vova@test.ru'].meta.ca_hidden || []).includes('cOLDV000000000000000') && !!items.kOLDZH000000000000000.vo, 'hidden: gone from the list, saved in the account, coach data kept');
+    const xv2 = await open('', await seeded({ 'coachapp-welcome-test': '1' })); const hv2 = H(xv2);
+    await xv2.fill('#sh-email', 'vova@test.ru'); await xv2.fill('#sh-pw', 'vovapw1'); await hv2.act('w-login'); await xv2.waitForTimeout(800);
+    ok(!(await hv2.A()).list.some(x => x.id === 'cOLDV000000000000000'), 'another device does not show the hidden cabinet');
+    await hv2.prof(); ok((await hv2.txt()).includes('Вернуть скрытые кабинеты (1)'), 'profile offers to return hidden cabinets');
+    await hv2.act('unhide'); await xv2.waitForTimeout(600); ok((await hv2.A()).list.some(x => x.id === 'cOLDV000000000000000'), 'returned') }
 
   ok(errs.length === 0, 'no page errors ' + errs.join(' | '));
   await b.close();

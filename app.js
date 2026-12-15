@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v42 · 15 декабря 2026';
+var VERSION='v43 · 15 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -176,10 +176,14 @@ function welcomeHtml(){var w=ui.welcome=ui.welcome||{type:'login',mode:'in',why:
 function validEmail(e){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)}
 function claimCur(){var a=acc();if(a.mode==='demo'||!AU)return Promise.resolve(false);
   return rpc(a.mode==='coach'?'ca_claim_space':'ca_claim_link',a.mode==='coach'?{p_code:a.code}:{p_ccode:a.ccode}).then(function(){a.own=AU.email;saveA();return true})}
-function syncMe(){return rpc('ca_me',{}).then(function(rows){var first0=null;(rows||[]).forEach(function(r){
+/* v43: cabinets hidden by the user («Убрать из списка»): kept in the account (user_metadata.ca_hidden), the coach's data stays */
+function hidList(){return (AU&&AU.hidden)||[]}
+function hiddenGet(){return auToken().then(function(t){if(!t)return [];return authFetch('user','GET',null,t).then(function(u){var h=(u&&u.user_metadata&&u.user_metadata.ca_hidden)||[];if(AU){AU.hidden=h;auSave(AU)}return h})}).catch(function(){return hidList()})}
+function hiddenSet(h){return auToken().then(function(t){if(!t)throw new Error('Войдите ещё раз');return authFetch('user','PUT',{data:{ca_hidden:h}},t)}).then(function(){if(AU){AU.hidden=h;auSave(AU)}})}
+function syncMe(){return hiddenGet().then(function(hid){return rpc('ca_me',{}).then(function(rows){var first0=null;if(hid.length){A.list=A.list.filter(function(x){return x.id===A.cur||hid.indexOf(x.id)<0})}(rows||[]).forEach(function(r){if(hid.indexOf(r.code)>=0)return;
     var ex=A.list.filter(function(x){return x.id===r.code})[0];
     if(!ex){ex=r.role==='coach'?{id:r.code,mode:'coach',code:r.code,name:r.name||'Коуч'}:{id:r.code,mode:'client',ccode:r.code,cid:r.cid,name:r.name||'Клиент',coachName:r.coach_name||''};A.list.push(ex)}
-    ex.own=AU&&AU.email;first0=first0||ex});saveA();return first0})}
+    ex.own=AU&&AU.email;first0=first0||ex});saveA();return first0})})}
 /* registration with e-mail confirmation: what to do once the address is confirmed (create a cabinet or claim this one) */
 var PEND_KEY='coachapp-pending';
 /* v37: the pending step is also stored in the account (user_metadata.ca_pend), because the link from the letter often opens in another browser (the mail app's) */
@@ -812,7 +816,7 @@ function meChip(){
 function accLabel(a){
   if(a.mode==='demo')return {name:'Демо-режим',role:'demo',extra:'Тестовые данные в этом браузере'};
   if(a.mode==='coach')return isPsyAcc(a)?{name:a.name||'Психолог',role:'psy',extra:'кабинет психолога'}:{name:a.name||'Коуч',role:'coach',extra:'общий кабинет'};
-  return {name:a.name||'Клиент',role:'client',extra:a.coachName?(a.spec==='psy'?'психолог ':'коуч ')+first(a.coachName):''};
+  return {name:a.name||'Клиент',role:'client',extra:a.coachName?(a.spec==='psy'?'психолог ':'коуч ')+a.coachName:''};
 }
 
 /* coach screens */
@@ -1643,6 +1647,7 @@ function loginGroup(a){
   var row=function(act,label,cls,v,w){return '<button class="ca-row '+(cls||'ca-accent')+'" data-act="'+act+'"'+(v?' data-v="'+v+'"':'')+(w?' data-w="'+w+'"':'')+'><span style="width:22px">'+ic.person+'</span><div class="ca-grow">'+label+'</div>'+ic.chev+'</button>'};
   if(AU){var rows='<div class="ca-row"><div class="ca-grow">Аккаунт<div class="ca-sub">'+esc(AU.email)+'</div></div></div>';
     if(a.mode!=='demo'&&!a.own)rows+=row('claim','Закрепить этот кабинет за аккаунтом');
+    if(hidList().length)rows+=row('unhide','Вернуть скрытые кабинеты ('+hidList().length+')');
     rows+=row('pw-change','Сменить пароль')+row('signout','Выйти из аккаунта','ca-red');
     return group('Вход',rows,a.mode!=='demo'&&!a.own?'Этот кабинет пока открывается по ссылке без пароля. Закрепите его, и открыть его сможете только вы.':'Кабинеты аккаунта открываются только после входа по почте и паролю.')}
   if(a.mode==='demo')return group('Вход',row('login','Войти по почте и паролю','','in','plain'),'Если у вас уже есть кабинет с паролем, войдите, и он появится на этом устройстве.');
@@ -1677,6 +1682,7 @@ function accSheet(){
   if(psys.length)content+=group('Войти как психолог',psys.join(''));
   if(clients.length)content+=group('Войти как клиент',clients.join(''),a.mode==='demo'?'В демо-режиме можно посмотреть приложение глазами коуча или любого клиента.':'');
   if(other.length)content+=group('Другое',other.join(''));
+  if(A.list.some(function(x){return x.id!==a.id&&x.mode!=='demo'}))content+=group('','<button class="ca-row ca-accent ca-wmain" data-act="hide-list">Убрать лишний кабинет из списка</button>');
   content+=group('',(AU?'':'<button class="ca-row ca-accent" data-act="login" data-v="in" data-w="plain"><span style="width:22px">'+ic.link+'</span><div class="ca-grow">Войти по почте и паролю</div>'+ic.chev+'</button>')+'<button class="ca-row ca-accent" data-act="tab" data-v="settings"><span style="width:22px">'+ic.person+'</span><div class="ca-grow">Мой профиль</div>'+ic.chev+'</button>');
   return keepText(bigSheet('Кто в приложении',null,'Готово',content));
 }
@@ -1690,6 +1696,11 @@ function nsessSheet(cid,k,t){var n=new Date(),m=t!=null?t:(k===todayKey()?Math.m
 function sheetHtml(){
   var sh=ui.sheet;if(!sh)return '';
   if(sh.type==='acc')return accSheet();
+  if(sh.type==='hidelist'){var cu=acc(),rows=A.list.filter(function(x){return x.id!==cu.id&&x.mode!=='demo'}).map(function(x){var l=accLabel(x);
+      return '<div class="ca-row">'+avatar(l.name,40,l.role==='psy'?'coach':l.role)+'<div class="ca-grow"><div>'+esc(l.name)+'</div><div class="ca-sub">'+(x.mode==='client'?(x.coachName?'коуч '+esc(x.coachName):'клиент'):esc(l.extra))+'</div></div><button class="ca-pill-btn ca-red" data-act="acc-hide" data-v="'+esc(x.id)+'">Убрать</button></div>'}).join('');
+    return bigSheet('Убрать из списка',null,'Готово',group('',rows||'<div class="ca-row ca-sub">Убирать нечего</div>','Кабинет пропадёт из списка «Кто в приложении» на всех ваших устройствах. Данные у коуча останутся, вернуть можно в Профиле.'))}
+  if(sh.type==='hide'){var hx=A.list.filter(function(x){return x.id===sh.id})[0];if(!hx)return '';var hl=accLabel(hx);
+    return actSheet('Убрать «'+esc(hl.name)+'» из списка?',hx.mode==='client'&&hx.coachName?' Коуч '+esc(hx.coachName)+'.':'','<button class="danger" data-act="confirm-hide">Убрать</button>')}
   if(sh.type==='img')return imgSheet();
   if(sh.type==='ndsm'){var qc=cl(sh.c),qs=qc&&find(qc.sessions,sh.s);if(!qs)return '';return actSheet('Сессия',fmtS(qs),ndSessMenuItems(qc,qs))}
   if(sh.type==='ndcm'){var mc=cl(sh.c);if(!mc)return '';return actSheet(esc(mc.name),'','<button data-act="open-about" data-c="'+mc.id+'">'+ic.pen+'Имя, анкета и данные</button>'+(acc().mode==='coach'?'<button data-act="invite" data-c="'+mc.id+'">'+ic.link+(S.links[mc.id]?'Ссылка-приглашение':'Пригласить в приложение')+'</button>':'')+'<button data-act="every-menu" data-c="'+mc.id+'">'+ic.clock+'Частота встреч</button>'+(mc.archived?'<button data-act="unarch-cl" data-c="'+mc.id+'">'+ic.box+'Вернуть из архива</button>':'<button class="ca-red" data-act="arch-cl" data-c="'+mc.id+'">'+ic.box+'Убрать в архив</button>'))}
@@ -2101,6 +2112,12 @@ function act(a,d){
   case 'nds-nopkg':var nk0=c&&find(c.sessions,d.s);ui.sheet=null;if(!nk0)break;nk0.nopkg=!nk0.nopkg;put('session',nk0,c);break;
   case 'close':if(ui.sheet&&ui.sheet.busy)return;ui.sheet=null;break;
   case 'switch':if(d.v==='demo'){A.demoOk=true;saveA()}switchTo(d.v);return;
+  case 'hide-list':ui.sheet={type:'hidelist'};break;
+  case 'acc-hide':ui.sheet={type:'hide',id:d.v};break;
+  case 'confirm-hide':var hid0=ui.sheet&&ui.sheet.id,hx0=A.list.filter(function(x){return x.id===hid0})[0];if(!hx0||hx0.id===A.cur){ui.sheet=null;render();return}
+    var dropH=function(){lsDel(CACHE+hx0.id);feedReset(hx0.id+'-');A.list=A.list.filter(function(x){return x.id!==hx0.id});saveA();ui.sheet={type:'hidelist'};render();toast('Убрано из списка')};
+    if(hx0.own&&AU){ui.sheet=null;render();hiddenSet(hidList().filter(function(x){return x!==hx0.id}).concat([hx0.id])).then(dropH,function(e){toast(authErr(e),true)})}else dropH();return;
+  case 'unhide':hiddenSet([]).then(function(){return syncMe()}).then(function(){toast('Скрытые кабинеты вернулись в список');render()},function(e){toast(authErr(e),true)});return;
   case 'demo-exit':if(AU){syncMe().then(function(f){if(f)switchTo(f.id);else{ui.sheet={type:'space'};render()}},function(){toast('Нет связи с сервером',true)});return}
     A.demoOk=false;saveA();ui.stack=[];ui.sheet=null;ui.welcome=null;render();return;
   case 'role-sw':if(accRole(acc())===d.v)return;var rl=roleAccs(d.v);if(rl.length>1&&!roleTarget(d.v).used){ui.sheet={type:'acc'};break}
