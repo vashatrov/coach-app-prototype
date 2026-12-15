@@ -554,3 +554,9 @@ button.ca-step.ca-more{font-size:14px}
 .ca-fontab{width:40px;font-size:22px;flex:none;color:var(--accent)}
 .ca-fsoft .ca-large,.ca-fsoft .ca-ndh,.ca-fsoft .ca-gh,.ca-fmodern .ca-large,.ca-fmodern .ca-ndh,.ca-fmodern .ca-gh{letter-spacing:-.01em}
 .ca-fsoft .ca-nd .ca-ghs,.ca-fsoft #ca-app .ca-demox,.ca-fsoft #ca-app .ca-pill-btn{font-family:inherit}
+.ca-docth{flex:none;border-radius:8px;object-fit:cover;background:var(--fill);border:.5px solid var(--sep)}
+.ca-docpdf{display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--accent)}
+.ca-docpdf svg{width:45%;height:45%}.ca-docpdf b{font-size:10px;letter-spacing:.04em}
+.ca-docview{display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px}
+.ca-docview img{max-width:100%;max-height:60vh;border-radius:8px;object-fit:contain}
+.ca-clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}

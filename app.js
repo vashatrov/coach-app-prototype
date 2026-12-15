@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v58 · 15 декабря 2026';
+var VERSION='v59 · 15 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -72,7 +72,7 @@ function seed(){
 }
 var INTAKE_Q=['С каким запросом вы приходите? Что хотите изменить в своей жизни или работе?','Как вы поймёте, что коучинг сработал? Какой результат хотите увидеть через 3 месяца?','Что вы уже пробовали, чтобы с этим справиться?','Что важно знать коучу о вас и удобном формате работы?'];
 function defIntake(){return {on:true,questions:INTAKE_Q.map(function(t,i){return {id:'q'+(i+1),text:t}})}}
-function emptyS(){return {coachName:'',prof:{},imgs:[],clients:[],currentClientId:null,other:[],links:{},notes:[],settings:{duration:60,buffer:0,week:[]},days:[],intake:{on:false,questions:[]}}}
+function emptyS(){return {coachName:'',prof:{},imgs:[],docs:[],clients:[],currentClientId:null,other:[],links:{},notes:[],settings:{duration:60,buffer:0,week:[]},days:[],intake:{on:false,questions:[]}}}
 
 /* accounts on this device */
 var A=lsGet(ACC_KEY);
@@ -230,6 +230,7 @@ function fromRows(rows,a){
     else if(r.kind==='intake'&&c)c.intake={answers:d.answers||{},sent:!!d.sent};
     else if(r.kind==='fb'&&c)c.fbs.push({id:r.id,sid:d.sid||null,stars:d.stars||null,text:d.text||'',pub:!!d.pub,at:d.at||r.updated_at});
     else if(r.kind==='diary'&&c)c.diary.push({day:d.day,mood:d.mood||null,text:d.text||'',shared:!!d.shared,at:d.at||r.updated_at});
+    else if(r.kind==='doc')s.docs.push({id:r.id,name:d.name||'Документ',mime:d.mime||'',size:d.size||0,at:d.at||r.updated_at,share:!!d.share,th:d.th||''});
     else if(r.kind==='img'&&c)s.imgs.push({id:r.id,cid:c.id,tid:d.tid,by:d.by==='coach'?'coach':'client',at:d.at||r.updated_at,w:d.w||0,h:d.h||0,th:d.th||''});
   });
   function byOrd(x,y){return (x.ord||0)-(y.ord||0)}
@@ -245,6 +246,7 @@ function ser(kind,o,c){
   case 'client':return [o.id,{name:o.name,archived:o.archived||null,every:o.every!=null?o.every:null,ava:o.ava||'',contact:o.contact||'',tz:o.tz||'',rq:o.rq||null,rvArch:o.rvArch||null,pkgs:o.pkgs||[]}];
   case 'fb':return [o.id,{cid:c.id,sid:null,stars:o.stars||null,text:o.text||'',pub:!!o.pub&&!psy()}];
   case 'diary':return ['dy-'+c.id+'-'+o.day,{cid:c.id,day:o.day,mood:o.mood||null,text:o.text||'',shared:!!o.shared}];
+  case 'doc':var dd={name:o.name||'Документ',mime:o.mime||'',size:o.size||0,at:o.at,share:!!o.share,th:o.th||''};if(o.up)dd.data=o.up;return [o.id,dd];
   case 'img':return [o.id,{cid:o.cid,tid:o.tid,w:o.w,h:o.h,th:o.th,data:o.data||IMGC[o.id]||''}];
   case 'goal':return [o.id,{cid:c.id,title:o.title,status:gStatus(o),deadline:o.deadline||null,marks:o.marks||[],marksAt:o.marksAt||null,doneAt:o.doneAt||null,statusAt:o.statusAt||null,statusBy:o.statusBy||null,refl:o.refl||'',reflAt:o.reflAt||null,arch:o.arch||null,archAt:o.archAt||null,archBy:o.archBy||null,ord:o.ord||0}];
   case 'task':return [o.id,{cid:c.id,title:o.title,done:o.done,comment:o.comment,ord:o.ord||0,by:o.by==='client'?'client':'coach',coachComment:o.coachComment||'',deleted:o.deleted||null,sid:o.sid||null,goal:o.goal||null,deadline:o.deadline||null,steps:o.steps||[],stepsAt:o.stepsAt||null,doneAt:o.doneAt||null,doneBy:o.doneBy||null,rx:o.rx||[]}];
@@ -1525,6 +1527,40 @@ function acctAvaGet(){if(!AU||!AU.email)return null;var m=lsGet(AVA_KEY)||{};ret
 function acctAvaSet(d){if(!AU||!AU.email)return;var m=lsGet(AVA_KEY)||{};m[AU.email]=d||'';lsSet(AVA_KEY,m)}
 function syncAva(){var a=acc();if(a.mode==='demo'||S.loading||!AU||!AU.email)return;if(ui.role==='client'&&!me())return;var g=acctAvaGet(),cur=myAva()||'';
   if(g===null){if(cur)acctAvaSet(cur)}else if(g!==cur)setAvaHere(g)}
+/* v59: coach documents (certificates, diplomas): images or PDF up to 2 MB, «Показывать клиентам» per document (schema v16) */
+var DOCC={},DOCL={},DOC_MAX=2*1024*1024;
+function docsAll(){return (S.docs||[]).slice().sort(function(a,b){return a.at<b.at?1:-1})}
+function docsSeen(){return ui.role==='coach'?docsAll():docsAll().filter(function(x){return x.share})}
+function docPdf(x){return /pdf/.test(x.mime||'')}
+function docSrc(x){return x.data||DOCC[x.id]||null}
+function docLoad(x){if(docSrc(x)||DOCL[x.id]||!live())return;var a=acc();DOCL[x.id]=1;
+  (a.mode==='coach'?rpc('ca_doc',{p_code:a.code,p_id:x.id}):rpc('ca_client_doc',{p_ccode:a.ccode,p_id:x.id})).then(function(d){if(d){DOCC[x.id]=d;safeRender()}},function(){delete DOCL[x.id]})}
+function docSize(n){return n>=1048576?(n/1048576).toFixed(1).replace('.',',')+' МБ':Math.max(1,Math.round(n/1024))+' КБ'}
+function docThumb(x,sz){return x.th?'<img class="ca-docth" style="width:'+sz+'px;height:'+sz+'px" src="'+esc(x.th)+'" alt="">':'<span class="ca-docth ca-docpdf" style="width:'+sz+'px;height:'+sz+'px">'+ic.note+'<b>PDF</b></span>'}
+function docRow(x){var co=ui.role==='coach';return '<button class="ca-row" data-act="open-doc" data-n="'+x.id+'">'+docThumb(x,44)+'<div class="ca-grow" style="min-width:0"><div class="ca-clamp2">'+esc(x.name)+'</div><div class="ca-sub">'+(co?(x.share?'Видят клиенты':'Только вы')+' · ':'')+(docPdf(x)?'PDF':'Фото')+(x.size?' · '+docSize(x.size):'')+'</div></div>'+ic.chev+'</button>'}
+function docsView(){var l=docsAll(),body='<div style="height:12px"></div>';
+  body+=group(l.length?'Документы':'',(l.length?l.map(docRow).join(''):'<div class="ca-row ca-sub" style="margin:0">Пока пусто. Добавьте фото или PDF сертификатов и дипломов.</div>')+
+    '<button class="ca-row ca-accent" data-act="doc-add"><span style="width:22px">'+ic.plus+'</span>Добавить документ</button>','Фото или PDF до 2 МБ. Клиенты видят только документы с отметкой «Показывать клиентам», в разделе «Мой коуч».');
+  return {title:'Документы',left:backBtn,body:body}}
+function docView(id){var x=find(S.docs||[],id),co=ui.role==='coach';if(!x||(!co&&!x.share))return {title:'Документ',left:backBtn,body:'<div class="ca-empty">'+ic.note+'<b>Документа нет</b>Коуч удалил его или скрыл.</div>'};
+  docLoad(x);var src=docSrc(x),body='<div style="height:12px"></div>';
+  body+=group('','<div class="ca-docview">'+(docPdf(x)?docThumb(x,96)+(src?'<button class="ca-mini pri" data-act="doc-pdf" data-n="'+x.id+'">Открыть PDF</button>':'<div class="ca-sub">Загружаю…</div>'):(src||x.th?'<img src="'+esc(src||x.th)+'" alt="">':'<div class="ca-sub">Загружаю…</div>'))+'</div>');
+  if(co){body+=group('Название','<div class="ca-row"><input class="ca-input" data-input="docname" data-n="'+x.id+'" value="'+esc(x.name)+'" maxlength="120" placeholder="Например: Сертификат ICF ACC"></div>');
+    body+=group('','<label class="ca-row"><span class="ca-grow">Показывать клиентам<div class="ca-sub">В разделе «Мой коуч»</div></span><span class="ca-switch"><input type="checkbox" data-input="docshare" data-n="'+x.id+'"'+(x.share?' checked':'')+'><span></span></span></label>');
+    body+=group('','<button class="ca-row ca-red" style="justify-content:center" data-act="doc-del" data-n="'+x.id+'">Удалить документ</button>')}
+  else body+=group('','<div class="ca-row" style="display:block"><div>'+esc(x.name)+'</div><div class="ca-sub">'+fmtDay(x.at)+'</div></div>');
+  return {title:co?'Документ':esc(x.name),left:backBtn,body:body}}
+function pickDoc(cb){var inp=document.getElementById('ca-file');if(inp)inp.remove();
+  inp=document.createElement('input');inp.type='file';inp.accept='image/*,application/pdf';inp.id='ca-file';inp.style.display='none';document.body.appendChild(inp);
+  inp.addEventListener('change',function(){var f=inp.files&&inp.files[0];if(!f)return;var pdf=/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name);
+    if(pdf&&f.size>DOC_MAX)return toast('Файл больше 2 МБ. Сожмите PDF или сфотографируйте документ',true);
+    var r=new FileReader();r.onload=function(){var nm=String(f.name||'Документ').replace(/\.[a-z0-9]+$/i,'').slice(0,120);
+      if(pdf)return cb({name:nm,mime:'application/pdf',data:String(r.result).replace(/^data:[^;]*;/,'data:application/pdf;'),th:''});
+      var im=new Image();im.onload=function(){var big=scaleImg(im,2000,.85,1900000),th=scaleImg(im,240,.7);cb({name:nm,mime:'image/jpeg',data:big.data,th:th.data})};im.onerror=function(){toast('Не получилось открыть файл',true)};im.src=r.result};
+    r.readAsDataURL(f)});
+  inp.click()}
+function docOpenPdf(x){var src=docSrc(x);if(!src)return;try{var b=atob(src.split(',')[1]),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
+  var url=URL.createObjectURL(new Blob([u],{type:'application/pdf'})),w=window.open(url,'_blank');if(!w){var a=document.createElement('a');a.href=url;a.download=(x.name||'document')+'.pdf';document.body.appendChild(a);a.click();a.remove()}}catch(e){toast('Не получилось открыть PDF',true)}}
 function imgsOf(tid){return (S.imgs||[]).filter(function(m){return m.tid===tid}).sort(function(a,b){return a.at<b.at?-1:1})}
 function imgSrc(m){return m.data||IMGC[m.id]||null}
 function imgLoad(m){if(imgSrc(m)||IMGL[m.id]||!live())return;var a=acc();IMGL[m.id]=1;
@@ -1633,6 +1669,7 @@ function coachPage(){var p=prof(),co=ui.role==='coach',body='<div style="height:
   body+=group('Формат работы',fr);
   if(tariffs().length)body+=group('Стоимость',tarRows(false),'Оплата напрямую коучу. Пакет оплачивается сразу, сессии из него списываются по мере встреч.');
   if(p.rules)body+=group('Правила переноса и отмены','<div class="ca-row" style="display:block;line-height:1.45">'+longTxt(p.rules,'pf-rules')+'</div>','','coach');
+  var dl=docsAll().filter(function(x){return x.share});if(dl.length)body+=group('Документы',dl.map(docRow).join(''),co?'Клиенты видят здесь только документы с отметкой «Показывать клиентам».':'Сертификаты и дипломы коуча.');
   if(!co)body+=group('','<button class="ca-row ca-accent" data-act="tab" data-v="booking"><span style="width:22px">'+ic.calPlus+'</span><div class="ca-grow">Записаться на сессию</div>'+ic.chev+'</button>'+(me()&&(fbOf(me(),null)||me().rq)?'<button class="ca-row ca-accent" data-act="open-review"><span style="width:22px">'+ic.star+'</span><div class="ca-grow">'+(fbOf(me(),null)?'Мой отзыв':'Оставить отзыв')+'</div>'+ic.chev+'</button>':''));
   else body+='<p class="ca-gf" style="margin:0 16px 24px">Так ваш профиль видят клиенты. Поменять можно в «Профиле».</p>';
   return {title:co?'Как видят клиенты':'Мой коуч',left:backBtn,body:body}}
@@ -1654,7 +1691,8 @@ function settings(){
     body+=group('Правила отмены и переноса','<textarea class="ca-ta" maxlength="1000" data-input="prules" placeholder="Например: бесплатно за 24 часа, позже сессия считается проведённой">'+esc(p.rules||'')+'</textarea>','Клиенты видят правила в разделе «Мой коуч» и при записи.');
     var fl=liveFb(),av=avgStars(fl);
     body+=group('','<button class="ca-row" data-act="open-coachp"><span class="ca-accent" style="width:22px">'+ic.person+'</span><div class="ca-grow">Как меня видят клиенты</div>'+ic.chev+'</button>'+
-      '<button class="ca-row" data-act="open-reviews"><span class="ca-accent" style="width:22px">'+ic.star+'</span><div class="ca-grow">Отзывы'+(unreadEv(function(e){return e.k==='fb'}).length?'<span class="ca-new">Новое</span>':'')+'</div><span class="ca-val">'+(av?av.toFixed(1).replace('.',',')+' ★ · ':'')+fl.length+'</span>'+ic.chev+'</button>');
+      '<button class="ca-row" data-act="open-reviews"><span class="ca-accent" style="width:22px">'+ic.star+'</span><div class="ca-grow">Отзывы'+(unreadEv(function(e){return e.k==='fb'}).length?'<span class="ca-new">Новое</span>':'')+'</div><span class="ca-val">'+(av?av.toFixed(1).replace('.',',')+' ★ · ':'')+fl.length+'</span>'+ic.chev+'</button>'+
+      '<button class="ca-row" data-act="open-docs"><span class="ca-accent" style="width:22px">'+ic.note+'</span><div class="ca-grow">Документы<div class="ca-sub">Сертификаты и дипломы</div></div><span class="ca-val">'+(S.docs||[]).length+'</span>'+ic.chev+'</button>');
   }else if(m){
     var rv=fbOf(m,null);
     body+=group('','<button class="ca-row" data-act="open-coachp">'+coachAva(36)+'<div class="ca-grow"><div>Мой коуч</div><div class="ca-sub">'+esc(S.coachName||'Коуч')+'</div></div>'+ic.chev+'</button>'+
@@ -2017,7 +2055,7 @@ function render(){
   if(S&&!S.loading){var ca0=acc();if(ca0&&ca0.mode==='client'){var sp0=S.prof&&S.prof.spec||'';if((ca0.spec||'')!==sp0){ca0.spec=sp0;saveA()}}}
   var nk=top?top.type+(top.c||'')+(top.s||top.t||top.n||top.g||''):ui.role+ui.tab[ui.role];if(nk!==ui.navKey){ui.navKey=nk;ui.viewStart=Date.now();ui.keep={};ui.more={};ui.fbJust=null;if(!top||top.type!=='review')ui.rvd=null}
   if(top&&(top.type==='ndprof'||(ui.nd&&top.type==='client'))){key=top.type+(top.c||'')+(ui.cseg||'');if(top.type==='ndprof'){sc=settings();sc.large=false;sc.left=backBtn;sc.title='Профиль';sc.titleBtn=''}else sc=ndClientDetail(top.c)}
-  else if(top){key=top.type+top.c+(top.s||top.t||top.n||top.g||'');sc=top.type==='client'?clientDetail(top.c):top.type==='note'?sessionNote(top.c,top.s):top.type==='about'?aboutView(top.c):top.type==='fnote'?fnoteView(top.n):top.type==='trash'?trashView(top.c):top.type==='intake'?intakeView():top.type==='qedit'?intakeEditor():top.type==='ctask'?taskView(top.c,top.t):top.type==='goal'?goalView(top.c,top.g):top.type==='tasks'?tasksPage(top.c):top.type==='csess'?clientSession(top.s):top.type==='past'?pastList():top.type==='calset'?calSettings():top.type==='allcl'?allClients():top.type==='rebook'?rebookView():top.type==='allsess'?allSessions():top.type==='arch'?archView():top.type==='stats'?statsView():top.type==='feed'?feedView():top.type==='coachp'?coachPage():top.type==='reviews'?reviewsView():top.type==='look'?lookView():top.type==='review'?reviewView():top.type==='rvc'?rvcView(top.c):top.type==='diary'?diaryView(top.c):top.type==='dentry'?dentryView(top.c,top.n):top.type==='booking'?booking():top.type==='garch'?garchView(top.c):top.type==='chg'?chgView(top.s,top.nv):taskView(top.c,top.t)}
+  else if(top){key=top.type+top.c+(top.s||top.t||top.n||top.g||'');sc=top.type==='client'?clientDetail(top.c):top.type==='note'?sessionNote(top.c,top.s):top.type==='about'?aboutView(top.c):top.type==='fnote'?fnoteView(top.n):top.type==='trash'?trashView(top.c):top.type==='intake'?intakeView():top.type==='qedit'?intakeEditor():top.type==='ctask'?taskView(top.c,top.t):top.type==='goal'?goalView(top.c,top.g):top.type==='tasks'?tasksPage(top.c):top.type==='csess'?clientSession(top.s):top.type==='past'?pastList():top.type==='calset'?calSettings():top.type==='allcl'?allClients():top.type==='rebook'?rebookView():top.type==='allsess'?allSessions():top.type==='arch'?archView():top.type==='stats'?statsView():top.type==='feed'?feedView():top.type==='coachp'?coachPage():top.type==='reviews'?reviewsView():top.type==='look'?lookView():top.type==='docs'?docsView():top.type==='doc'?docView(top.n):top.type==='review'?reviewView():top.type==='rvc'?rvcView(top.c):top.type==='diary'?diaryView(top.c):top.type==='dentry'?dentryView(top.c,top.n):top.type==='booking'?booking():top.type==='garch'?garchView(top.c):top.type==='chg'?chgView(top.s,top.nv):taskView(top.c,top.t)}
   else if(ui.nd){key='nd-'+ui.role+'-'+ui.tab[ui.role]+(ui.tab[ui.role]==='calendar'?ui.calDay:'');sc=ndScreen()}
   else if(ui.tab[ui.role]==='today'||ui.tab[ui.role]==='coach'){ui.tab[ui.role]=ui.role==='coach'?'clients':'settings';return render()}
   else if(ui.tab[ui.role]==='settings'){key='settings-'+ui.role;sc=settings()}
@@ -2240,6 +2278,12 @@ function act(a,d){
   case 'open-coachp':push({type:'coachp'});return;
   case 'open-reviews':push({type:'reviews'});return;
   case 'open-look':push({type:'look'});return;
+  case 'open-docs':push({type:'docs'});return;
+  case 'open-doc':push({type:'doc',n:d.n});return;
+  case 'doc-pdf':var dx=find(S.docs||[],d.n);if(dx)docOpenPdf(dx);return;
+  case 'doc-add':pickDoc(function(f){var x={id:'doc'+uid(),name:f.name,mime:f.mime,size:Math.round(f.data.length*.75),at:isoNow(),share:false,th:f.th};DOCC[x.id]=f.data;if(!live()&&f.data.length<300000)x.data=f.data;
+    S.docs=S.docs||[];S.docs.push(x);x.up=f.data;put('doc',x);delete x.up;push({type:'doc',n:x.id});toast('Документ добавлен')});return;
+  case 'doc-del':var dd2=find(S.docs||[],d.n);if(!dd2)return;S.docs=S.docs.filter(function(x){return x!==dd2});delete DOCC[dd2.id];delItem(dd2.id);ui.stack.pop();ui.anim='pop';toast('Документ удалён');break;
   case 'look-acc':LOOK.acc=d.v||'';lsSet(LOOK_KEY,LOOK);applyLook();break;
   case 'look-font':LOOK.font=d.v;lsSet(LOOK_KEY,LOOK);applyLook();break;
   case 'open-review':ui.rvd=null;push({type:'review'});return;
@@ -2581,6 +2625,7 @@ root.addEventListener('input',function(e){
   if(k==='dytext'){var dm2=me();if(!dm2)return;var dt=dyEnsure(dm2,el.dataset.k);dt.text=el.value.slice(0,5000);dt.at=isoNow();put('diary',dt,dm2,800);return}
   if(k==='intake'){var mm=me();if(!mm)return;mm.intake=mm.intake||{answers:{},sent:false};mm.intake.answers[el.dataset.q]=el.value;put('intake',null,mm,800);return}
   if(k==='scomment'){var mcs=me(),sx=mcs&&find(mcs.sessions,el.dataset.s);if(sx){sx.comment=el.value.slice(0,500);put('session',sx,mcs,800)}return}
+  if(k==='docname'){var dnx=find(S.docs||[],el.dataset.n);if(dnx){dnx.name=el.value.slice(0,120)||'Документ';put('doc',dnx,null,700)}return}
   if(k==='nsearch'){ui.nq=el.value;applyNoteSearch();return}
   if(k==='csearch'){ui.cq=el.value;applySearch(ui.cq);return}
   if(k==='ssearch'){ui.sq=el.value;applySearch(ui.sq);return}
@@ -2611,6 +2656,7 @@ root.addEventListener('change',function(e){
   if(fk==='tsid'||fk==='tgoal'||fk==='tdl'){var tc1=cl(el.dataset.c),tt1=tc1&&find(tc1.tasks,el.dataset.t);if(!tt1)return;tt1[fk==='tsid'?'sid':fk==='tgoal'?'goal':'deadline']=el.value||null;put('task',tt1,tc1);render();return}
   if(fk==='gdone'){var gc3=cl(el.dataset.c),gg3=gc3&&find(gc3.goals,el.dataset.g);if(gg3)goalDone(gc3,gg3,el.checked);return}
   if(fk==='gdl'){var gc1=cl(el.dataset.c),gg1=gc1&&find(gc1.goals,el.dataset.g);if(!gg1)return;gg1.deadline=el.value||null;put('goal',gg1,gc1);render();return}
+  if(fk==='docshare'){var dsx=find(S.docs||[],el.dataset.n);if(dsx){dsx.share=el.checked;put('doc',dsx);render()}return}
   if(fk==='nopkg'){var nc9=cl(el.dataset.c),ns9=nc9&&find(nc9.sessions,el.dataset.s);if(ns9){ns9.nopkg=el.checked;put('session',ns9,nc9);render()}return}
   if(fk==='noshow'){var nc0=cl(el.dataset.c),ns0=nc0&&find(nc0.sessions,el.dataset.s);if(ns0){ns0.noshow=el.checked;put('session',ns0,nc0);toast(el.checked?'Отмечена неявка':'Отметка о неявке снята')}return}
   if(fk==='fcid'||fk==='fsid'){var cn=find(S.notes,el.dataset.n);if(!cn)return;if(fk==='fcid'){cn.cid=el.value||null;cn.sid=null}else cn.sid=el.value||null;var unsh=false;if(!cn.sid&&cn.sentAt){cn.sentAt=null;cn.shTitle='';cn.shText='';cn.rx=[];unsh=true}put('fnote',cn);render();if(unsh)toast('Заметка отвязана от сессии, коуч её больше не видит');return}
