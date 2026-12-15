@@ -250,7 +250,10 @@ ok(await x4.$eval('#ca-rst', e => e.disabled && /через [01]:\d\d/.test(e.te
   { const cw = await seeded({ 'coachapp-welcome-test': '1' }); const xd = await open('', cw); const hd = H(xd);
     await xd.fill('#sh-email', 'anna@test.ru'); await xd.fill('#sh-pw', 'newpw22'); await hd.act('w-login'); await xd.waitForFunction(() => !document.querySelector('.ca-welcome'), null, { timeout: 4000 }).catch(() => {});
     const own = (await hd.A()).cur; ok(!(await xd.$('.ca-welcome')) && !(await xd.$('.ca-demox')), 'signed in: own cabinet, no demo button');
-    await hd.prof(); await hd.act('switch', '[data-v="demo"]'); await xd.waitForSelector('.ca-demox', { timeout: 3000 }).catch(() => {});
+    await hd.prof(); ok(!(await hd.txt()).includes('Перейти в демо-режим'), 'profile has no demo button');
+    await xd.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'me'; document.querySelector('#ca-app').appendChild(b); b.click() }); await xd.waitForTimeout(300); ok((await hd.sheet()).includes('Кто в приложении'), 'account list opens');
+    ok(!(await hd.sheet()).includes('Демо-режим'), 'account list has no demo'); await xd.click('.ca-ov [data-act="close"]').catch(() => {}); await xd.waitForTimeout(200);
+    await xd.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'switch'; b.dataset.v = 'demo'; document.querySelector('#ca-app').appendChild(b); b.click() }); await xd.waitForSelector('.ca-demox', { timeout: 3000 }).catch(() => {});
     t = await hd.txt(); ok(!!(await xd.$('.ca-demox')) && !t.includes('Владимир Шатров'), 'demo shows «Выйти из демо», demo coach renamed');
     await hd.act('demo-exit'); await xd.waitForFunction(o => (JSON.parse(localStorage.getItem('coachapp-accounts-v1') || '{}') || {}).cur === o, own, { timeout: 3000 }).catch(() => {});
     ok((await hd.A()).cur === own, '«Выйти из демо» returns to own cabinet');
@@ -286,6 +289,10 @@ ok(await x4.$eval('#ca-rst', e => e.disabled && /через [01]:\d\d/.test(e.te
     ok(!(await hv2.A()).list.some(x => x.id === 'cOLDV000000000000000'), 'another device does not show the hidden cabinet');
     await hv2.prof(); ok((await hv2.txt()).includes('Вернуть скрытые кабинеты (1)'), 'profile offers to return hidden cabinets');
     await hv2.act('unhide'); await xv2.waitForTimeout(600); ok((await hv2.A()).list.some(x => x.id === 'cOLDV000000000000000'), 'returned') }
+
+  // 16. the demo opens only by its own link #demo, also without an account
+  { const xl = await open('#demo', await seeded({ 'coachapp-welcome-test': '1' })); ok(!(await xl.$('.ca-welcome')) && !!(await xl.$('.ca-demox')) && (await H(xl).txt()).includes('Ирина Лебедева'), 'link #demo opens the demo without an account');
+    await H(xl).act('demo-exit'); ok(!!(await xl.$('.ca-welcome')), '«Выйти из демо» leads to the start screen') }
 
   ok(errs.length === 0, 'no page errors ' + errs.join(' | '));
   await b.close();
