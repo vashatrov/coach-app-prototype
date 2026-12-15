@@ -32,7 +32,7 @@ const PHOTO = process.env.PHOTO || path.join(__dirname, 'photo.jpg');
   const tabs = await p.$$eval('.ca-tab span:not(.ca-badge)', e => e.map(x => x.textContent));
   ok(tabs.includes('Профиль') && !tabs.includes('Настройки'), 'tab bar ' + tabs);
   let t = await txt();
-  ok(t.includes('Контакты') && t.includes('О себе') && t.includes('Специализация и подход') && t.includes('Стоимость') && t.includes('Формат и правила'), 'coach profile groups');
+  ok(t.includes('Контакты') && t.includes('О себе') && t.includes('Специализация и подход') && t.includes('Стоимость') && t.includes('Формат и расписание') && t.includes('Правила отмены и переноса'), 'coach profile groups');
   ok(await p.$eval('[data-input="pformat"]', e => e.value) === 'Онлайн в Zoom или лично в Москве', 'demo format filled');
   await p.fill('[data-input="pcontact"]', '@coach_test'); await p.waitForTimeout(900);
   ok((await st()).prof.contact === '@coach_test', 'coach contact saved');

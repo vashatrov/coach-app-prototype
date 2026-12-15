@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v54 · 15 декабря 2026';
+var VERSION='v55 · 15 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -210,7 +210,7 @@ function needLogin(){if(ui.sync==='auth')return;ui.sync='auth';if(!ui.sheet)ui.s
 function fromRows(rows,a){
   var s=emptyS(),cm={},notes={},sn={},cs={},pn={},about={};
   function shared(d){return {draft:d.draft!=null?d.draft:(d.text||''),text:d.text||'',sentAt:d.sentAt||null,rx:Array.isArray(d.rx)?d.rx:[],at:d.at||d.sentAt||null}}
-  rows.forEach(function(r){if(r.kind==='client'){var c={id:r.id,name:r.data.name||'Без имени',archived:r.data.archived||null,every:r.data.every!=null?Number(r.data.every):null,ava:r.data.ava||'',contact:r.data.contact||'',tz:r.data.tz||'',rq:r.data.rq||null,pkgs:Array.isArray(r.data.pkgs)?r.data.pkgs:[],goals:[],tasks:[],sessions:[],fbs:[],diary:[]};cm[r.id]=c;s.clients.push(c)}});
+  rows.forEach(function(r){if(r.kind==='client'){var c={id:r.id,name:r.data.name||'Без имени',archived:r.data.archived||null,every:r.data.every!=null?Number(r.data.every):null,ava:r.data.ava||'',contact:r.data.contact||'',tz:r.data.tz||'',rq:r.data.rq||null,rvArch:r.data.rvArch||null,pkgs:Array.isArray(r.data.pkgs)?r.data.pkgs:[],goals:[],tasks:[],sessions:[],fbs:[],diary:[]};cm[r.id]=c;s.clients.push(c)}});
   rows.forEach(function(r){var d=r.data||{},c=cm[d.cid];
     if(r.kind==='profile'){s.coachName=d.coachName||'';s.prof=d.prof&&typeof d.prof==='object'?d.prof:{};if(d.settings)s.settings={duration:d.settings.duration||60,buffer:d.settings.buffer||0,maxM:Number(d.settings.maxM)||0,week:Array.isArray(d.settings.week)?d.settings.week:[]};if(d.intake)s.intake={on:!!d.intake.on,questions:d.intake.questions||[]}}
     else if(r.kind==='day')s.days.push({id:r.id,key:d.key,from:d.from||null,to:d.to||null,busy:d.busy||[],off:!!d.off,own:d.own!==false&&!!d.from});
@@ -242,7 +242,7 @@ function fromRows(rows,a){
 function ser(kind,o,c){
   switch(kind){
   case 'profile':return ['profile',{coachName:S.coachName,settings:S.settings,intake:S.intake,prof:S.prof||{}}];
-  case 'client':return [o.id,{name:o.name,archived:o.archived||null,every:o.every!=null?o.every:null,ava:o.ava||'',contact:o.contact||'',tz:o.tz||'',rq:o.rq||null,pkgs:o.pkgs||[]}];
+  case 'client':return [o.id,{name:o.name,archived:o.archived||null,every:o.every!=null?o.every:null,ava:o.ava||'',contact:o.contact||'',tz:o.tz||'',rq:o.rq||null,rvArch:o.rvArch||null,pkgs:o.pkgs||[]}];
   case 'fb':return [o.id,{cid:c.id,sid:null,stars:o.stars||null,text:o.text||'',pub:!!o.pub&&!psy()}];
   case 'diary':return ['dy-'+c.id+'-'+o.day,{cid:c.id,day:o.day,mood:o.mood||null,text:o.text||'',shared:!!o.shared}];
   case 'img':return [o.id,{cid:o.cid,tid:o.tid,w:o.w,h:o.h,th:o.th,data:o.data||IMGC[o.id]||''}];
@@ -1465,6 +1465,8 @@ function tzLine(tz){if(!tz)return '';var df=tzDiff(tz);return tzName(tz)+' · с
 function tzSelect(cur){var l=TZS.slice();if(cur&&!l.some(function(x){return x[0]===cur}))l.push([cur,cur]);var dv=devTz();if(dv&&!l.some(function(x){return x[0]===dv}))l.push([dv,dv]);
   return '<select class="ca-tin" data-input="ptz">'+l.map(function(x){return '<option value="'+esc(x[0])+'"'+(x[0]===cur?' selected':'')+'>'+esc(tzName(x[0]))+'</option>'}).join('')+'</select>'}
 function contactHref(v){v=String(v||'').trim();if(/^@[A-Za-z0-9_]{3,}$/.test(v))return 'https://t.me/'+v.slice(1);if(/^https?:\/\//.test(v))return v;var p=v.replace(/[^\d+]/g,'');if(p.length>=10&&/^[\d+\s()-]+$/.test(v))return 'tel:'+p;return ''}
+function webHref(v){v=String(v||'').trim();if(!v||/\s/.test(v))return '';if(!/^https?:\/\//i.test(v)){if(/^[a-z]+:/i.test(v))return '';v='https://'+v}return /^https?:\/\/[^\/]+\.[^\/]+/i.test(v)?v:''}
+function webShow(v){return String(v||'').trim().replace(/^https?:\/\//i,'').replace(/\/$/,'')}
 function contactHtml(v){var h=contactHref(v);return h?'<a class="ca-accent" href="'+esc(h)+'" target="_blank" rel="noopener">'+esc(v)+'</a>':esc(v)}
 function prof(){S.prof=S.prof||{};return S.prof}
 function myAva(){return ui.role==='coach'?prof().ava:(me()||{}).ava}
@@ -1511,18 +1513,21 @@ function rqCard(c){var upd=!!fbOf(c,null);return '<div class="ca-row ca-fbcard" 
   '<div class="ca-rowstack" style="width:100%;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">'+(upd?'<button class="ca-mini pri" data-act="open-review">Открыть отзыв</button>':stars(0,'rv-go','',true))+'<button class="ca-mini" data-act="rq-hide">Не сейчас</button></div></div>'}
 function pubLine(f){return f.pub?'<span class="ca-tag ok pub">Можно публиковать</span>':''}
 function rvCoachRow(c){var rv=fbOf(c,null),q=c.rq,fresh=q&&(!rv||rv.at<q);
-  var r=rv?'<button class="ca-row" data-act="open-rv" data-c="'+c.id+'" style="align-items:flex-start"><span class="ca-accent" style="width:22px">'+ic.star+'</span><div class="ca-grow" style="min-width:0"><div>Отзыв'+newTag('rv-'+c.id)+'</div><div>'+stars(rv.stars)+' '+pubLine(rv)+'</div><div class="ca-sub ca-clamp3">'+(rv.text?esc(rv.text):'Без текста')+'</div></div>'+ic.chev+'</button>':'';
+  var r=rv?'<button class="ca-row" data-act="open-rv" data-c="'+c.id+'" style="align-items:flex-start"><span class="ca-accent" style="width:22px">'+ic.star+'</span><div class="ca-grow" style="min-width:0"><div>Отзыв'+newTag('rv-'+c.id)+(fbArch(c,rv)?' <span class="ca-tag">В архиве</span>':'')+'</div><div>'+stars(rv.stars)+' '+pubLine(rv)+'</div><div class="ca-sub ca-clamp3">'+(rv.text?esc(rv.text):'Без текста')+'</div></div>'+ic.chev+'</button>':'';
   if(fresh)r+='<div class="ca-row"><span class="ca-sub" style="width:22px;margin:0">'+ic.star+'</span><div class="ca-grow"><div>'+(rv?'Попросили обновить отзыв':'Отзыв запрошен')+'</div><div class="ca-sub">'+fmtWhen(q)+' · ждём ответа</div></div><button class="ca-mini" data-act="rq-cancel" data-c="'+c.id+'">Отменить</button></div>';
   else if(!rv)r+='<button class="ca-row ca-accent" data-act="rq-send" data-c="'+c.id+'"><span style="width:22px">'+ic.star+'</span>Запросить отзыв</button>';
   return r}
+function fbArch(c,f){return !!(c&&f&&c.rvArch&&c.rvArch===f.at)}
+function liveFb(){return allFb().filter(function(x){return !fbArch(x.c,x.f)})}
 function allFb(){var r=[];S.clients.forEach(function(c){var f=fbOf(c,null);if(f)r.push({c:c,f:f})});return r.sort(function(a,b){return a.f.at<b.f.at?1:-1})}
 function avgStars(l){var v=l.filter(function(x){return x.f.stars}).map(function(x){return x.f.stars});return v.length?(v.reduce(function(a,b){return a+b},0)/v.length):null}
-function reviewsView(){seeEv(function(e){return e.k==='fb'});var l=allFb(),body='<div style="height:12px"></div>',av=avgStars(l),
+function reviewsView(){seeEv(function(e){return e.k==='fb'});var all=allFb(),l=all.filter(function(x){return !fbArch(x.c,x.f)}),arc=all.filter(function(x){return fbArch(x.c,x.f)}),body='<div style="height:12px"></div>',av=avgStars(l),
     wait=S.clients.filter(function(c){var f=fbOf(c,null);return c.rq&&!f}).sort(function(a,b){return a.rq<b.rq?1:-1});
-  if(!l.length&&!wait.length)return {title:'Отзывы',left:backBtn,body:'<div class="ca-empty">'+ic.star+'<b>Отзывов пока нет</b>Клиент может оставить отзыв, только когда вы попросите. Откройте карточку клиента и нажмите «Запросить отзыв» в блоке «От клиента».</div>'};
+  if(!all.length&&!wait.length)return {title:'Отзывы',left:backBtn,body:'<div class="ca-empty">'+ic.star+'<b>Отзывов пока нет</b>Клиент может оставить отзыв, только когда вы попросите. Откройте карточку клиента и нажмите «Запросить отзыв» в блоке «От клиента».</div>'};
   if(av)body+=group('','<div class="ca-row" style="padding:14px 16px"><div class="ca-grow"><div style="font-size:28px;font-weight:700">'+av.toFixed(1).replace('.',',')+'</div><div class="ca-sub">Средняя оценка · '+l.length+' '+plural(l.length,'отзыв','отзыва','отзывов')+'</div></div>'+stars(Math.round(av))+'</div>');
   function row(x){return '<button class="ca-row" style="align-items:flex-start" data-act="open-rv" data-c="'+x.c.id+'">'+cAva(x.c,36)+'<div class="ca-grow" style="min-width:0"><div class="ca-head">'+esc(x.c.name)+newTag('rv-'+x.c.id)+'</div><div>'+stars(x.f.stars)+' '+pubLine(x.f)+'</div>'+(x.f.text?'<div class="ca-sub ca-clamp3">'+esc(x.f.text)+'</div>':'')+'<div class="ca-sub">'+fmtWhen(x.f.at)+'</div></div>'+ic.chev+'</button>'}
   if(l.length)body+=group('Отзывы клиентов',l.map(row).join(''),'Отзыв и оценка о вас как о коуче. Клиент может изменить или удалить свой отзыв.');
+  if(arc.length)body+=group('Архив',arc.map(row).join(''),'Эти отзывы не учитываются в средней оценке. Если клиент обновит отзыв, он снова попадёт в общий список.');
   if(wait.length)body+=group('Ждём отзыва',wait.map(function(c){return '<button class="ca-row" data-act="open-client" data-c="'+c.id+'">'+cAva(c,36)+'<div class="ca-grow"><div>'+esc(c.name)+'</div><div class="ca-sub">Запрошен '+fmtWhen(c.rq)+'</div></div>'+ic.chev+'</button>'}).join(''),'Клиент видит просьбу на главной. Отменить запрос можно в его карточке.');
   return {title:'Отзывы',left:backBtn,body:body}}
 function rvcView(cid){var c=cl(cid),f=c&&fbOf(c,null);if(!c)return {title:'',left:backBtn,body:''};seeEv(function(e){return e.tid==='rv-'+cid});
@@ -1532,7 +1537,8 @@ function rvcView(cid){var c=cl(cid),f=c&&fbOf(c,null);if(!c)return {title:'',lef
   body+=group('Отзыв'+newTag('rv-'+c.id),'<div class="ca-row" style="display:block;line-height:1.45">'+stars(f.stars)+(f.text?'<div class="ca-mt6" style="white-space:pre-wrap">'+esc(f.text)+'</div>':'<div class="ca-sub ca-mt6">Клиент поставил оценку без текста</div>')+'<div class="ca-sub" style="margin-top:8px">'+fmtWhen(f.at)+'</div></div>',null,'client');
   if(!psy())body+=group('Публикация',f.pub?'<div class="ca-row"><div class="ca-grow">Клиент разрешил публиковать отзыв в соцсетях</div><span class="ca-tag ok">Можно</span></div>'+(f.text?'<button class="ca-row ca-accent" data-act="rv-copy" data-c="'+c.id+'"><span style="width:22px">'+ic.pen+'</span>Скопировать текст для поста</button>':''):
     '<div class="ca-row"><div class="ca-grow ca-sub" style="margin:0">Клиент не давал разрешения публиковать отзыв. Без согласия отзыв видите только вы.</div></div>');
-  var q=c.rq&&c.rq>f.at;
+  var q=c.rq&&c.rq>f.at,ar=fbArch(c,f);
+  body+=group('',ar?'<div class="ca-row"><div class="ca-grow"><div>Отзыв в архиве</div><div class="ca-sub">Не учитывается в средней оценке</div></div><button class="ca-mini" data-act="rv-arch" data-c="'+c.id+'" data-v="0">Вернуть</button></div>':'<button class="ca-row ca-accent" data-act="rv-arch" data-c="'+c.id+'" data-v="1"><span style="width:22px">'+ic.box+'</span>Убрать в архив</button>',ar?'':'Отзыв останется у вас, но не будет учитываться в средней оценке. Клиент об этом не узнает.');
   body+=group('',q?'<div class="ca-row"><div class="ca-grow"><div>Попросили обновить отзыв</div><div class="ca-sub">'+fmtWhen(c.rq)+' · ждём ответа</div></div><button class="ca-mini" data-act="rq-cancel" data-c="'+c.id+'">Отменить</button></div>':'<button class="ca-row ca-accent" data-act="rq-send" data-c="'+c.id+'"><span style="width:22px">'+ic.star+'</span>Попросить обновить отзыв</button>','Например, через несколько месяцев работы. Клиент увидит просьбу на главной.');
   return {title:'Отзыв',left:backBtn,body:body}}
 function reviewView(){var c=me();if(!c)return {title:'',left:backBtn,body:''};var f=fbOf(c,null),d=ui.rvd,body='<div style="height:12px"></div>';seeEv(function(e){return e.k==='fb'});
@@ -1584,6 +1590,7 @@ function diaryCard(c){var t=todayKey(),te=dyOf(c,t);
 function coachPage(){var p=prof(),co=ui.role==='coach',body='<div style="height:12px"></div>';
   body+='<div class="ca-profhead">'+coachAva(96)+'<div class="ca-profn">'+esc(S.coachName||'Коуч')+'</div>'+'</div>';
   var cr='';if(p.contact)cr+='<div class="ca-row"><span class="ca-grow">Связь</span><span class="ca-val">'+contactHtml(p.contact)+'</span></div>';
+  if(webHref(p.web))cr+='<div class="ca-row"><span class="ca-grow">Сайт</span><a class="ca-val ca-accent" style="max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" href="'+esc(webHref(p.web))+'" target="_blank" rel="noopener">'+esc(webShow(p.web))+'</a></div>';
   if(p.tz)cr+='<div class="ca-row" style="align-items:flex-start"><span class="ca-grow">Часовой пояс</span><span class="ca-val" style="text-align:right;max-width:60%">'+esc(tzLine(p.tz))+'</span></div>';
   if(cr)body+=group('',cr);
   if(p.about)body+=group('О себе','<div class="ca-row" style="display:block;line-height:1.45">'+longTxt(p.about,'pf-about')+'</div>','','coach');
@@ -1603,17 +1610,17 @@ function settings(){
   body+='<div class="ca-profhead"><button class="ca-avabtn" data-act="ava-menu" aria-label="Фото профиля">'+avatar(nm,96,ui.role,myAva())+'<span class="ca-avacam">'+ic.camera+'</span></button>'+
     '<input class="ca-input ca-profname" data-input="myname" value="'+esc(nm)+'" placeholder="Ваше имя" aria-label="Имя"><div class="ca-sub" style="text-align:center">'+rolePill(myRole())+(whoExtra()?' '+esc(whoExtra()):'')+'</div>'+
     '<button class="ca-link" data-act="ava-menu">'+(hasAva?'Изменить фото':'Добавить фото')+'</button></div>';
-  body+=group('Контакты','<div class="ca-row"><span style="width:110px;flex:none">Связь</span><input class="ca-input" data-input="pcontact" value="'+esc(ct||'')+'" placeholder="Телефон или @telegram" maxlength="200"></div>'+
+  body+=group('Контакты','<div class="ca-row"><span style="width:110px;flex:none">Связь</span><input class="ca-input" data-input="pcontact" value="'+esc(ct||'')+'" placeholder="Телефон или @telegram" maxlength="200"></div>'+(co?'<div class="ca-row"><span style="width:110px;flex:none">Ссылка</span><input class="ca-input" data-input="pweb" type="url" inputmode="url" autocapitalize="off" value="'+esc(p.web||'')+'" placeholder="Сайт или страница, например mysite.ru" maxlength="300"></div>':'')+
     field('Часовой пояс',tzSelect(tz||devTz())),co?'Клиенты видят это в разделе «Мой коуч». Время сессий в приложении всегда показывается по часам телефона.':'Коуч видит это в вашей карточке, чтобы знать, как с вами связаться и который у вас час.');
   if(co){
     body+=group('О себе','<textarea class="ca-ta" maxlength="2000" data-input="pabout" placeholder="Коротко о себе: опыт, образование, с чем приходят клиенты">'+esc(p.about||'')+'</textarea>');
     body+=group('Специализация и подход','<textarea class="ca-ta" maxlength="1000" data-input="papproach" placeholder="'+(psy()?'Например: КПТ, работа с тревогой и самооценкой, взрослые от 18 лет':'Например: карьерный коучинг, ICF, работаю через цели и маленькие шаги')+'">'+esc(p.approach||'')+'</textarea>');
     body+=group('Стоимость',tarRows(true)+(p.price&&!tariffs().length?'<div class="ca-row" style="display:block"><div class="ca-sub" style="margin:0">Сейчас клиенты видят текст: «'+esc(p.price)+'». Добавьте варианты, и он заменится.</div></div>':'')+
       '<button class="ca-row ca-accent" data-act="tar-new"><span style="width:22px">'+ic.plus+'</span>Добавить вариант</button>','Цена и длительность задаются отдельно. Пакет: несколько сессий по одной цене. Если у вариантов разная длительность, клиент выберет её при записи.');
-    body+=group('Формат и правила','<div class="ca-row"><span style="width:110px;flex:none">Формат</span><input class="ca-input" data-input="pformat" value="'+esc(p.format||'')+'" placeholder="Онлайн в Zoom или лично" maxlength="200"></div>'+
-      '<button class="ca-row" data-act="open-calset"><div class="ca-grow">Длительность и расписание</div><span class="ca-val">'+fmtDur(S.settings.duration)+'</span>'+ic.chev+'</button>'+
-      '<textarea class="ca-ta" maxlength="1000" data-input="prules" placeholder="Правила переноса и отмены. Например: бесплатно за 24 часа, позже сессия считается проведённой">'+esc(p.rules||'')+'</textarea>','Длительность из расписания подставляется в запись по умолчанию. Оплаты в приложении нет: отмечайте её в сессиях.');
-    var fl=allFb(),av=avgStars(fl);
+    body+=group('Формат и расписание','<div class="ca-row"><span style="width:110px;flex:none">Формат</span><input class="ca-input" data-input="pformat" value="'+esc(p.format||'')+'" placeholder="Онлайн в Zoom или лично" maxlength="200"></div>'+
+      '<button class="ca-row" data-act="open-calset"><div class="ca-grow">Длительность и расписание</div><span class="ca-val">'+fmtDur(S.settings.duration)+'</span>'+ic.chev+'</button>','Длительность из расписания подставляется в запись по умолчанию. Оплаты в приложении нет: отмечайте её в сессиях.');
+    body+=group('Правила отмены и переноса','<textarea class="ca-ta" maxlength="1000" data-input="prules" placeholder="Например: бесплатно за 24 часа, позже сессия считается проведённой">'+esc(p.rules||'')+'</textarea>','Клиенты видят правила в разделе «Мой коуч» и при записи.');
+    var fl=liveFb(),av=avgStars(fl);
     body+=group('','<button class="ca-row" data-act="open-coachp"><span class="ca-accent" style="width:22px">'+ic.person+'</span><div class="ca-grow">Как меня видят клиенты</div>'+ic.chev+'</button>'+
       '<button class="ca-row" data-act="open-reviews"><span class="ca-accent" style="width:22px">'+ic.star+'</span><div class="ca-grow">Отзывы'+(unreadEv(function(e){return e.k==='fb'}).length?'<span class="ca-new">Новое</span>':'')+'</div><span class="ca-val">'+(av?av.toFixed(1).replace('.',',')+' ★ · ':'')+fl.length+'</span>'+ic.chev+'</button>');
   }else if(m){
@@ -2203,6 +2210,7 @@ function act(a,d){
   case 'open-review':ui.rvd=null;push({type:'review'});return;
   case 'open-rv':push({type:'rvc',c:d.c});return;
   case 'rq-send':if(!c)return;c.rq=isoNow();put('client',c);toast(fbOf(c,null)?'Попросили '+esc(first(c.name))+' обновить отзыв':'Запрос отправлен. '+esc(first(c.name))+' увидит его на главной');break;
+  case 'rv-arch':var af=c&&fbOf(c,null);if(!af)return;c.rvArch=d.v==='1'?af.at:null;put('client',c);toast(c.rvArch?'Отзыв в архиве, в оценке не учитывается':'Отзыв снова учитывается в оценке');break;
   case 'rq-cancel':if(!c)return;c.rq=null;put('client',c);toast('Запрос отзыва отменён');break;
   case 'rq-hide':var hm=me();if(!hm||!hm.rq)return;HID['rq-'+hm.rq]=1;lsSet(HID_KEY,HID);toast('Оставить отзыв можно в «Профиле»');break;
   case 'rv-go':ui.rvd={stars:Number(d.v)||0,text:'',pub:false};push({type:'review'});return;
@@ -2531,7 +2539,7 @@ root.addEventListener('input',function(e){
     return;
   }
   if(k==='cropz'){if(ui.sheet&&ui.sheet.type==='crop'){ui.sheet.z=Number(el.value)||1;cropClamp(ui.sheet);cropApply()}return}
-  if(k==='pcontact'||k==='pabout'||k==='papproach'||k==='pformat'||k==='pprice'||k==='prules'){var pk={pcontact:'contact',pabout:'about',papproach:'approach',pformat:'format',pprice:'price',prules:'rules'}[k];
+  if(k==='pcontact'||k==='pabout'||k==='papproach'||k==='pformat'||k==='pprice'||k==='prules'||k==='pweb'){var pk={pweb:'web',pcontact:'contact',pabout:'about',papproach:'approach',pformat:'format',pprice:'price',prules:'rules'}[k];
     if(ui.role==='coach'){prof()[pk]=el.value;put('profile',null,null,700)}else if(pk==='contact'&&me()){me().contact=el.value.slice(0,200);put('client',me(),null,700)}return}
   if(k==='chgr'){ui.chgR=el.value.slice(0,300);return}
   if(k==='rvtext'){if(ui.rvd)ui.rvd.text=el.value.slice(0,1000);return}
