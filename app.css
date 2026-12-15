@@ -521,3 +521,6 @@ button.ca-step.ca-more{font-size:14px}
 #ca-app .ca-welcome .ca-wtop{display:flex;flex-direction:column;align-items:center;gap:6px;padding:48px 16px 18px;text-align:center}
 #ca-app .ca-wlogo{width:64px;height:64px;border-radius:18px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center}
 #ca-app .ca-wlogo svg{width:34px;height:34px}
+
+/* v39: выход из демо в шапке */
+#ca-app .ca-demox{border:0;background:var(--accent-soft);color:var(--accent);font-family:inherit;font-size:13px;font-weight:600;line-height:1;padding:7px 10px;border-radius:999px;margin-right:6px;white-space:nowrap;cursor:pointer}

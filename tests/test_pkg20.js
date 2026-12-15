@@ -205,16 +205,15 @@ ok(await x4.$eval('#ca-rst', e => e.disabled && /через [01]:\d\d/.test(e.te
   const ctxW = await b.newContext({ viewport: { width: 390, height: 844 } }); await ctxW.addInitScript(() => localStorage.setItem('coachapp-welcome-test', '1'));
   const xw = await open('', ctxW); const hw = H(xw);
   t = await hw.txt(); ok(t.includes('Вход') && !!(await xw.$('.ca-welcome #sh-email')) && !(await xw.$('.ca-tabbar')), 'new device opens the sign-in screen, not the demo');
-  ok(t.includes('Я коуч: создать кабинет') && t.includes('ссылку-приглашение') && t.includes('Посмотреть демо'), 'start screen: create cabinet, client hint, demo');
+  ok(t.includes('Я коуч: создать кабинет') && t.includes('ссылку-приглашение') && !t.includes('Посмотреть демо') && !(await xw.$('[data-act="w-demo"]')), 'start screen: create cabinet, client hint, no demo');
   await xw.fill('#sh-pw', 'secret9'); await hw.act('pw-eye', '[data-v="sh-pw"]');
   ok(await xw.$eval('#sh-pw', e => e.type) === 'text' && await xw.$eval('[data-act="pw-eye"]', e => e.getAttribute('aria-pressed')) === 'true', 'eye shows the password');
   await hw.act('pw-eye', '[data-v="sh-pw"]'); ok(await xw.$eval('#sh-pw', e => e.type) === 'password', 'eye hides it again');
   await xw.screenshot({ path: SHOT + 'p20-6-welcome.png' });
   await xw.fill('#sh-email', 'anna@test.ru'); await xw.fill('#sh-pw', 'newpw22'); await hw.act('w-login'); await xw.waitForTimeout(700);
   A = await hw.A(); ok(A.cur === ccode && !(await xw.$('.ca-welcome')), 'sign-in from the start screen opens the cabinet');
-  const xw2 = await open('', await b.newContext({ viewport: { width: 390, height: 844 } }).then(async c => { await c.addInitScript(() => localStorage.setItem('coachapp-welcome-test', '1')); return c }));
-  await xw2.waitForSelector('[data-act="w-demo"]'); await H(xw2).act('w-demo'); await xw2.waitForFunction(() => (JSON.parse(localStorage.getItem('coachapp-accounts-v1') || '{}') || {}).demoOk === true, null, { timeout: 3000 }).catch(() => {}); ok(!(await xw2.$('.ca-welcome')) && !!(await xw2.$('.ca-tabbar')), '«Посмотреть демо» opens the demo');
-  { const xw3 = await open('', await seeded(Object.assign(await dumpLS(xw2), { 'coachapp-welcome-test': '1' }))); await xw3.waitForTimeout(300); ok(!(await xw3.$('.ca-welcome')), 'demo choice remembered') }
+  { const xw2 = await open('', await seeded({ 'coachapp-welcome-test': '1', 'coachapp-accounts-v1': JSON.stringify({ list: [{ id: 'demo', mode: 'demo' }], cur: 'demo', demoRole: 'coach', demoOk: true }) }));
+    ok(!!(await xw2.$('.ca-welcome')), 'earlier «demo» choice no longer skips the start screen') }
 
   // 11. e-mail confirmation on: coach signs up, confirms by the link, the cabinet is created then
   CONFIRM = true;
@@ -246,6 +245,17 @@ ok(await x4.$eval('#ca-rst', e => e.disabled && /через [01]:\d\d/.test(e.te
   CONFIRM = false; users['empty@test.ru'] = { id: 'u' + (nid++), pw: 'empty55', meta: {} };
   const xe = await open(); const he = H(xe); await he.prof(); await he.act('login'); await xe.fill('#sh-email', 'empty@test.ru'); await xe.fill('#sh-pw', 'empty55'); await he.ok_(); await xe.waitForTimeout(600);
   ok((await he.sheet()).includes('кабинет') && !!(await xe.$('#sh-name')), 'sign-in without a cabinet offers to create one');
+
+  // 13. no demo without an account; a signed-in user can look at the demo and leave it; sign-out leads to the start screen
+  { const cw = await seeded({ 'coachapp-welcome-test': '1' }); const xd = await open('', cw); const hd = H(xd);
+    await xd.fill('#sh-email', 'anna@test.ru'); await xd.fill('#sh-pw', 'newpw22'); await hd.act('w-login'); await xd.waitForFunction(() => !document.querySelector('.ca-welcome'), null, { timeout: 4000 }).catch(() => {});
+    const own = (await hd.A()).cur; ok(!(await xd.$('.ca-welcome')) && !(await xd.$('.ca-demox')), 'signed in: own cabinet, no demo button');
+    await hd.prof(); await hd.act('switch', '[data-v="demo"]'); await xd.waitForSelector('.ca-demox', { timeout: 3000 }).catch(() => {});
+    t = await hd.txt(); ok(!!(await xd.$('.ca-demox')) && !t.includes('Владимир Шатров'), 'demo shows «Выйти из демо», demo coach renamed');
+    await hd.act('demo-exit'); await xd.waitForFunction(o => (JSON.parse(localStorage.getItem('coachapp-accounts-v1') || '{}') || {}).cur === o, own, { timeout: 3000 }).catch(() => {});
+    ok((await hd.A()).cur === own, '«Выйти из демо» returns to own cabinet');
+    await hd.prof(); await hd.act('signout'); await hd.act('confirm-signout'); await xd.waitForTimeout(400);
+    ok(!!(await xd.$('.ca-welcome')) && !(await xd.$('[data-act="w-demo"]')), 'sign-out leads to the start screen, no demo'); await xd.screenshot({ path: SHOT + 'p20-8-after-signout.png' }) }
 
   ok(errs.length === 0, 'no page errors ' + errs.join(' | '));
   await b.close();
