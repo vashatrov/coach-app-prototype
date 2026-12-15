@@ -146,11 +146,11 @@ function rstWait(e){var m=String(e&&e.message||''),c=String(e&&e.code||''),k=m.m
   if(k)return {sec:Number(k[1]),hour:false};if(/over_email_send_rate_limit|email rate limit/i.test(c+m))return {sec:3600,hour:true};
   if(e&&e.status===429||/rate_limit|rate limit/i.test(c+m))return {sec:RST_GAP,hour:false};return null}
 function sendReset(sh){var em=sh.email;sh.busy=true;sh.err=null;render();
-  recoverPw(em).then(function(){sh.busy=false;sh.sent='reset';sh.at=Date.now();rstMark(em,RST_GAP);render();rstTick()},
+  recoverPw(em).then(function(){sh.busy=false;sh.sent='reset';sh.at=Date.now();rstMark(em,RST_GAP);toast('Письмо отправлено на '+em);rstTick()},
     function(e){sh.busy=false;var w=rstWait(e);
       if(w){sh.sent='reset';rstMark(em,w.sec);sh.err=w.hour?'Писем на этот адрес за последний час отправлено слишком много. Новое можно будет запросить позже. Ссылка из последнего письма по-прежнему работает: поищите его, в том числе в «Спаме».':'Письмо на этот адрес уже отправлено недавно. Новое можно запросить, когда закончится отсчёт. Пока проверьте почту, в том числе «Спам».';render();rstTick();return}
       render();toast(authErr(e),true)})}
-function loginWith(sh){var le=val('sh-email').toLowerCase(),lp=(document.getElementById('sh-pw')||{}).value||'';sh.email=le;
+function loginWith(sh){var le=val('sh-email').toLowerCase(),lp=(fld('sh-pw')||{}).value||'';sh.email=le;
   if(!validEmail(le))return toast('Укажите почту',true);if(lp.length<6)return toast('Пароль: не меньше 6 символов',true);
   sh.busy=true;render();
   (sh.mode==='up'?signUp(le,lp,pendData(le)).catch(function(e){if(/user_already_exists|already registered/i.test(e.code+e.message))return signIn(le,lp);throw e}):signIn(le,lp)).then(function(x){
@@ -1949,9 +1949,10 @@ function editing(){var el=document.activeElement;return el&&(el.tagName==='TEXTA
 function safeRender(){if(editing()){deferred=true;return}render()}
 function render(){
   var app=document.getElementById('ca-app');if(!app)return;deferred=false;
-  if(welcomeOn()){var wv={};Array.prototype.forEach.call(app.querySelectorAll('.ca-welcome input[id^="sh-"]'),function(e){wv[e.id]=e.value});
+  if(welcomeOn()){var wv={},ov0={},osh=ui.sheet;Array.prototype.forEach.call(app.querySelectorAll('.ca-welcome input[id^="sh-"]'),function(e){wv[e.id]=e.value});Array.prototype.forEach.call(app.querySelectorAll('.ca-ov input[id^="sh-"]'),function(e){ov0[e.id]=e.value});
     app.innerHTML=welcomeHtml()+sheetHtml()+(ui.toast?'<div class="ca-toast'+(ui.toast.warn?' warn':'')+'">'+(ui.toast.warn?ic.warn:ic.check)+ui.toast.text+'</div>':'');
-    Object.keys(wv).forEach(function(id){var e=app.querySelector('.ca-welcome #'+id);if(e&&wv[id])e.value=wv[id]});return}
+    Object.keys(wv).forEach(function(id){var e=app.querySelector('.ca-welcome #'+id);if(e&&wv[id])e.value=wv[id]});
+    if(osh&&ui.sheet===osh)Object.keys(ov0).forEach(function(id){var e=app.querySelector('.ca-ov #'+id);if(e&&ov0[id]&&!e.value)e.value=ov0[id]});return}
   if(ui.pick&&pickNeeded()){app.classList.remove('ca-psy');app.innerHTML=pickHtml()+(ui.toast?'<div class="ca-toast'+(ui.toast.warn?' warn':'')+'">'+(ui.toast.warn?ic.warn:ic.check)+ui.toast.text.split('\u2063').join('')+'</div>':'');return}
   ui.pick=false;
   var top=ui.stack[ui.stack.length-1],sc,key;
@@ -1991,12 +1992,14 @@ function render(){
   fitAll(app);
   if(ui.focusNote){var fta=app.querySelector('textarea[data-input="ftext"]');if(fta)setTimeout(function(){fta.focus()},300);ui.focusNote=false}
   lastKey=key;ui.anim=null;
-  if(ui.sheet&&/^(client|space|ngoal|ntask)$/.test(ui.sheet.type)){var inp=document.getElementById('sh-name')||document.getElementById('sh-gt')||document.getElementById('sh-tt');if(inp)setTimeout(function(){inp.focus()},250)}
+  if(ui.sheet&&/^(client|space|ngoal|ntask)$/.test(ui.sheet.type)){var inp=fld('sh-name')||fld('sh-gt')||fld('sh-tt');if(inp)setTimeout(function(){inp.focus()},250)}
 }
 var toastTimer;
 function toast(t,warn,undo){ui.toast={text:t,warn:!!warn,undo:undo||null};render();clearTimeout(toastTimer);toastTimer=setTimeout(function(){ui.toast=null;var te=document.querySelector('#ca-app .ca-toast');if(te)te.remove();safeRender()},undo?5000:1800)}
 function push(item){ui.stack.push(item);ui.anim='push';render()}
-function val(id){var el=document.getElementById(id);return el?el.value.trim():''}
+/* v40: the start screen and a sheet over it both have #sh-email / #sh-pw: read the sheet's field first */
+function fld(id){var ov=document.querySelector('#ca-app .ca-ov');return (ov&&ov.querySelector('#'+id))||document.getElementById(id)}
+function val(id){var el=fld(id);return el?el.value.trim():''}
 
 /* accounts */
 /* role switch: shown when this device has a coach cabinet and a client cabinet */
@@ -2078,7 +2081,7 @@ function initSpace(code,name,pr){
 }
 function baseUrl(){return location.origin+location.pathname}
 function copyText(t,msg){msg=msg||'Ссылка скопирована';
-  function fb(){var el=document.getElementById('sh-link'),tmp=null;if(!el){tmp=el=document.createElement('textarea');el.value=t;el.style.position='fixed';el.style.opacity='0';document.body.appendChild(el)}el.focus();el.select();try{document.execCommand('copy');toast(msg)}catch(e){toast('Не получилось скопировать',true)}if(tmp)tmp.remove()}
+  function fb(){var el=fld('sh-link'),tmp=null;if(!el){tmp=el=document.createElement('textarea');el.value=t;el.style.position='fixed';el.style.opacity='0';document.body.appendChild(el)}el.focus();el.select();try{document.execCommand('copy');toast(msg)}catch(e){toast('Не получилось скопировать',true)}if(tmp)tmp.remove()}
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){toast(msg)},fb);else fb();
 }
 
@@ -2126,7 +2129,7 @@ function act(a,d){
   case 'login':ui.sheet={type:'login',mode:d.v==='up'?'up':'in',why:d.w||'plain',email:AU?AU.email:''};break;
   case 'login-mode':if(!ui.sheet)return;ui.sheet.email=val('sh-email');ui.sheet.mode=ui.sheet.mode==='up'?'in':'up';ui.sheet.sent=null;break;
   case 'pw-forgot':var fs=ui.sheet;if(!fs||fs.busy)return;fs.email=val('sh-email').toLowerCase()||fs.email;fs.sent='ask';fs.err=null;break;
-  case 'pw-eye':var pe=document.getElementById(d.v),pb=document.querySelector('[data-act="pw-eye"][data-v="'+d.v+'"]');if(!pe)return;var shw=pe.type==='password';pe.type=shw?'text':'password';
+  case 'pw-eye':var pe=fld(d.v),pb=pe&&pe.parentNode.querySelector('[data-act="pw-eye"]');if(!pe)return;var shw=pe.type==='password';pe.type=shw?'text':'password';
     if(pb){pb.innerHTML=shw?ic.eyeOff:ic.eye;pb.setAttribute('aria-pressed',String(shw));pb.setAttribute('aria-label',shw?'Скрыть пароль':'Показать пароль')}pe.focus();return;
   case 'w-login':loginWith(ui.welcome);return;
   case 'w-forgot':ui.sheet={type:'login',mode:'in',why:'plain',sent:'ask',email:val('sh-email').toLowerCase()};break;
@@ -2160,7 +2163,7 @@ function act(a,d){
   case 'pay-undo':var pu0=c&&find(c.sessions,d.t);if(!pu0)return;setPaid(c,pu0,d.i==='true'?true:d.i==='false'?false:d.i==='free'?'free':null);ui.toast=null;break;
   case 'pay-set':var pz0=c&&find(c.sessions,d.s);if(!pz0)return;var pzv=d.v==='true'?true:d.v==='false'?false:'free';setPaid(c,pz0,pz0.paid===pzv?null:pzv);break;
   case 'new-pkg':if(!c)return;ui.sheet={type:'npkg',c:c.id,n:5,price:'',name:'',at:todayKey(),paid:true};var tp0=tariffs().filter(function(t){return t.n>1})[0];if(tp0){ui.sheet.n=tp0.n;ui.sheet.price=tp0.price;ui.sheet.name=tp0.name||'';ui.sheet.dur=tp0.dur;ui.sheet.tar=tp0.id}break;
-  case 'npkg-pre':var sh0=ui.sheet;if(!sh0)return;var tp1=find(tariffs(),d.v);sh0.at=val('sh-at')||sh0.at;var pd0=document.getElementById('sh-paid');if(pd0)sh0.paid=pd0.checked;
+  case 'npkg-pre':var sh0=ui.sheet;if(!sh0)return;var tp1=find(tariffs(),d.v);sh0.at=val('sh-at')||sh0.at;var pd0=fld('sh-paid');if(pd0)sh0.paid=pd0.checked;
     if(tp1){sh0.tar=tp1.id;sh0.n=tp1.n;sh0.price=tp1.price;sh0.name=tp1.name||'';sh0.dur=tp1.dur}else{sh0.tar='';sh0.name='';sh0.n=Number(val('sh-n'))||sh0.n;sh0.price=Number(val('sh-price'))||''}break;
   case 'pkg-menu':if(!c)return;ui.sheet={type:'pkgm',c:c.id,p:d.v};break;
   case 'pkg-paid':case 'pkg-unpaid':var pc1=c||cl(ui.sheet&&ui.sheet.c),pp1=pc1&&find(pkgOf(pc1),d.v||(ui.sheet&&ui.sheet.p));if(!pp1)return;pp1.paid=a==='pkg-paid';pp1.paidAt=pp1.paid?isoNow():null;put('client',pc1);ui.sheet=null;toast(pp1.paid?'Пакет оплачен':'Пакет ждёт оплаты');return;
@@ -2369,25 +2372,25 @@ function act(a,d){
 }
 function sheetOk(){
   var sh=ui.sheet;if(sh.busy)return;
-  if(sh.type==='refl'){var rc=cl(sh.c),rg=rc&&find(rc.goals,sh.g),rv=String((document.getElementById('sh-refl')||{}).value||'').slice(0,2000);ui.sheet=null;
+  if(sh.type==='refl'){var rc=cl(sh.c),rg=rc&&find(rc.goals,sh.g),rv=String((fld('sh-refl')||{}).value||'').slice(0,2000);ui.sheet=null;
     if(rg&&rv.trim()&&rv!==rg.refl){rg.refl=rv;rg.reflAt=isoNow();put('goal',rg,rc);toast('Итоги сохранены')}else render();return}
   if(sh.type==='ngoal'){var gc2=cl(sh.c),gt2=val('sh-gt');if(!gc2)return;if(!gt2)return toast('Напишите цель',true);
     var ng2={id:uid(),title:gt2,status:'active',deadline:val('sh-dl')||null,marks:[],marksAt:null,ord:Date.now()};gc2.goals.push(ng2);put('goal',ng2,gc2);ui.sheet=null;
     var na2=activeGoals(gc2).length;toast(na2>3?'Цель добавлена. В работе уже '+na2+' цели':'Цель добавлена',na2>3);return}
-  if(sh.type==='ntask'){var tc2=cl(sh.c),tt2=val('sh-tt');if(!tc2)return;if(!tt2)return toast('Напишите задание',true);var lp2=lastPast(tc2),se2=document.getElementById('sh-sid');
+  if(sh.type==='ntask'){var tc2=cl(sh.c),tt2=val('sh-tt');if(!tc2)return;if(!tt2)return toast('Напишите задание',true);var lp2=lastPast(tc2),se2=fld('sh-sid');
     var nt2={id:uid(),title:tt2,done:false,comment:'',coachComment:'',ord:Date.now(),sid:se2?se2.value||null:(sh.s||(lp2&&lp2.id)||null),goal:val('sh-goal')||null,deadline:val('sh-dl')||null,steps:[]};
     if(ui.role==='client')nt2.by='client';ui.barFrom=pct(tc2);tc2.tasks.push(nt2);put('task',nt2,tc2);ui.sheet=null;toast('Задание добавлено');return}
   if(sh.type==='tar'){var tpr=Math.round(Number(val('sh-price'))||0),tn2=Number(val('sh-n'))||1,td2=Number(val('sh-dur'))||S.settings.duration,tnm=val('sh-name').slice(0,60);if(tpr<=0)return toast('Укажите цену',true);
     var tl2=prof().prices=Array.isArray(prof().prices)?prof().prices:[],to2=sh.id&&find(tl2,sh.id);if(!to2){to2={id:uid()};tl2.push(to2)}to2.n=tn2;to2.dur=td2;to2.price=tpr;to2.name=tnm;put('profile');ui.sheet=null;toast(sh.edit?'Вариант сохранён':'Вариант добавлен');return}
-  if(sh.type==='npkg'){var pc3=cl(sh.c);if(!pc3)return;var pn3=Math.round(Number(val('sh-n'))||0),pp3=Math.round(Number(val('sh-price'))||0),pa3=val('sh-at')||todayKey(),pd3=document.getElementById('sh-paid');if(pn3<2)return toast('В пакете минимум 2 сессии',true);
+  if(sh.type==='npkg'){var pc3=cl(sh.c);if(!pc3)return;var pn3=Math.round(Number(val('sh-n'))||0),pp3=Math.round(Number(val('sh-price'))||0),pa3=val('sh-at')||todayKey(),pd3=fld('sh-paid');if(pn3<2)return toast('В пакете минимум 2 сессии',true);
     var np3={id:'pk-'+uid(),name:sh.tar&&pn3===sh.n?sh.name||'':'',n:pn3,dur:sh.dur||S.settings.duration,price:pp3,at:pa3,paid:!!(pd3&&pd3.checked)};np3.paidAt=np3.paid?isoNow():null;pc3.pkgs=pkgOf(pc3).concat([np3]);put('client',pc3);ui.sheet=null;toast('Пакет добавлен');return}
-  if(sh.type==='space'){var sn=val('sh-name');if(!sn)return toast('Укажите имя',true);var se=AU?'':val('sh-email').toLowerCase(),sp=AU?'':(document.getElementById('sh-pw')||{}).value||'';
+  if(sh.type==='space'){var sn=val('sh-name');if(!sn)return toast('Укажите имя',true);var se=AU?'':val('sh-email').toLowerCase(),sp=AU?'':(fld('sh-pw')||{}).value||'';
     if(!AU&&!validEmail(se))return toast('Укажите почту',true);if(!AU&&sp.length<6)return toast('Пароль: не меньше 6 символов',true);createSpace(sn,se,sp);return}
   if(sh.type==='login'&&sh.sent==='confirm'){sh.sent=null;sh.err=null;sh.mode='in';render();return}
   if(sh.type==='login'&&sh.sent==='reset'){sh.sent=null;sh.err=null;sh.mode='in';render();return}
   if(sh.type==='login'&&sh.sent==='ask'){sendAsk(sh);return}
   if(sh.type==='login'){loginWith(sh);return}
-  if(sh.type==='newpw'){var n1=(document.getElementById('sh-pw')||{}).value||'',n2=(document.getElementById('sh-pw2')||{}).value||'';
+  if(sh.type==='newpw'){var n1=(fld('sh-pw')||{}).value||'',n2=(fld('sh-pw2')||{}).value||'';
     if(n1.length<6)return toast('Пароль: не меньше 6 символов',true);if(n1!==n2)return toast('Пароли не совпадают',true);
     sh.busy=true;render();setPassword(n1).then(function(){ui.sheet=null;toast('Пароль изменён');if(sh.rec)syncMe().then(function(f){if(f&&acc().mode==='demo')switchTo(f.id)},function(){})},function(e){sh.busy=false;render();toast(authErr(e),true)});return}
   if(sh.type==='sedit'){var ec2=cl(sh.c),es2=ec2&&find(ec2.sessions,sh.s);if(!es2)return;var ek=val('sh-date'),ef=val('sh-from'),edu=Number(val('sh-dur'))||es2.dur||60;
@@ -2396,7 +2399,7 @@ function sheetOk(){
     ui.sheet=null;if(en.toISOString()===new Date(es2.date).toISOString()&&edu===(es2.dur||60)){render();return}
     es2.edited={from:(es2.edited&&es2.edited.from)||es2.date,at:isoNow()};es2.date=en.toISOString();es2.dur=edu;put('session',es2,ec2);toast('Время сессии исправлено');return}
   if(sh.type==='nsess'){
-    var ag=document.getElementById('sh-agreed');sh.cid=sh.fixed||val('sh-cl');sh.k=val('sh-date');sh.from=val('sh-from');sh.dur=Number(val('sh-dur'))||S.settings.duration;sh.agreed=ag?ag.checked:true;sh.cmt=val('sh-cmt');sh.fmt=val('sh-fmt')==='offline'?'offline':'online';
+    var ag=fld('sh-agreed');sh.cid=sh.fixed||val('sh-cl');sh.k=val('sh-date');sh.from=val('sh-from');sh.dur=Number(val('sh-dur'))||S.settings.duration;sh.agreed=ag?ag.checked:true;sh.cmt=val('sh-cmt');sh.fmt=val('sh-fmt')==='offline'?'offline':'online';
     var cc=cl(sh.cid);if(!cc)return toast('Выберите клиента',true);
     if(!sh.k||!sh.from)return toast('Укажите дату и время',true);
     var st1=new Date(sh.k+'T00:00');st1.setMinutes(toMin(sh.from));
@@ -2412,7 +2415,7 @@ function sheetOk(){
   if(sh.type==='day'&&sh.pick){
     var xk=val('sh-date'),xk2=val('sh-date2')||xk;if(!xk)return toast('Укажите дату',true);if(xk<todayKey())return toast('Эта дата уже прошла',true);
     if(xk2<xk)return toast('«По» не может быть раньше «С»',true);if(addDays(xk,91)<xk2)return toast('Период не длиннее 3 месяцев',true);
-    var xoff=document.getElementById('sh-off').checked,xf=val('sh-from'),xt=val('sh-to');
+    var xoff=fld('sh-off').checked,xf=val('sh-from'),xt=val('sh-to');
     if(!xoff){if(!xf||!xt)return toast('Укажите время',true);if(toMin(xt)<=toMin(xf))return toast('Конец должен быть позже начала',true)}
     if(sh.old)keysIn(sh.old[0],sh.old[1]).forEach(function(x){if(x>=xk&&x<=xk2)return;var y=dayBy(x);if(y){y.off=false;y.own=false;y.from=y.to=null;tidyDay(y)}});
     var xn=0;keysIn(xk,xk2).forEach(function(x){var y=ensureDay(x),r=ruleFor(x);xn+=sessionsOn(x).length;
