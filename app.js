@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v56 · 15 декабря 2026';
+var VERSION='v57 · 15 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -289,7 +289,7 @@ function refresh(){
     S=ns;ui.sync='ok';purgeTrash();feedSync(true);
     if(a.mode==='client'){var m=S.clients[0];if(m&&(a.name!==m.name||a.coachName!==S.coachName)){a.name=m.name;a.coachName=S.coachName;saveA()}}
     else if(a.name!==S.coachName&&S.coachName){a.name=S.coachName;saveA()}
-    save();rtEnsure(channels());autoTz();safeRender();
+    save();rtEnsure(channels());autoTz();syncAva();safeRender();
   }).catch(function(e){if(my!==gen)return;if(e&&e.login){if(S.loading)S.loading=false;return needLogin()}ui.sync='err';if(S.loading)S.loading=false;safeRender()});
 }
 var refT=null;function soon(){clearTimeout(refT);refT=setTimeout(refresh,350)}
@@ -1496,7 +1496,14 @@ function cropApply(){var el=document.querySelector('.ca-cropbox img');if(el&&ui.
 function cropDone(){var s=ui.sheet,O=176,f=O/CV,k=cropBase()*s.z,w=CROP.naturalWidth*k,h=CROP.naturalHeight*k,cv=document.createElement('canvas');cv.width=cv.height=O;
   var x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,O,O);x.drawImage(CROP,(CV/2+s.x-w/2)*f,(CV/2+s.y-h/2)*f,w*f,h*f);
   var q=.85,d=cv.toDataURL('image/jpeg',q);while(d.length>13000&&q>.4){q-=.1;d=cv.toDataURL('image/jpeg',q)}return d}
-function setAva(d){if(ui.role==='coach'){prof().ava=d;put('profile')}else{var m=me();if(!m)return;m.ava=d;put('client',m)}}
+function setAvaHere(d){if(ui.role==='coach'){prof().ava=d;put('profile')}else{var m=me();if(!m)return;m.ava=d;put('client',m)}}
+function setAva(d){setAvaHere(d);if(acc().mode!=='demo')acctAvaSet(d)}
+/* v57: one photo for all cabinets of the same account on this device (coach and client): the last one set wins */
+var AVA_KEY='coachapp-ava-v1';
+function acctAvaGet(){if(!AU||!AU.email)return null;var m=lsGet(AVA_KEY)||{};return Object.prototype.hasOwnProperty.call(m,AU.email)?m[AU.email]:null}
+function acctAvaSet(d){if(!AU||!AU.email)return;var m=lsGet(AVA_KEY)||{};m[AU.email]=d||'';lsSet(AVA_KEY,m)}
+function syncAva(){var a=acc();if(a.mode==='demo'||S.loading||!AU||!AU.email)return;if(ui.role==='client'&&!me())return;var g=acctAvaGet(),cur=myAva()||'';
+  if(g===null){if(cur)acctAvaSet(cur)}else if(g!==cur)setAvaHere(g)}
 function imgsOf(tid){return (S.imgs||[]).filter(function(m){return m.tid===tid}).sort(function(a,b){return a.at<b.at?-1:1})}
 function imgSrc(m){return m.data||IMGC[m.id]||null}
 function imgLoad(m){if(imgSrc(m)||IMGL[m.id]||!live())return;var a=acc();IMGL[m.id]=1;
@@ -1695,7 +1702,7 @@ function accSheet(){
     S.clients.forEach(function(c){if(ui.role==='client'&&me()&&c.id===me().id)return;clients.push(accRow('demo-as',c.id,c.name,'client','демо'))});
   }
   A.list.forEach(function(x){if(x.id===a.id||x.mode==='demo')return;var l=accLabel(x),row=accRow('switch',x.id,l.name,l.role,l.extra);(l.role==='coach'?coaches:l.role==='psy'?psys:l.role==='client'?clients:other).push(row)});
-  var content=group('Сейчас в приложении',cur);
+  var mr=myRole(),content=group(mr==='demo'?'Сейчас в приложении':'Сейчас вы '+(mr==='psy'?'психолог':mr==='coach'?'коуч':'клиент'),cur);
   if(coaches.length)content+=group('Войти как коуч',coaches.join(''));
   if(psys.length)content+=group('Войти как психолог',psys.join(''));
   if(clients.length)content+=group('Войти как клиент',clients.join(''),a.mode==='demo'?'В демо-режиме можно посмотреть приложение глазами коуча или любого клиента.':'');
