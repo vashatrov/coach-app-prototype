@@ -21,12 +21,13 @@ const { chromium } = require('playwright');
   await p.emulateMedia({ colorScheme: 'light' }); await p.waitForTimeout(200);
   ok((await cls()).includes('th-linen'), '…and follows the system switch to Лён');
   await p.click('[data-act="nd-prof"]'); await p.waitForTimeout(300);
-  const names = await p.$$eval('[data-act="theme"] .ca-grow > div:first-child', l => l.map(e => e.textContent));
+  await p.click('[data-act="open-look"]'); await p.waitForTimeout(400); // v58: themes moved to «Оформление»
+  const names = await p.$$eval('[data-act="theme"] span', l => l.map(e => e.textContent));
   ok(names.join() === 'Как в системе,Лён,Шалфей,Туман,Графит,Мокко', 'profile lists 6 themes');
   await p.click('[data-act="theme"][data-v="mocha"]'); await p.waitForTimeout(300);
   ok((await cls()).includes('th-mocha') && (await cls()).includes('ca-dark'), 'pick Мокко');
   ok(JSON.parse(await p.evaluate(() => localStorage.getItem('coachapp-theme'))) === 'mocha', 'saved on device');
-  ok(await p.$('[data-act="theme"][data-v="mocha"] .ca-thchk svg'), 'checkmark on chosen theme');
+  ok(await p.$('[data-act="theme"][data-v="mocha"].on'), 'chosen theme marked');
   ok((await v('--on-accent')).toUpperCase() === '#221E1B', 'dark text on light accent');
   ok(await p.evaluate(() => getComputedStyle(document.querySelector('.ca-large,.ca-ndh,.ca-nd .ca-gh')).fontFamily.includes('serif')), 'serif screen titles');
   ok(errs.length === 0, 'no page errors ' + errs.join(';'));

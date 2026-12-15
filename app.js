@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v57 · 15 декабря 2026';
+var VERSION='v58 · 15 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -326,6 +326,19 @@ function thNorm(v){v={auto:'system',light:'linen',dark:'graphite'}[v]||v;return 
 var TH=thNorm(lsGet(THEME_KEY)),mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
 function thKey(){return TH==='system'?(mq&&mq.matches?'graphite':'linen'):TH}
 function applyTheme(){var r=document.getElementById('ca-root');if(!r)return;var k=thKey(),d=k==='graphite'||k==='mocha';THEMES.forEach(function(t){r.classList.toggle('th-'+t[0],t[0]===k)});r.classList.toggle('ca-dark',d);var bg=(THEMES.filter(function(t){return t[0]===k})[0]||[])[3];var mc=document.querySelector('meta[name=theme-color]');if(mc&&bg)mc.setAttribute('content',bg);if(r.classList.contains('ca-standalone')){document.documentElement.style.background=document.body.style.background=bg||'#F5F2EC'}}
+/* v58: appearance — accent colour and font pair on top of the theme, stored on this device */
+var LOOK_KEY='coachapp-look',LOOK=lsGet(LOOK_KEY)||{};
+var ACCENTS=[['','Из темы'],['#8A7560','Орех'],['#6F7D6A','Шалфей'],['#5E6E7E','Сланец'],['#2F7F86','Бирюза'],['#5856D6','Индиго'],['#A0577A','Слива'],['#C2703D','Терракота'],['#B8913A','Охра']];
+var FONTS=[['classic','Классика','Заголовки с засечками, текст без засечек','ui-serif,"New York","Iowan Old Style",Georgia,serif',''],
+  ['modern','Современный','Всё без засечек, строго и чисто','-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif',''],
+  ['soft','Мягкий','Скруглённые буквы, дружелюбно','ui-rounded,"SF Pro Rounded","Nunito","Varela Round",-apple-system,BlinkMacSystemFont,sans-serif','ui-rounded,"SF Pro Rounded","Nunito",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif']];
+function lookFont(){return FONTS.filter(function(f){return f[0]===LOOK.font})[0]||FONTS[0]}
+function hexRgba(h,a){var n=parseInt(h.slice(1),16);return 'rgba('+(n>>16&255)+','+(n>>8&255)+','+(n&255)+','+a+')'}
+function applyLook(){var r=document.getElementById('ca-root');if(!r)return;var a=LOOK.acc&&/^#[0-9a-f]{6}$/i.test(LOOK.acc)?LOOK.acc:'',f=lookFont();
+  ['--accent','--accent-soft','--coach','--client'].forEach(function(k){r.style.removeProperty(k)});
+  if(a){r.style.setProperty('--accent',a);r.style.setProperty('--accent-soft',hexRgba(a,.14))}
+  if(f[0]==='classic')r.style.removeProperty('--serif');else r.style.setProperty('--serif',f[3]);
+  r.style.fontFamily=f[4]||'';r.classList.toggle('ca-fsoft',f[0]==='soft');r.classList.toggle('ca-fmodern',f[0]==='modern')}
 if(mq){if(mq.addEventListener)mq.addEventListener('change',applyTheme);else if(mq.addListener)mq.addListener(applyTheme)}
 
 /* helpers */
@@ -645,6 +658,7 @@ clock:I('<circle cx="12" cy="12" r="9.5"/><path d="M12 7v5.2l3.4 2"/>'),
  box:I('<rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/>'),
  video:I('<rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="m15.5 10.5 5.2-3.2c.4-.2.8 0 .8.5v8.4c0 .5-.4.7-.8.5l-5.2-3.2"/>'),
  pin:I('<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>'),
+ paint:I('<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.7-.8 1.7-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5c0-4-4-7.2-9-7.2z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10" cy="7" r="1.2" fill="currentColor"/><circle cx="15" cy="7.5" r="1.2" fill="currentColor"/>'),
  camera:I('<path d="M3.5 8.5A1.5 1.5 0 0 1 5 7h2.5L9 5h6l1.5 2H19a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/><circle cx="12" cy="13" r="3.5"/>'),
  star:I('<path d="m12 3.5 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/>'),
  smile:I('<circle cx="12" cy="12" r="9.5"/><path d="M8.5 14.5c.9 1.2 2.1 1.8 3.5 1.8s2.6-.6 3.5-1.8M9 9.5v.5M15 9.5v.5" stroke-width="2"/>')
@@ -1456,6 +1470,13 @@ function intakeEditor(){
   return {title:'Анкета',left:backBtn,body:'<div style="height:12px"></div>'+group('Вопросы клиенту',rows,'Пишите вопросы так, как задали бы их на первой встрече. Клиент отвечает текстом.')+group('','<button class="ca-row ca-accent" style="justify-content:center" data-act="reset-q">Вернуть вопросы по умолчанию</button>')};
 }
 /* settings */
+function lookName(){var t=THEMES.filter(function(x){return x[0]===TH})[0];return (t?t[1]:'')+(LOOK.acc||LOOK.font&&LOOK.font!=='classic'?' · своё':'')}
+function lookView(){var body='<div style="height:12px"></div>';
+  body+=group('Тема','<div class="ca-thgrid">'+THEMES.map(function(t){var sw=t[0]==='system'?'<b style="background:linear-gradient(135deg,'+THEMES[1][3]+' 50%,'+THEMES[4][3]+' 50%)"></b>':'<b style="background:'+t[3]+'"><i style="background:'+t[4]+'"></i></b>';
+    return '<button class="ca-thtile'+(TH===t[0]?' on':'')+'" data-act="theme" data-v="'+t[0]+'">'+sw+'<span>'+t[1]+'</span></button>'}).join('')+'</div>','Как в системе: днём Лён, ночью Графит.');
+  body+=group('Акцентный цвет','<div class="ca-accgrid">'+ACCENTS.map(function(a){var on=(LOOK.acc||'')===a[0];return '<button class="ca-accdot'+(on?' on':'')+'" data-act="look-acc" data-v="'+a[0]+'" aria-label="'+a[1]+'" title="'+a[1]+'">'+(a[0]?'<i style="background:'+a[0]+'"></i>':'<i class="ca-acctheme"></i>')+'</button>'}).join('')+'</div>','Цвет кнопок, ссылок и отметок. «Из темы» — цвет, подобранный к теме.');
+  body+=group('Шрифт',FONTS.map(function(f){return '<button class="ca-row" data-act="look-font" data-v="'+f[0]+'"><span class="ca-fontab" style="font-family:'+esc(f[3])+'">Аа</span><div class="ca-grow"><div style="font-family:'+esc(f[3])+';font-weight:600">'+f[1]+'</div><div class="ca-sub">'+f[2]+'</div></div><span class="ca-thchk">'+(lookFont()[0]===f[0]?ic.check:'')+'</span></button>'}).join(''),'Тема, цвет и шрифт хранятся на этом устройстве.');
+  return {title:'Оформление',left:backBtn,body:body}}
 function themeGroup(){return group('Тема',THEMES.map(function(t){var sw=t[0]==='system'?[THEMES[1],THEMES[4]].map(function(x){return '<i style="background:'+x[5]+'"></i>'}).join(''):'<i style="background:'+t[3]+'"></i><i style="background:'+t[4]+'"></i><i style="background:'+t[5]+'"></i>';return '<button class="ca-row" data-act="theme" data-v="'+t[0]+'"><span class="ca-thsw">'+sw+'</span><div class="ca-grow"><div>'+t[1]+'</div><div class="ca-sub">'+t[2]+'</div></div><span class="ca-thchk">'+(TH===t[0]?ic.check:'')+'</span></button>'}).join(''),'Тема хранится на этом устройстве.')}
 function seg(act,cur,opts){return '<div class="ca-seg">'+opts.map(function(o){return '<button data-act="'+act+'" data-v="'+o[0]+'" class="'+(o[0]===cur?'on':'')+'">'+o[1]+'</button>'}).join('')+'</div>'}
 /* pkg 11: profile, avatars, feedback, diary, task photos */
@@ -1641,7 +1662,7 @@ function settings(){
       (S.intake&&S.intake.questions.length||m.intake?'<button class="ca-row" data-act="open-intake"><span class="ca-accent" style="width:22px">'+ic.pen+'</span><div class="ca-grow">Анкета знакомства</div><span class="ca-val">'+(m.intake&&m.intake.sent?'Отправлена':'Не заполнена')+'</span>'+ic.chev+'</button>':'')+
       (rv||m.rq?'<button class="ca-row" data-act="open-review"><span class="ca-accent" style="width:22px">'+ic.star+'</span><div class="ca-grow">Отзыв о коуче</div><span class="ca-val">'+(rv&&rv.stars?rv.stars+' ★':'Коуч просит')+'</span>'+ic.chev+'</button>':''));
   }
-  body+=themeGroup();
+  body+=group('','<button class="ca-row" data-act="open-look"><span class="ca-accent" style="width:22px">'+ic.paint+'</span><div class="ca-grow">Оформление</div><span class="ca-val">'+esc(lookName())+'</span>'+ic.chev+'</button>','Тема, акцентный цвет и шрифт.');
   if(co){var iq=S.intake||{on:false,questions:[]};
     body+=group('Анкета перед первой сессией','<label class="ca-row"><span class="ca-grow">Выдавать новым клиентам</span><span class="ca-switch"><input type="checkbox" data-input="intake-on" '+(iq.on?'checked':'')+'><span></span></span></label>'+
       '<button class="ca-row" data-act="open-qedit"><div class="ca-grow">Вопросы</div><span class="ca-val">'+iq.questions.length+'</span>'+ic.chev+'</button>',
@@ -1996,7 +2017,7 @@ function render(){
   if(S&&!S.loading){var ca0=acc();if(ca0&&ca0.mode==='client'){var sp0=S.prof&&S.prof.spec||'';if((ca0.spec||'')!==sp0){ca0.spec=sp0;saveA()}}}
   var nk=top?top.type+(top.c||'')+(top.s||top.t||top.n||top.g||''):ui.role+ui.tab[ui.role];if(nk!==ui.navKey){ui.navKey=nk;ui.viewStart=Date.now();ui.keep={};ui.more={};ui.fbJust=null;if(!top||top.type!=='review')ui.rvd=null}
   if(top&&(top.type==='ndprof'||(ui.nd&&top.type==='client'))){key=top.type+(top.c||'')+(ui.cseg||'');if(top.type==='ndprof'){sc=settings();sc.large=false;sc.left=backBtn;sc.title='Профиль';sc.titleBtn=''}else sc=ndClientDetail(top.c)}
-  else if(top){key=top.type+top.c+(top.s||top.t||top.n||top.g||'');sc=top.type==='client'?clientDetail(top.c):top.type==='note'?sessionNote(top.c,top.s):top.type==='about'?aboutView(top.c):top.type==='fnote'?fnoteView(top.n):top.type==='trash'?trashView(top.c):top.type==='intake'?intakeView():top.type==='qedit'?intakeEditor():top.type==='ctask'?taskView(top.c,top.t):top.type==='goal'?goalView(top.c,top.g):top.type==='tasks'?tasksPage(top.c):top.type==='csess'?clientSession(top.s):top.type==='past'?pastList():top.type==='calset'?calSettings():top.type==='allcl'?allClients():top.type==='rebook'?rebookView():top.type==='allsess'?allSessions():top.type==='arch'?archView():top.type==='stats'?statsView():top.type==='feed'?feedView():top.type==='coachp'?coachPage():top.type==='reviews'?reviewsView():top.type==='review'?reviewView():top.type==='rvc'?rvcView(top.c):top.type==='diary'?diaryView(top.c):top.type==='dentry'?dentryView(top.c,top.n):top.type==='booking'?booking():top.type==='garch'?garchView(top.c):top.type==='chg'?chgView(top.s,top.nv):taskView(top.c,top.t)}
+  else if(top){key=top.type+top.c+(top.s||top.t||top.n||top.g||'');sc=top.type==='client'?clientDetail(top.c):top.type==='note'?sessionNote(top.c,top.s):top.type==='about'?aboutView(top.c):top.type==='fnote'?fnoteView(top.n):top.type==='trash'?trashView(top.c):top.type==='intake'?intakeView():top.type==='qedit'?intakeEditor():top.type==='ctask'?taskView(top.c,top.t):top.type==='goal'?goalView(top.c,top.g):top.type==='tasks'?tasksPage(top.c):top.type==='csess'?clientSession(top.s):top.type==='past'?pastList():top.type==='calset'?calSettings():top.type==='allcl'?allClients():top.type==='rebook'?rebookView():top.type==='allsess'?allSessions():top.type==='arch'?archView():top.type==='stats'?statsView():top.type==='feed'?feedView():top.type==='coachp'?coachPage():top.type==='reviews'?reviewsView():top.type==='look'?lookView():top.type==='review'?reviewView():top.type==='rvc'?rvcView(top.c):top.type==='diary'?diaryView(top.c):top.type==='dentry'?dentryView(top.c,top.n):top.type==='booking'?booking():top.type==='garch'?garchView(top.c):top.type==='chg'?chgView(top.s,top.nv):taskView(top.c,top.t)}
   else if(ui.nd){key='nd-'+ui.role+'-'+ui.tab[ui.role]+(ui.tab[ui.role]==='calendar'?ui.calDay:'');sc=ndScreen()}
   else if(ui.tab[ui.role]==='today'||ui.tab[ui.role]==='coach'){ui.tab[ui.role]=ui.role==='coach'?'clients':'settings';return render()}
   else if(ui.tab[ui.role]==='settings'){key='settings-'+ui.role;sc=settings()}
@@ -2218,6 +2239,9 @@ function act(a,d){
   case 'open-intake':push({type:'intake'});return;
   case 'open-coachp':push({type:'coachp'});return;
   case 'open-reviews':push({type:'reviews'});return;
+  case 'open-look':push({type:'look'});return;
+  case 'look-acc':LOOK.acc=d.v||'';lsSet(LOOK_KEY,LOOK);applyLook();break;
+  case 'look-font':LOOK.font=d.v;lsSet(LOOK_KEY,LOOK);applyLook();break;
   case 'open-review':ui.rvd=null;push({type:'review'});return;
   case 'open-rv':push({type:'rvc',c:d.c});return;
   case 'rq-send':if(!c)return;c.rq=isoNow();put('client',c);toast(fbOf(c,null)?'Попросили '+esc(first(c.name))+' обновить отзыв':'Запрос отправлен. '+esc(first(c.name))+' увидит его на главной');break;
@@ -2511,7 +2535,7 @@ function setAppIcons(){try{var h=document.head,b=ICON_BASE+'icons/';if(!h)return
   if(!h.querySelector('meta[name="theme-color"]'))add('meta',{name:'theme-color',content:'#F5F2EC'});
   document.title='Коуч'}catch(e){}}
 setAppIcons();
-applyTheme();
+applyTheme();applyLook();
 /* swipe: rows (reveal action), week and day (navigate) */
 var sw=null,noClick=false,SWW=96;
 function swOff(r){setTimeout(function(){if(!r.classList.contains('open')&&!(sw&&sw.el===r&&sw.on))r.classList.remove('sw')},280)}

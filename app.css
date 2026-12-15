@@ -541,3 +541,16 @@ button.ca-step.ca-more{font-size:14px}
 .ca-plab{font-size:13px;color:var(--sec);padding:10px 16px 0}
 .ca-plsep{border-top:.5px solid var(--sep);margin-left:16px;padding-left:0}
 .ca-plta{padding-top:4px}
+.ca-thgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:12px}
+.ca-thtile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px 8px;border-radius:12px;border:1.5px solid transparent;background:none;font:inherit;font-size:14px;color:var(--label)}
+.ca-thtile.on{border-color:var(--accent);background:var(--accent-soft)}
+.ca-thtile b{position:relative;width:52px;height:38px;border-radius:9px;border:1px solid var(--sep);display:block;overflow:hidden}
+.ca-thtile b i{position:absolute;left:8px;right:8px;bottom:7px;height:12px;border-radius:4px}
+.ca-accgrid{display:flex;flex-wrap:wrap;gap:12px;padding:14px 16px}
+.ca-accdot{width:38px;height:38px;border-radius:50%;padding:3px;border:2px solid transparent;background:none}
+.ca-accdot.on{border-color:var(--label)}
+.ca-accdot i{display:block;width:100%;height:100%;border-radius:50%}
+.ca-acctheme{background:conic-gradient(#8A7560,#6F7D6A,#5E6E7E,#C2B49A,#8A7560)}
+.ca-fontab{width:40px;font-size:22px;flex:none;color:var(--accent)}
+.ca-fsoft .ca-large,.ca-fsoft .ca-ndh,.ca-fsoft .ca-gh,.ca-fmodern .ca-large,.ca-fmodern .ca-ndh,.ca-fmodern .ca-gh{letter-spacing:-.01em}
+.ca-fsoft .ca-nd .ca-ghs,.ca-fsoft #ca-app .ca-demox,.ca-fsoft #ca-app .ca-pill-btn{font-family:inherit}
