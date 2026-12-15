@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v48 · 15 декабря 2026';
+var VERSION='v49 · 15 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -1855,7 +1855,7 @@ function ndAvaBtn(){return '<button class="ca-ndava" data-act="nd-prof" aria-lab
 function ndHead(t,more){return '<div class="ca-ndh"><span>'+t+'</span>'+(more||'')+'</div>'}
 function ndMore(act,label,extra){return '<button class="ca-ndlink" data-act="'+act+'"'+(extra||'')+'>'+label+'</button>'}
 function ndCoachToday(){
-  if(S.loading)return {title:'Сегодня',large:true,body:loadingBody()};
+  if(S.loading)return {title:'Главная',large:true,body:loadingBody()};
   var body='',up=upcomingSessions(),nx=up[0];
   if(nx)body+='<section class="ca-group"><div class="ca-card ca-ndhero ca-tap" data-act="open-note" data-c="'+nx.c.id+'" data-s="'+nx.s.id+'" role="button"><div class="ca-ndcap">'+(keyOf(new Date(nx.s.date))===todayKey()?'Следующая сессия':'Сегодня сессий нет · следующая')+'</div><div class="ca-ndrow">'+cAva(nx.c,48)+'<div class="ca-grow"><div class="ca-ndbig">'+ndWhen(nx.s.date)+'</div><div class="ca-sub">'+esc(nx.c.name)+' · '+fmtDur(nx.s.dur||60)+' · '+fmtLbl(nx.s).toLowerCase()+'</div></div>'+ic.chev+'</div>'+(nx.s.visit?'<div class="ca-ndok">'+svgc(ic.check,'ca-ico-s')+'Подтвердил(а), что придёт</div>':'')+'</div></section>';
   var by={},order=[];function item(c,h){if(!by[c.id]){by[c.id]=[];order.push(c)}by[c.id].push(h)}
@@ -1879,7 +1879,7 @@ function ndCoachToday(){
   var u3=up.slice(0,3);
   if(u3.length)body+=ndHead('Ближайшие сессии',ndMore('open-allsess','Все',' data-v="fut"'))+'<section class="ca-group"><div class="ca-card">'+u3.map(function(u){return '<button class="ca-row" data-act="open-note" data-c="'+u.c.id+'" data-s="'+u.s.id+'"><span class="ca-ndtime">'+fmtDay(u.s.date)+'<br>'+hm(new Date(u.s.date))+'</span><div class="ca-grow">'+esc(u.c.name)+'<div class="ca-sub">'+fmtLbl(u.s)+(u.s.visit?' · придёт':'')+'</div></div>'+ic.chev+'</button>'}).join('')+'</div></section>';
   if(!S.clients.length)body+='<div class="ca-empty">'+ic.users+'<b>Клиентов пока нет</b>Нажмите + вверху, чтобы добавить первого.</div>';
-  return {title:'Сегодня',large:true,titleBtn:'<button class="ca-lbtn" data-act="add-client" aria-label="Добавить клиента">'+ic.plus+'</button>',body:body};
+  return {title:'Главная',large:true,titleBtn:'<button class="ca-lbtn" data-act="add-client" aria-label="Добавить клиента">'+ic.plus+'</button>',body:body};
 }
 function ndCoachClients(){
   if(S.loading)return {title:'Клиенты',large:true,body:loadingBody()};
@@ -1950,7 +1950,7 @@ function ndClientCoach(){
   body+=group('','<button class="ca-row" data-act="nd-prof"><span class="ca-accent">'+svgc(ic.gear,'ca-ico')+'</span><div class="ca-grow">Мой профиль и настройки</div>'+ic.chev+'</button>');
   return {title:'Мой коуч',large:true,body:body};
 }
-function ndTabs(){return ui.role==='coach'?[['today','Сегодня',ic.clock],['clients','Клиенты',ic.users],['calendar','Календарь',ic.cal],['notes','Заметки',ic.note]]:[['home','Главная',ic.cal],['progress','Задания',ic.target],['notes','Дневник',ic.note],['coach','Коуч',ic.person]]}
+function ndTabs(){return ui.role==='coach'?[['today','Главная',ic.clock],['clients','Клиенты',ic.users],['calendar','Календарь',ic.cal],['notes','Заметки',ic.note]]:[['home','Главная',ic.cal],['progress','Задания',ic.target],['notes','Дневник',ic.note],['coach','Коуч',ic.person]]}
 function ndScreen(){var t=ui.tab[ui.role];
   if(ui.role==='coach'){if(t==='settings'||!t)t=ui.tab.coach='today';return t==='today'?ndCoachToday():t==='clients'?ndCoachClients():t==='calendar'?coachCalendar():notesTab()}
   if(t==='settings')t=ui.tab.client='coach';return t==='progress'?clientProgress():t==='notes'?ndClientDiary():t==='coach'?ndClientCoach():ndClientHome()}
