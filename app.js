@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v50 · 15 декабря 2026';
+var VERSION='v51 · 15 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -1879,7 +1879,7 @@ function ndCoachToday(){
   var u3=up.slice(0,3);
   if(u3.length)body+=ndHead('Ближайшие сессии',ndMore('open-allsess','Все',' data-v="fut"'))+'<section class="ca-group"><div class="ca-card">'+u3.map(function(u){return '<button class="ca-row" data-act="open-note" data-c="'+u.c.id+'" data-s="'+u.s.id+'"><span class="ca-ndtime">'+fmtDay(u.s.date)+'<br>'+hm(new Date(u.s.date))+'</span><div class="ca-grow">'+esc(u.c.name)+'<div class="ca-sub">'+fmtLbl(u.s)+(u.s.visit?' · придёт':'')+'</div></div>'+ic.chev+'</button>'}).join('')+'</div></section>';
   if(!S.clients.length)body+='<div class="ca-empty">'+ic.users+'<b>Клиентов пока нет</b>Нажмите + вверху, чтобы добавить первого.</div>';
-  return {title:'Главная',large:true,titleBtn:'<button class="ca-lbtn" data-act="add-client" aria-label="Добавить клиента">'+ic.plus+'</button>',body:body};
+  return {title:'Главная',large:true,titleBtn:'<button class="ca-lbtn" data-act="new-sess" aria-label="Добавить сессию">'+ic.plus+'</button>',body:body};
 }
 function ndCoachClients(){
   if(S.loading)return {title:'Клиенты',large:true,body:loadingBody()};
@@ -2296,7 +2296,7 @@ function act(a,d){
   case 'accept-s':var ma=me(),sa=ma&&find(ma.sessions,d.s);if(sa){sa.status='confirmed';put('session',sa,ma)}ui.stack=[];ui.anim='pop';toast('Сессия подтверждена');return;
   case 'reject-s':ui.sheet={type:'reject',s:d.s};break;
   case 'confirm-reject':var mr=me(),sr=mr&&find(mr.sessions,ui.sheet.s);ui.sheet=null;if(sr){sr.status='declined';sr.declinedBy='client';put('session',sr,mr)}ui.stack=[];toast('Вы отклонили предложение');return;
-  case 'new-sess':case 'cal-new':case 'tl-tap':if(!liveCl().length&&a!=='new-sess')return toast('Сначала добавьте клиента',true);ui.sheet=nsessSheet(a==='new-sess'?d.c:null,a==='new-sess'?todayKey():(ui.calDay||todayKey()),a==='tl-tap'?Number(d.t):null);break;
+  case 'new-sess':case 'cal-new':case 'tl-tap':if(!liveCl().length&&(a!=='new-sess'||!d.c))return toast('Сначала добавьте клиента',true);ui.sheet=nsessSheet(a==='new-sess'?d.c:null,a==='new-sess'?todayKey():(ui.calDay||todayKey()),a==='tl-tap'?Number(d.t):null);break;
   case 'del-sess':ui.sheet={type:'delsess',c:d.c,s:d.s};break;
   case 'confirm-delsess':var cd=cl(ui.sheet.c),dsid=ui.sheet.s;ui.sheet=null;if(cd){cd.sessions=cd.sessions.filter(function(x){return x.id!==dsid});delItem(dsid);delItem('n-'+dsid);delItem('sn-'+dsid)}ui.stack.pop();ui.anim='pop';toast('Сессия удалена');return;
   case 'intake-tog':ui.iopen=ui.iopen||{};ui.iopen[d.c]=!ui.iopen[d.c];break;
