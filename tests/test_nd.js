@@ -19,7 +19,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   const tabs = async () => p.$$eval('.ca-tab span:not(.ca-badge)', l => l.map(e => e.textContent));
 
   ok(!(await p.$('[data-input="nd"]')), 'no beta switch');
-  ok((await tabs()).join() === 'Сегодня,Клиенты,Календарь,Заметки', 'coach tabs in new design');
+  ok((await tabs()).join() === 'Главная,Клиенты,Календарь,Заметки', 'coach tabs in new design');
   let t = await txt();
   ok(t.includes('Главная') && t.includes('Запросы') && /Следующая сессия|сессий нет · следующая/.test(t), 'Today screen');
   ok(!(await p.$('.ca-bell')), 'no bell in new design');
