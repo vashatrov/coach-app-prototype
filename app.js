@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v40 · 15 декабря 2026';
+var VERSION='v41 · 15 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -146,7 +146,7 @@ function rstWait(e){var m=String(e&&e.message||''),c=String(e&&e.code||''),k=m.m
   if(k)return {sec:Number(k[1]),hour:false};if(/over_email_send_rate_limit|email rate limit/i.test(c+m))return {sec:3600,hour:true};
   if(e&&e.status===429||/rate_limit|rate limit/i.test(c+m))return {sec:RST_GAP,hour:false};return null}
 function sendReset(sh){var em=sh.email;sh.busy=true;sh.err=null;render();
-  recoverPw(em).then(function(){sh.busy=false;sh.sent='reset';sh.at=Date.now();rstMark(em,RST_GAP);render();rstTick()},
+  recoverPw(em).then(function(){sh.busy=false;sh.sent='reset';sh.at=Date.now();rstMark(em,RST_GAP);toast('Письмо отправлено на '+em);rstTick()},
     function(e){sh.busy=false;var w=rstWait(e);
       if(w){sh.sent='reset';rstMark(em,w.sec);sh.err=w.hour?'Писем на этот адрес за последний час отправлено слишком много. Новое можно будет запросить позже. Ссылка из последнего письма по-прежнему работает: поищите его, в том числе в «Спаме».':'Письмо на этот адрес уже отправлено недавно. Новое можно запросить, когда закончится отсчёт. Пока проверьте почту, в том числе «Спам».';render();rstTick();return}
       render();toast(authErr(e),true)})}
