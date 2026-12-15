@@ -130,6 +130,7 @@ async function handle(r) {
   await hd.prof(); await d1.click('[data-act="login"]'); await d1.waitForTimeout(300);
   await d1.fill('#sh-email', 'olga@test.ru'); await d1.fill('#sh-pw', 'secret1'); await hd.ok_(); await d1.waitForTimeout(800);
   A = await hd.A(); ok(A.list.some(x => x.id === pcode) && A.list.some(x => x.id === kcode), 'new device lists both cabinets');
+  if (await d1.$('[data-act="pick"]')) { await d1.click(`[data-act="pick"][data-v="${pcode}"]`); await d1.waitForTimeout(700) }
   if (A.cur !== pcode) { await hd.prof(); await d1.click('[data-act="role-sw"][data-v="psy"]'); await d1.waitForTimeout(700) }
   await hd.prof(); t = await hd.txt(); ok((await hd.A()).cur === pcode && t.includes('Я психолог') && t.includes('Психолог'), 'new device opens the psychologist cabinet by the switch');
   ok(await d1.evaluate(() => { var s = 0; try { celebrate('x'); } catch (e) { s = 1 } return !document.querySelector('.ca-conf') }), 'no confetti in the psychologist cabinet');
