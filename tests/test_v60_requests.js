@@ -42,6 +42,11 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   await p.click('[data-act="mark-save"]'); await p.waitForTimeout(200);
   ok(/Оценка записана: 0 из 10/.test(await p.innerText('#ca-app')), 'mark 0 saved');
   await p.screenshot({ path: SHOT + 'v60-2-psy-request.png' });
+  // the client of a psychologist sees the status but cannot change it
+  await p.evaluate(() => { const ui = __t.ui(); ui.role = 'client'; __t.render() });
+  await p.waitForTimeout(200);
+  const cv = await p.innerText('#ca-app');
+  ok(!(await p.$('[data-input="gdone"]')) && !(await p.$('[data-act="gstatus"]')) && /Статус запроса отмечает психолог/.test(cv), 'client: status read-only');
   ok(!errs.length, 'no page errors ' + errs.join('; '));
   await b.close();
 })();

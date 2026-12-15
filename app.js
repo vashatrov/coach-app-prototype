@@ -1070,7 +1070,7 @@ function goalOf(c,id){return id?find(c.goals,id):null}
 function archGoals(c){return c.goals.filter(function(g){return g.arch}).sort(function(a,b){return String(b.arch).localeCompare(String(a.arch))})}
 function goalsSorted(c,keep){var o={active:0,paused:1,done:2};return c.goals.filter(function(g){return !g.arch||g.id===keep}).sort(function(a,b){return (o[gStatus(a)]-o[gStatus(b)])||((a.ord||0)-(b.ord||0))})}
 function activeGoals(c){return c.goals.filter(function(g){return !g.arch&&gStatus(g)==='active'})}
-function goalCheck(c,g){var on=gStatus(g)==='done';return '<button class="ca-check ca-gcheck '+(on?'on':'')+'" data-act="goal-done" data-c="'+c.id+'" data-g="'+g.id+'" data-t="'+g.id+'" aria-label="'+(on?'Снять отметку «достигнута»':'Цель достигнута')+'">'+(on?ic.on:ic.off)+'</button>'}
+function goalCheck(c,g){var on=gStatus(g)==='done';if(ui.role==='client'&&psy())return '<span class="ca-check ca-gcheck '+(on?'on':'')+'" aria-hidden="true">'+(on?ic.on:ic.off)+'</span>';return '<button class="ca-check ca-gcheck '+(on?'on':'')+'" data-act="goal-done" data-c="'+c.id+'" data-g="'+g.id+'" data-t="'+g.id+'" aria-label="'+(on?'Снять отметку «достигнута»':'Цель достигнута')+'">'+(on?ic.on:ic.off)+'</button>'}
 function setGoalStatus(c,g,v){if(gStatus(g)===v)return;g.status=v;g.doneAt=v==='done'?isoNow():null;g.statusAt=isoNow();g.statusBy=ui.role;put('goal',g,c)}
 function goalDone(c,g,v){
   if(!v){setGoalStatus(c,g,gStatus(g)==='done'?'active':gStatus(g));toast('Цель снова в работе');return}
@@ -1180,11 +1180,12 @@ function goalView(cid,gid){
   if(g.arch)body+=group('','<div class="ca-row"><span class="ca-sub" style="margin:0">'+svgc(ic.box,'ca-ico')+'</span><div class="ca-grow">В архиве с '+fmtDay(g.arch)+'<div class="ca-sub">'+(g.archBy==='coach'?(coach?'Вы убрали':'Коуч убрал'):(coach?esc(first(c.name))+' убрал(а)':'Вы убрали'))+' цель из списков</div></div><button class="ca-mini pri" data-act="unarch-goal"'+ga+'>Вернуть</button></div>');
   var doneRow='<label class="ca-row ca-gdone"><span class="ca-grow">Цель достигнута'+(dn&&g.doneAt?'<div class="ca-sub">'+fmtDay(g.doneAt)+'</div>':'')+'</span><span class="ca-switch"><input type="checkbox" data-input="gdone"'+ga+' '+(dn?'checked':'')+'><span></span></span></label>'+
     (dn?'':'<button class="ca-row ca-accent" data-act="gstatus" data-v="'+(s==='paused'?'active':'paused')+'"><span style="width:22px">'+(s==='paused'?ic.reset:ic.clock)+'</span><div class="ca-grow">'+(s==='paused'?'Вернуть в работу':'Отложить цель')+'</div>'+(s==='paused'?gTag(g):'')+'</button>');
+  if(!coach&&psy())doneRow='<div class="ca-row"><span class="ca-grow">Статус</span>'+gTag(g)+'</div>';
   if(coach)head='<div class="ca-row"><input class="ca-input ca-head'+(dn?' ca-done':'')+'" data-input="gtitle"'+ga+' value="'+esc(g.title)+'" aria-label="Цель"></div>'+doneRow+
     field('Дедлайн','<input class="ca-tin" type="date" data-input="gdl"'+ga+' value="'+(g.deadline||'')+'">');
   else head='<div class="ca-row"><div class="ca-grow ca-head'+(dn?' ca-done':'')+'">'+esc(g.title)+'</div></div>'+doneRow+(g.deadline?'<div class="ca-row"><span class="ca-grow">Дедлайн</span><span class="ca-val">'+dlHtml(g.deadline,dn)+'</span></div>':'');
   var sby=g.statusAt&&g.statusBy?(g.statusBy===ui.role?'':(coach?first(c.name)+' сменил(а) статус ':'Коуч сменил статус ')+fmtWhen(g.statusAt)+'. '):'';
-  body+=group('',head,sby+(coach?'Цель ставите вы вместе с клиентом. Статус может менять и клиент, вы увидите это в уведомлениях. Одновременно в работе лучше держать от одной до трёх целей.':'Отметить цель достигнутой или отложить её можете и вы, и коуч. Коуч увидит изменение.'),null,'ca-ndtitle');
+  body+=group('',head,sby+(!coach&&psy()?'Статус запроса отмечает психолог после сессии.':coach?'Цель ставите вы вместе с клиентом. Статус может менять и клиент, вы увидите это в уведомлениях. Одновременно в работе лучше держать от одной до трёх целей.':'Отметить цель достигнутой или отложить её можете и вы, и коуч. Коуч увидит изменение.'),null,'ca-ndtitle');
   if(dn){var rf=String(g.refl||'');
     if(coach)body+=group('Что помогло, что мешало',rf.trim()?'<div class="ca-row" style="display:block;line-height:1.4">'+longTxt(rf,'rf-'+gid)+(g.reflAt?'<div class="ca-sub" style="margin-top:6px">'+fmtWhen(g.reflAt)+'</div>':'')+'</div>':'<div class="ca-row ca-sub" style="margin:0">Клиент пока не написал итоги</div>','Клиент пишет итоги, когда цель достигнута.','client');
     else body+=group('Что помогло, что мешало','<textarea class="ca-ta" data-input="grefl"'+ga+' maxlength="2000" placeholder="'+REFL_PH+'">'+esc(rf)+'</textarea>','Коуч увидит ваши итоги. Дописать можно в любой момент.','client')}
@@ -2109,7 +2110,7 @@ function myRole(){return ui.role==='coach'&&psy()?'psy':ui.role}
 /* in a psychologist cabinet every visible «коуч» becomes «психолог»; text between two ⁣ marks is kept as is */
 var PSY_W={'':'психолог','а':'психолога','у':'психологу','ем':'психологом','е':'психологе','и':'психологи','ей':'психологов','ам':'психологам','ами':'психологами','ах':'психологах'};
 /* v60 (P-3, COACH-197): in a psychologist cabinet «Большие цели» read as «Запросы» and booking «Запросы» become «Заявки»; phrases first, then single words */
-var PSY_G=[['Запросы на запись','Заявки на запись'],['Запрос на запись','Заявка на запись'],['Запрос на перенос','Заявка на перенос'],['Запрос отправлен коучу','Заявка отправлена коучу'],['pend">Запрос<','pend">Заявка<'],['Цель достигнута 🎉','Стало лучше'],['Цель достигнута. Клиент','Отмечено «стало лучше». Клиент'],['Цель достигнута!','Стало лучше!'],['Цель достигнута','Стало лучше'],['цель достигнута','стало лучше'],
+var PSY_G=[['Галочка слева: цель достигнута. Нажмите на цель, чтобы отметить, насколько вы к ней ближе.','Галочка слева: психолог отметил «стало лучше». Нажмите на запрос, чтобы отметить, насколько он вас беспокоит.'],['Статус может менять и клиент, вы увидите это в уведомлениях.','Статус ставите вы, клиент его видит.'],['Запросы на запись','Заявки на запись'],['Запрос на запись','Заявка на запись'],['Запрос на перенос','Заявка на перенос'],['Запрос отправлен коучу','Заявка отправлена коучу'],['pend">Запрос<','pend">Заявка<'],['Цель достигнута 🎉','Стало лучше'],['Цель достигнута. Клиент','Отмечено «стало лучше». Клиент'],['Цель достигнута!','Стало лучше!'],['Цель достигнута','Стало лучше'],['цель достигнута','стало лучше'],
  ['Снять отметку «достигнута»','Снять отметку «стало лучше»'],['отмечает цель достигнутой','отмечает «стало лучше»'],['Отметить цель достигнутой или отложить её','Отметить «стало лучше» или отложить запрос'],['Галочка слева: стало лучше.','Галочка слева: стало лучше.'],
  ['Что помогло достичь цели?','Что помогло?'],['Больших целей достигнуто','Запросов: стало лучше'],['Больших целей пока нет','Запросов пока нет'],['Большие цели вы поставите','Запросы вы сформулируете'],
  ['Большая цель, к которой клиент идёт несколько сессий. Ставите её вместе с клиентом','То, с чем клиент пришёл и над чем вы работаете несколько сессий. Формулируете вместе с клиентом'],
@@ -2373,7 +2374,7 @@ function act(a,d){
   case 'open-tasks':push({type:'tasks',c:d.c});return;
   case 'new-goal':ui.sheet={type:'ngoal',c:d.c};break;
   case 'new-task':ui.sheet={type:'ntask',c:d.c,g:d.g||null,s:d.s||null};break;
-  case 'gstatus':var gtp=ui.stack[ui.stack.length-1],gc0=gtp&&cl(gtp.c),gg0=gc0&&find(gc0.goals,gtp.g);if(!gg0||gStatus(gg0)===d.v)return;
+  case 'gstatus':if(ui.role==='client'&&psy())return;var gtp=ui.stack[ui.stack.length-1],gc0=gtp&&cl(gtp.c),gg0=gc0&&find(gc0.goals,gtp.g);if(!gg0||gStatus(gg0)===d.v)return;
     if(d.v==='done')return goalDone(gc0,gg0,true);
     setGoalStatus(gc0,gg0,d.v);
     if(d.v==='active'&&activeGoals(gc0).length>3)toast('В работе уже '+activeGoals(gc0).length+' цели. Лучше не больше трёх',true);else toast(d.v==='paused'?'Цель отложена':'Цель снова в работе');return;
@@ -2381,7 +2382,7 @@ function act(a,d){
   case 'mark-save':var sg=c&&find(c.goals,d.g);if(!sg)return;ui.mv=ui.mv||{};var lm1=lastMark(sg),mv=ui.mv[d.g]!=null?ui.mv[d.g]:lm1?lm1.v:5,lp1=lastPast(c),nm={at:isoNow(),v:mv,sid:lp1?lp1.id:null,by:ui.role};
     sg.marks=(sg.marks||[]).slice();if(lm1&&keyOf(new Date(lm1.at))===todayKey())sg.marks[sg.marks.length-1]=nm;else sg.marks.push(nm);sg.marksAt=nm.at;delete ui.mv[d.g];put('goal',sg,c);toast('Оценка записана: '+mv+' из 10');return;
   case 'del-goal':ui.sheet={type:'delgoal',c:d.c,g:d.g};break;
-  case 'goal-done':var gdx=c&&find(c.goals,d.g);if(!gdx)return;goalDone(c,gdx,gStatus(gdx)!=='done');return;
+  case 'goal-done':if(ui.role==='client'&&psy())return;var gdx=c&&find(c.goals,d.g);if(!gdx)return;goalDone(c,gdx,gStatus(gdx)!=='done');return;
   case 'arch-goal':ui.sheet={type:'archgoal',c:d.c,g:d.g};break;
   case 'confirm-archgoal':var ags=ui.sheet,agc=cl(ags.c),agg=agc&&find(agc.goals,ags.g);ui.sheet=null;if(!agg)return;agg.arch=agg.archAt=isoNow();agg.archBy=ui.role;put('goal',agg,agc);
     var agt=ui.stack[ui.stack.length-1];if(agt&&agt.type==='goal'){ui.stack.pop();ui.anim='pop'}toast('Цель в архиве',false,{a:'unarch-goal',c:agc.id,t:agg.id});return;
