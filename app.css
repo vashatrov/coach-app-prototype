@@ -534,3 +534,7 @@ button.ca-step.ca-more{font-size:14px}
 /* v43: кнопка «Убрать» в списке кабинетов */
 #ca-app .ca-pill-btn{border:0;background:var(--fill);font-family:inherit;font-size:14px;font-weight:600;padding:7px 12px;border-radius:999px;cursor:pointer}
 #ca-app .ca-pill-btn.ca-red{color:var(--red)}
+.ca-fmt{white-space:nowrap}
+.ca-fmti{width:1.05em;height:1.05em;vertical-align:-.17em;margin-right:.25em;display:inline-block;flex:none}
+.ca-seg .ca-fmti{width:15px;height:15px;vertical-align:-3px}
+.ca-ev .ca-fmti{width:11px;height:11px;vertical-align:-1px;margin-right:2px}
