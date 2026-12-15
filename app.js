@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v46 · 15 декабря 2026';
+var VERSION='v47 · 15 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -1871,9 +1871,9 @@ function ndCoachToday(){
     item(c,'<div class="ca-ndit"><div><b>Пора записать снова</b> · '+(g.ask?'как часто встречаетесь?':EVERY[g.every].toLowerCase())+'</div>'+btns(g.ask?'<button class="ca-mini" data-act="cnb-hide" data-s="'+g.lp.id+'">Позже</button>'+[7,14,28].map(function(v){return '<button class="ca-mini" data-act="every-set" data-c="'+c.id+'" data-v="'+v+'">'+{7:'Неделя',14:'2 недели',28:'Месяц'}[v]+'</button>'}).join('')
       :'<button class="ca-mini" data-act="cnb-hide" data-s="'+g.lp.id+'">Позже</button><button class="ca-mini pri" data-act="propose-next" data-c="'+c.id+'" data-k="'+g.k+'" data-t="'+g.t+'">Предложить '+fmtDay(g.k+'T12:00')+', '+fromMin(g.t)+'</button>')+'</div>')});
   var n=0;order.forEach(function(c){n+=by[c.id].length});
-  body+=ndHead('Нужно решить',n?'<span class="ca-sub">'+n+'</span>':'');
+  body+=ndHead('Запросы',n?'<span class="ca-sub">'+n+'</span>':'');
   body+=n?order.map(function(c){return '<section class="ca-group ca-ndgrp"><div class="ca-card"><div class="ca-ndwho ca-tap" data-act="open-client" data-c="'+c.id+'" role="button">'+cAva(c,32)+'<b>'+esc(c.name)+'</b></div>'+by[c.id].join('')+'</div></section>'}).join('')
-    :'<section class="ca-group"><div class="ca-card ca-ndempty">Всё решено. Новые запросы появятся здесь.</div></section>';
+    :'<section class="ca-group"><div class="ca-card ca-ndempty">Новых запросов нет. Когда клиент запишется или попросит перенос, это появится здесь.</div></section>';
   var ev=FEED.ev.slice().sort(function(a,b){return String(b.at).localeCompare(String(a.at))}).slice(0,3);
   if(ev.length)body+=ndHead('Что нового',ndMore('open-feed','Все'))+'<section class="ca-group"><div class="ca-card">'+ev.map(evRow).join('')+'</div></section>';
   var u3=up.slice(0,3);

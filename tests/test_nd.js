@@ -21,7 +21,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   ok(!(await p.$('[data-input="nd"]')), 'no beta switch');
   ok((await tabs()).join() === 'Сегодня,Клиенты,Календарь,Заметки', 'coach tabs in new design');
   let t = await txt();
-  ok(t.includes('Сегодня') && t.includes('Нужно решить') && /Следующая сессия|сессий нет · следующая/.test(t), 'Today screen');
+  ok(t.includes('Сегодня') && t.includes('Запросы') && /Следующая сессия|сессий нет · следующая/.test(t), 'Today screen');
   ok(!(await p.$('.ca-bell')), 'no bell in new design');
   await shot('nd-1-today');
   // confirm a request from Today: data changes
