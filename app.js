@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v44 · 15 декабря 2026';
+var VERSION='v45 · 15 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -1241,7 +1241,7 @@ function sessionNote(cid,sid){
   if(isPast(s))body+=group('','<button class="ca-row ca-accent" data-act="sedit" data-c="'+cid+'" data-s="'+sid+'"><span style="width:22px">'+svgc(ic.clock,'ca-ico')+'</span><div class="ca-grow">Изменить дату и время</div></button>',(s.edited?'Исправлено '+fmtWhen(s.edited.at)+', было: '+fmtShort(s.edited.from)+'. ':'')+'Если при записи ошиблись. Задания и заметки останутся у этой сессии, клиент получит уведомление.');
   if(isPast(s))body+=group('','<label class="ca-row"><span class="ca-grow">Клиент не пришёл</span><span class="ca-switch"><input type="checkbox" data-input="noshow" data-c="'+cid+'" data-s="'+sid+'" '+(s.noshow?'checked':'')+'><span></span></span></label>','Неявка видна в списке «Все сессии». Клиенту эта отметка не показывается.');
   body+=linkedNotes(sid);
-  if(s.by==='coach')body+=group('','<button class="ca-row ca-red" style="justify-content:center" data-act="del-sess" data-c="'+cid+'" data-s="'+sid+'">Удалить сессию</button>','Если добавили по ошибке. Сессии, на которые записался сам клиент, удалить нельзя.');
+  body+=group('','<button class="ca-row ca-red" style="justify-content:center" data-act="del-sess" data-c="'+cid+'" data-s="'+sid+'">Удалить сессию</button>',s.by==='coach'?'Если добавили по ошибке.':'Сессия пропадёт и у клиента.');
   return {title:isReq?'Запрос на запись':'Сессия',left:backBtn,body:body};
 }
 
@@ -1257,7 +1257,7 @@ function ndSessMenuItems(c,s){var sa=' data-c="'+c.id+'" data-s="'+s.id+'"',b=''
     var x=payOf(c,s);if(!x.pkg)[['true','Оплачено'],['false','Не оплачено'],['free','Бесплатно']].forEach(function(o){var on=String(s.paid)===o[0];b+='<button data-act="nds-pay" data-v="'+o[0]+'"'+sa+(on?' class="bold"':'')+'>'+(on?ic.check:'')+o[1]+'</button>'});
     if(pkgOf(c).length)b+='<button data-act="nds-nopkg"'+sa+'>'+ic.box+(s.nopkg?'Списывать с пакета':'Не списывать с пакета')+'</button>';
     b+='<button data-act="nds-noshow"'+sa+'>'+ic.person+(s.noshow?'Клиент пришёл':'Клиент не пришёл')+'</button>'}
-  if(s.by==='coach')b+='<button class="danger" data-act="del-sess"'+sa+'>Удалить сессию</button>';
+  b+='<button class="danger" data-act="del-sess"'+sa+'>Удалить сессию</button>';
   return b}
 function ndSession(cid,sid){
   var c=cl(cid),s=c&&find(c.sessions,sid);if(!s)return {title:'Сессия',left:backBtn,body:'<div class="ca-empty"><b>Сессия удалена</b></div>'};seeEv(function(e){return e.tid===sid||e.tid==='fb-'+sid});
@@ -1738,7 +1738,7 @@ function sheetHtml(){
   if(sh.type==='forget')return actSheet(acc().mode==='coach'?'Убрать кабинет с этого устройства?':'Выйти из кабинета?',acc().mode==='coach'?'Данные останутся на сервере, но вернуться получится только по ссылке «Войти с другого устройства». Сначала скопируйте её.':'Вернуться можно по ссылке-приглашению от коуча.','<button class="danger" data-act="confirm-forget">'+(acc().mode==='coach'?'Убрать':'Выйти')+'</button>',true);
   if(sh.type==='reset')return actSheet('Сбросить демо-данные?','Все изменения в демо-режиме пропадут, вернутся тестовые клиенты.','<button class="danger" data-act="confirm-reset">Сбросить</button>',true);
   if(sh.type==='reject'){var rj=me()&&find(me().sessions,sh.s);if(!rj)return '';return actSheet('Отклонить предложение?',fmtS(rj)+'<br>Время освободится, коуч увидит, что вы отказались. Своё время можно выбрать во вкладке «Запись».','<button class="danger" data-act="confirm-reject">Отклонить</button>',true)}
-  if(sh.type==='delsess'){var dc=cl(sh.c),ds=dc&&find(dc.sessions,sh.s);if(!ds)return '';return actSheet('Удалить сессию?',fmtS(ds)+'. Заметки к ней тоже удалятся.','<button class="danger" data-act="confirm-delsess">Удалить</button>',true)}
+  if(sh.type==='delsess'){var dc=cl(sh.c),ds=dc&&find(dc.sessions,sh.s);if(!ds)return '';return actSheet('Удалить сессию?',fmtS(ds)+'. Заметки к ней тоже удалятся.'+(ds.by!=='coach'&&new Date(ds.date)>now()&&active(ds)?'<br>Клиент записался сам: сессия пропадёт и у него, предупредите его.':''),'<button class="danger" data-act="confirm-delsess">Удалить</button>',true)}
   if(sh.type==='revoke'&&sh.fn)return actSheet('Отозвать заметку?','Коуч больше не увидит эту заметку. Если её уже прочитали, этого не отменить. Реакции на заметку удалятся, а сама заметка останется у вас.','<button class="danger" data-act="confirm-revoke">Отозвать</button>',true,'Не отзывать');
   if(sh.type==='revoke'){var rc=cl(sh.c),coachN=sh.t==='sn';if(!rc)return '';
     return actSheet('Отозвать заметку?',(coachN?esc(first(rc.name))+' больше не увидит':'Коуч больше не увидит')+' эту заметку. Если её уже прочитали, этого не отменить. Реакции на заметку удалятся, а текст останется у вас черновиком.','<button class="danger" data-act="confirm-revoke">Отозвать</button>',true,'Не отзывать')}
