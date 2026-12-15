@@ -24,7 +24,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   const back = async () => { await p.click('.ca-nav [data-act="back"]'); await p.waitForTimeout(350) };
   const as = async id => { while (await p.$('.ca-nav [data-act="back"]')) await back(); await act('me'); await act('demo-as', `[data-v="${id}"]`); await p.waitForTimeout(300) };
   const tab = async v => act('tab', `[data-v="${v}"]`);
-  const OFF = 'Очную встречу коуч подтверждает отдельно: место и время.';
+  const OFF = 'Личную встречу коуч подтверждает отдельно: место и время.';
 
   let anna = await cli('Анна');
   const soon = anna.sessions.filter(s => s.status === 'confirmed' && new Date(s.date) > Date.now()).sort((a, b) => new Date(a.date) - new Date(b.date))[0];

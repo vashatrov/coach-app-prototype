@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v52 · 15 декабря 2026';
+var VERSION='v53 · 15 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -217,7 +217,7 @@ function fromRows(rows,a){
     else if(r.kind==='goal'&&c)c.goals.push({id:r.id,title:d.title||'',status:d.status||null,deadline:d.deadline||null,marks:Array.isArray(d.marks)?d.marks:null,marksAt:d.marksAt||null,doneAt:d.doneAt||null,statusAt:d.statusAt||null,statusBy:d.statusBy||null,refl:d.refl||'',reflAt:d.reflAt||null,arch:d.arch||null,archAt:d.archAt||null,archBy:d.archBy||null,history:d.history||[],ord:d.ord||0});
     else if(r.kind==='task'&&c){var tk={id:r.id,title:d.title,done:!!d.done,comment:d.comment||'',ord:d.ord||0,by:d.by==='client'?'client':'coach',coachComment:d.coachComment||'',sid:d.sid,goal:d.goal||null,deadline:d.deadline||null,steps:Array.isArray(d.steps)?d.steps:[],stepsAt:d.stepsAt||null,doneAt:d.doneAt||null,doneBy:d.doneBy||null,rx:Array.isArray(d.rx)?d.rx:[]};
       if(d.deleted){tk.deleted=d.deleted;if(a.mode!=='client'||tk.by==='client')trashOf(c).push(tk)}else c.tasks.push(tk)}
-    else if(r.kind==='session'){if(c)c.sessions.push({id:r.id,date:d.date,dur:d.dur||60,status:d.status||'confirmed',late:!!d.late,noshow:!!d.noshow,was:d.was||null,movedFrom:d.movedFrom||null,note:'',noteAt:null,crx:Array.isArray(d.crx)?d.crx:[],comment:d.comment||'',ccomment:d.ccomment||'',by:d.by==='coach'?'coach':'client',wait:d.wait==='client'?'client':'coach',declinedBy:d.declinedBy||null,visit:d.visit||null,fmt:d.fmt==='offline'?'offline':'online',reason:d.reason||'',edited:d.edited||null,paid:d.paid===true||d.paid===false||d.paid==='free'?d.paid:null,paidAt:d.paidAt||null,nopkg:!!d.nopkg});else s.other.push({date:d.date,dur:d.dur||60,status:d.status||'confirmed'})}
+    else if(r.kind==='session'){if(c)c.sessions.push({id:r.id,date:d.date,dur:d.dur||60,status:d.status||'confirmed',late:!!d.late,noshow:!!d.noshow,was:d.was||null,movedFrom:d.movedFrom||null,note:'',noteAt:null,crx:Array.isArray(d.crx)?d.crx:[],comment:d.comment||'',ccomment:d.ccomment||'',by:d.by==='coach'?'coach':'client',wait:d.wait==='client'?'client':'coach',declinedBy:d.declinedBy||null,visit:d.visit||null,fmt:d.fmt==='offline'?'offline':'online',place:d.place||'',reason:d.reason||'',edited:d.edited||null,paid:d.paid===true||d.paid===false||d.paid==='free'?d.paid:null,paidAt:d.paidAt||null,nopkg:!!d.nopkg});else s.other.push({date:d.date,dur:d.dur||60,status:d.status||'confirmed'})}
     else if(r.kind==='note'){
       if(r.id==='n-'+d.sid)notes[d.sid]=d;
       else if(r.id==='nc-'+d.cid)about[d.cid]={text:d.text||'',at:d.at||null};
@@ -248,7 +248,7 @@ function ser(kind,o,c){
   case 'img':return [o.id,{cid:o.cid,tid:o.tid,w:o.w,h:o.h,th:o.th,data:o.data||IMGC[o.id]||''}];
   case 'goal':return [o.id,{cid:c.id,title:o.title,status:gStatus(o),deadline:o.deadline||null,marks:o.marks||[],marksAt:o.marksAt||null,doneAt:o.doneAt||null,statusAt:o.statusAt||null,statusBy:o.statusBy||null,refl:o.refl||'',reflAt:o.reflAt||null,arch:o.arch||null,archAt:o.archAt||null,archBy:o.archBy||null,ord:o.ord||0}];
   case 'task':return [o.id,{cid:c.id,title:o.title,done:o.done,comment:o.comment,ord:o.ord||0,by:o.by==='client'?'client':'coach',coachComment:o.coachComment||'',deleted:o.deleted||null,sid:o.sid||null,goal:o.goal||null,deadline:o.deadline||null,steps:o.steps||[],stepsAt:o.stepsAt||null,doneAt:o.doneAt||null,doneBy:o.doneBy||null,rx:o.rx||[]}];
-  case 'session':var sd={cid:c.id,date:o.date,dur:o.dur,status:o.status||'confirmed'};if(o.late)sd.late=true;if(o.noshow)sd.noshow=true;if(o.movedFrom)sd.movedFrom=o.movedFrom;if(o.was)sd.was=o.was;sd.comment=o.comment||'';sd.ccomment=o.ccomment||'';sd.by=o.by==='coach'?'coach':'client';sd.wait=o.wait==='client'?'client':'coach';if(o.declinedBy)sd.declinedBy=o.declinedBy;if(o.crx&&o.crx.length)sd.crx=o.crx;if(o.visit)sd.visit=o.visit;sd.fmt=o.fmt==='offline'?'offline':'online';if(o.reason)sd.reason=o.reason;if(o.edited)sd.edited=o.edited;if(o.paid!=null){sd.paid=o.paid;sd.paidAt=o.paidAt||null}if(o.nopkg)sd.nopkg=true;return [o.id,sd];
+  case 'session':var sd={cid:c.id,date:o.date,dur:o.dur,status:o.status||'confirmed'};if(o.late)sd.late=true;if(o.noshow)sd.noshow=true;if(o.movedFrom)sd.movedFrom=o.movedFrom;if(o.was)sd.was=o.was;sd.comment=o.comment||'';sd.ccomment=o.ccomment||'';sd.by=o.by==='coach'?'coach':'client';sd.wait=o.wait==='client'?'client':'coach';if(o.declinedBy)sd.declinedBy=o.declinedBy;if(o.crx&&o.crx.length)sd.crx=o.crx;if(o.visit)sd.visit=o.visit;sd.fmt=o.fmt==='offline'?'offline':'online';if(o.place&&sd.fmt==='offline')sd.place=String(o.place).slice(0,200);if(o.reason)sd.reason=o.reason;if(o.edited)sd.edited=o.edited;if(o.paid!=null){sd.paid=o.paid;sd.paidAt=o.paidAt||null}if(o.nopkg)sd.nopkg=true;return [o.id,sd];
   case 'intake':return ['in-'+c.id,{cid:c.id,answers:(c.intake||{}).answers||{},sent:!!(c.intake||{}).sent}];
   case 'note':return ['n-'+o.id,{cid:c.id,sid:o.id,text:o.note||'',at:o.noteAt||null}];
   case 'about':return ['nc-'+c.id,{cid:c.id,text:(c.about||{}).text||'',at:(c.about||{}).at||null},'note'];
@@ -343,7 +343,9 @@ function st(s){return s.status||'confirmed'}
 function fmtOf(s){return s&&s.fmt==='offline'?'offline':'online'}
 function fmtLbl(s){return fmtOf(s)==='offline'?'Лично':'Онлайн'}
 function fmtTag(s){return '<span class="ca-tag fmt'+(fmtOf(s)==='offline'?' off':'')+'">'+fmtLbl(s)+'</span>'}
-var OFFLINE_NOTE='Очную встречу коуч подтверждает отдельно: место и время.';
+var OFFLINE_NOTE='Личную встречу коуч подтверждает отдельно: место и время.';
+/* v53: meeting place for in-person sessions (optional), set by the coach, shown to both */
+function placeBlk(c,s){if(fmtOf(s)!=='offline'||!active(s))return '';return group('Место встречи','<input class="ca-input" data-input="splace" data-c="'+c.id+'" data-s="'+s.id+'" maxlength="200" value="'+esc(s.place||'')+'" placeholder="Например: кафе «Зерно», Тверская 12 · необязательно">','Клиент увидит место в своей карточке сессии.','coach')}
 function offNote(txt){return '<div class="ca-row ca-offnote" style="align-items:flex-start"><span class="ca-orange" style="margin:0">'+svgc(ic.warn,'ca-ico')+'</span><div class="ca-grow ca-sub" style="margin:0;line-height:1.4">'+txt+'</div></div>'}
 function reasonLine(s){return s.reason?'<div class="ca-sub ca-cq ca-rsn">Причина: «'+esc(s.reason)+'»</div>':''}
 function active(s){var x=st(s);return x!=='declined'&&x!=='cancelled'}
@@ -1221,7 +1223,7 @@ function sessionNote(cid,sid){
   if(isPast(s))body+=sessPayBlock(c,s);
   if(isPast(s))body+=sessTasks(c,s);
   if(s.reason&&(st(s)==='cancelled'||(st(s)==='pending'&&s.movedFrom)))body+=group('Причина '+(st(s)==='cancelled'?'отмены':'переноса'),'<div class="ca-row" style="display:block;line-height:1.4">'+longTxt(s.reason,'rs-'+sid)+'</div>','','client');
-  if(fut&&active(s)&&fmtOf(s)==='offline')body+=group('',offNote('Личная встреча. Договоритесь с '+esc(first(c.name))+' о месте и подтвердите время.'));
+  body+=placeBlk(c,s);if(fut&&active(s)&&fmtOf(s)==='offline'&&!s.place)body+=group('',offNote('Личная встреча. Договоритесь с '+esc(first(c.name))+' о месте и подтвердите время.'));
   if(fut&&st(s)==='confirmed'){var hv=(new Date(s.date)-now())/36e5;if(s.visit)body+=group('','<div class="ca-row"><span class="ca-tag ok">Придёт</span><div class="ca-grow ca-sub" style="margin:0">'+esc(first(c.name))+' подтвердил(а) визит '+fmtWhen(s.visit)+'</div></div>');
     else body+=group('','<div class="ca-row"><span class="ca-sub" style="margin:0">'+svgc(ic.clock,'ca-ico')+'</span><div class="ca-grow ca-sub" style="margin:0">'+(hv<=30?esc(first(c.name))+' пока не подтвердил(а) визит. Напоминание уже пришло.':'За 30 часов до начала клиент получит напоминание и подтвердит, что придёт.')+'</div></div>')}
   var isReq=st(s)==='pending'&&fut&&!waitsClient(s);
@@ -1272,7 +1274,7 @@ function ndSession(cid,sid){
   if(st(s)==='declined'&&s.declinedBy==='client')body+=group('','<div class="ca-row ca-sub" style="margin:0">'+esc(fn)+' отклонил(а) это время. Оно снова свободно.</div>');
   if(s.comment||s.reason&&(st(s)==='cancelled'||(st(s)==='pending'&&s.movedFrom)))body+=group('Клиент написал',(s.comment?'<div class="ca-row" style="display:block;line-height:1.4">'+longTxt(s.comment,'cm-'+sid)+rxHtml(s.crx,'',true,'crx-'+sid,' data-t="crx"'+sa)+'</div>':'')+
     (s.reason&&(st(s)==='cancelled'||(st(s)==='pending'&&s.movedFrom))?'<div class="ca-row" style="display:block;line-height:1.4"><div class="ca-sub" style="margin:0 0 2px">Причина '+(st(s)==='cancelled'?'отмены':'переноса')+'</div>'+longTxt(s.reason,'rs-'+sid)+'</div>':''),'','client');
-  if(fut&&active(s)&&fmtOf(s)==='offline')body+=group('',offNote('Личная встреча. Договоритесь с '+esc(fn)+' о месте и подтвердите время.'));
+  body+=placeBlk(c,s);if(fut&&active(s)&&fmtOf(s)==='offline'&&!s.place)body+=group('',offNote('Личная встреча. Договоритесь с '+esc(fn)+' о месте и подтвердите время.'));
   if(fut&&active(s))body+=group(prepHead(),'<textarea class="ca-ta" maxlength="500" data-input="sccomment"'+sa+' placeholder="Например: возьмите блокнот, вспомните, что получилось за неделю">'+esc(s.ccomment)+'</textarea>','Клиент увидит это у себя на главной','coach','ca-prep ca-ndkeepf');
   var csn=s.cs&&s.cs.sentAt?s.cs:null;
   if(csn)body+=group('Заметка клиента','<div class="ca-row" style="display:block;line-height:1.4">'+longTxt(csn.text,'cs-'+sid)+'<div class="ca-sub" style="margin-top:6px">Отправлено '+fmtWhen(csn.sentAt)+'</div>'+rxHtml(csn.rx,'',true,'cs-'+sid,' data-t="cs"'+sa)+'</div>','','client');
@@ -1326,7 +1328,7 @@ function clientSession(sid){
   var c=me(),s=c&&find(c.sessions,sid);if(!s)return {title:'',left:backBtn,body:'<div class="ca-empty"><b>Сессия не найдена</b></div>'};seeEv(function(e){return e.tid===sid});
   var x=sessStatus(s),fut=new Date(s.date)>now(),pst=isPast(s),body='<div style="height:12px"></div>';
   body+=group('','<div class="ca-row" style="padding:14px 16px"><span class="'+(pst?'ca-sub':'ca-accent')+'" style="margin:0">'+svgc(pst?ic.check:ic.cal,'ca-ico')+'</span><div class="ca-grow"><div class="ca-head">'+fmtS(s)+'</div><div class="ca-sub">'+fmtDur(s.dur||60)+' · '+fmtLbl(s)+' · '+(pst?'Проведена':x.sub)+'</div></div>'+(pst?'':x.tag)+'</div>'+(s.edited?'<div class="ca-row ca-sub" style="margin:0">Коуч исправил время, было: '+fmtShort(s.edited.from)+'</div>':''));
-  if(fut&&active(s)&&fmtOf(s)==='offline')body+=group('',offNote(OFFLINE_NOTE));
+  if(fmtOf(s)==='offline'&&active(s)&&s.place)body+=group('Место встречи','<div class="ca-row" style="display:block;line-height:1.4">'+esc(s.place)+'</div>');else if(fut&&active(s)&&fmtOf(s)==='offline')body+=group('',offNote(OFFLINE_NOTE));
   if(st(s)==='cancelled'&&s.reason)body+=group('Причина отмены','<div class="ca-row" style="display:block;line-height:1.4">'+longTxt(s.reason,'rs-'+sid)+'</div>','','client');
   if(pst&&PAY_CLIENT.paid){var cpx=payOf(c,s);if(cpx.pkg||cpx.paid!=null)body+=group('','<div class="ca-row"><span class="ca-grow">Оплата'+(cpx.pkg?'<div class="ca-sub">'+esc(pkgName(cpx.pkg))+', '+cpx.i+'-я из '+cpx.pkg.n+'</div>':'')+'</span>'+payTag(cpx)+'</div>')}
   if(pst)body+=sessTasks(c,s);
@@ -1775,7 +1777,7 @@ function sheetHtml(){
     content=(sh.fixed?'<div class="ca-row"><span class="ca-grow">Клиент</span><span class="ca-val">'+esc((cl(sh.fixed)||{}).name||'')+'</span></div>':field('Клиент','<select class="ca-tin" id="sh-cl">'+liveCl().map(function(o){return '<option value="'+o.id+'"'+(o.id===sh.cid?' selected':'')+'>'+esc(o.name)+'</option>'}).join('')+'</select>'))+
       field('Дата','<input class="ca-tin" type="date" id="sh-date" value="'+sh.k+'">')+field('Начало','<input class="ca-tin" type="time" id="sh-from" step="900" value="'+sh.from+'">')+
       field('Длительность','<select class="ca-tin" id="sh-dur">'+durs.join('')+'</select>')+
-      field('Формат','<select class="ca-tin" id="sh-fmt"><option value="online">Онлайн</option><option value="offline"'+(sh.fmt==='offline'?' selected':'')+'>Лично</option></select>')+
+      field('Формат','<select class="ca-tin" id="sh-fmt"><option value="online">Онлайн</option><option value="offline"'+(sh.fmt==='offline'?' selected':'')+'>Лично</option></select>')+'<div id="ca-placerow"'+(sh.fmt==='offline'?'':' style="display:none"')+'>'+field('Место','<input class="ca-tin" id="sh-place" maxlength="200" placeholder="Необязательно" value="'+esc(sh.place||'')+'">')+'</div>'+
       '<label class="ca-row"><span class="ca-grow">Уже договорились<div class="ca-sub">Сессия сразу подтверждена</div></span><span class="ca-switch"><input type="checkbox" id="sh-agreed" '+(sh.agreed?'checked':'')+'><span></span></span></label>'+
       '<div class="ca-row" style="padding:0"><textarea class="ca-ta" id="sh-cmt" maxlength="500" placeholder="Что подготовить к сессии, необязательно">'+esc(sh.cmt)+'</textarea></div>';
     foot='Время можно поставить и вне рабочих часов. Если выключить «Уже договорились», клиент сам подтвердит или отклонит время. Сессия в прошлом сохранится как проведённая, клиенту ничего не придёт.'}
@@ -2417,7 +2419,7 @@ function sheetOk(){
     ui.sheet=null;if(en.toISOString()===new Date(es2.date).toISOString()&&edu===(es2.dur||60)){render();return}
     es2.edited={from:(es2.edited&&es2.edited.from)||es2.date,at:isoNow()};es2.date=en.toISOString();es2.dur=edu;put('session',es2,ec2);toast('Время сессии исправлено');return}
   if(sh.type==='nsess'){
-    var ag=fld('sh-agreed');sh.cid=sh.fixed||val('sh-cl');sh.k=val('sh-date');sh.from=val('sh-from');sh.dur=Number(val('sh-dur'))||S.settings.duration;sh.agreed=ag?ag.checked:true;sh.cmt=val('sh-cmt');sh.fmt=val('sh-fmt')==='offline'?'offline':'online';
+    var ag=fld('sh-agreed');sh.cid=sh.fixed||val('sh-cl');sh.k=val('sh-date');sh.from=val('sh-from');sh.dur=Number(val('sh-dur'))||S.settings.duration;sh.agreed=ag?ag.checked:true;sh.cmt=val('sh-cmt');sh.fmt=val('sh-fmt')==='offline'?'offline':'online';sh.place=val('sh-place').slice(0,200);
     var cc=cl(sh.cid);if(!cc)return toast('Выберите клиента',true);
     if(!sh.k||!sh.from)return toast('Укажите дату и время',true);
     var st1=new Date(sh.k+'T00:00');st1.setMinutes(toMin(sh.from));
@@ -2425,7 +2427,7 @@ function sheetOk(){
     if(!wasPast&&st1.getTime()<=now())return toast('Эта сессия уже идёт. Укажите время позже или раньше',true);
     if(!wasPast&&!sh.warned){var m0=toMin(sh.from),clash=sessionsOn(sh.k).filter(function(x){return m0<x.start+x.dur&&m0+sh.dur>x.start})[0];
       if(clash){sh.warned=true;return toast('Пересекается: '+first(clash.c.name)+', '+fromMin(clash.start)+'. Нажмите «Добавить» ещё раз, чтобы сохранить',true)}}
-    var ok2=wasPast||sh.agreed,nss={id:uid(),date:st1.toISOString(),dur:sh.dur,status:ok2?'confirmed':'pending',note:'',comment:'',ccomment:sh.cmt,by:'coach',wait:ok2?'coach':'client',fmt:sh.fmt};
+    var ok2=wasPast||sh.agreed,nss={id:uid(),date:st1.toISOString(),dur:sh.dur,status:ok2?'confirmed':'pending',note:'',comment:'',ccomment:sh.cmt,by:'coach',wait:ok2?'coach':'client',fmt:sh.fmt};if(sh.fmt==='offline'&&sh.place)nss.place=sh.place;
     cc.sessions.push(nss);put('session',nss,cc);ui.sheet=null;
     toast(wasPast?'Сессия добавлена в историю':sh.agreed?'Клиент записан':'Предложение отправлено клиенту');return;
   }
@@ -2542,6 +2544,7 @@ root.addEventListener('input',function(e){
   if(k==='sndraft'||k==='csdraft'){var t0=k==='sndraft'?'sn':'cs',sd0=find(c.sessions,el.dataset.s);if(!sd0)return;
     sd0[t0]=sd0[t0]||{draft:'',text:'',sentAt:null,rx:[]};sd0[t0].draft=el.value;sd0[t0].at=isoNow();put(t0==='sn'?'snote':'csnote',sd0,c,700);updShare(t0,sd0,c);return}
   if(k==='pnote'){var sp=find(c.sessions,el.dataset.s);if(sp){sp.pn={text:el.value,at:isoNow()};put('pnote',sp,c,700)}return}
+  if(k==='splace'){var sp5=find(c.sessions,el.dataset.s);if(sp5){sp5.place=el.value.slice(0,200);put('session',sp5,c,700)}return}
   if(k==='sccomment'){var s4=find(c.sessions,el.dataset.s);if(s4){s4.ccomment=el.value.slice(0,500);put('session',s4,c,700)}}
   if(k==='note'){var s=find(c.sessions,el.dataset.s);if(s){s.note=el.value;s.noteAt=isoNow();put('note',s,c,700)}}
   if(k==='comment'){var t=find(c.tasks,el.dataset.t);if(t){t.comment=el.value;put('task',t,c,700)}}
@@ -2552,6 +2555,7 @@ root.addEventListener('input',function(e){
 });
 root.addEventListener('change',function(e){
   var el=e.target,fk=el.getAttribute('data-input');
+  if(el.id==='sh-fmt'){var pr=document.getElementById('ca-placerow');if(pr)pr.style.display=el.value==='offline'?'':'none';return}
   if(fk==='sfc'){ui.sfc=el.value;render();return}
   if(fk==='ptz'){if(ui.role==='coach'){prof().tz=el.value;put('profile')}else if(me()){me().tz=el.value;put('client',me())}render();return}
   if(fk==='rvpub'){if(ui.rvd)ui.rvd.pub=el.checked;return}
