@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v43 · 15 декабря 2026';
+var VERSION='v44 · 15 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -183,7 +183,8 @@ function hiddenSet(h){return auToken().then(function(t){if(!t)throw new Error('�
 function syncMe(){return hiddenGet().then(function(hid){return rpc('ca_me',{}).then(function(rows){var first0=null;if(hid.length){A.list=A.list.filter(function(x){return x.id===A.cur||hid.indexOf(x.id)<0})}(rows||[]).forEach(function(r){if(hid.indexOf(r.code)>=0)return;
     var ex=A.list.filter(function(x){return x.id===r.code})[0];
     if(!ex){ex=r.role==='coach'?{id:r.code,mode:'coach',code:r.code,name:r.name||'Коуч'}:{id:r.code,mode:'client',ccode:r.code,cid:r.cid,name:r.name||'Клиент',coachName:r.coach_name||''};A.list.push(ex)}
-    ex.own=AU&&AU.email;first0=first0||ex});saveA();return first0})})}
+    ex.own=AU&&AU.email;first0=first0||ex});
+    var got=(rows||[]).map(function(r){return r.code});A.list=A.list.filter(function(x){return x.id===A.cur||!x.own||x.own!==(AU&&AU.email)||got.indexOf(x.id)>=0});saveA();return first0})})}
 /* registration with e-mail confirmation: what to do once the address is confirmed (create a cabinet or claim this one) */
 var PEND_KEY='coachapp-pending';
 /* v37: the pending step is also stored in the account (user_metadata.ca_pend), because the link from the letter often opens in another browser (the mail app's) */
