@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v45 · 15 декабря 2026';
+var VERSION='v46 · 15 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -1857,7 +1857,7 @@ function ndMore(act,label,extra){return '<button class="ca-ndlink" data-act="'+a
 function ndCoachToday(){
   if(S.loading)return {title:'Сегодня',large:true,body:loadingBody()};
   var body='',up=upcomingSessions(),nx=up[0];
-  if(nx)body+='<section class="ca-group"><div class="ca-card ca-ndhero ca-tap" data-act="open-note" data-c="'+nx.c.id+'" data-s="'+nx.s.id+'" role="button"><div class="ca-ndcap">Следующая сессия</div><div class="ca-ndrow">'+cAva(nx.c,48)+'<div class="ca-grow"><div class="ca-ndbig">'+ndWhen(nx.s.date)+'</div><div class="ca-sub">'+esc(nx.c.name)+' · '+fmtDur(nx.s.dur||60)+' · '+fmtLbl(nx.s).toLowerCase()+'</div></div>'+ic.chev+'</div>'+(nx.s.visit?'<div class="ca-ndok">'+svgc(ic.check,'ca-ico-s')+'Подтвердил(а), что придёт</div>':'')+'</div></section>';
+  if(nx)body+='<section class="ca-group"><div class="ca-card ca-ndhero ca-tap" data-act="open-note" data-c="'+nx.c.id+'" data-s="'+nx.s.id+'" role="button"><div class="ca-ndcap">'+(keyOf(new Date(nx.s.date))===todayKey()?'Следующая сессия':'Сегодня сессий нет · следующая')+'</div><div class="ca-ndrow">'+cAva(nx.c,48)+'<div class="ca-grow"><div class="ca-ndbig">'+ndWhen(nx.s.date)+'</div><div class="ca-sub">'+esc(nx.c.name)+' · '+fmtDur(nx.s.dur||60)+' · '+fmtLbl(nx.s).toLowerCase()+'</div></div>'+ic.chev+'</div>'+(nx.s.visit?'<div class="ca-ndok">'+svgc(ic.check,'ca-ico-s')+'Подтвердил(а), что придёт</div>':'')+'</div></section>';
   var by={},order=[];function item(c,h){if(!by[c.id]){by[c.id]=[];order.push(c)}by[c.id].push(h)}
   function btns(h){return '<div class="ca-ndbtns">'+h+'</div>'}
   requests().forEach(function(u){item(u.c,'<div class="ca-ndit"><div class="ca-tap" data-act="open-req" data-c="'+u.c.id+'" data-s="'+u.s.id+'" role="button"><b>'+(u.s.movedFrom?'Просит перенести':'Просит запись')+'</b> · '+fmtS(u.s)+', '+fmtLbl(u.s).toLowerCase()+(u.s.movedFrom?'<div class="ca-sub">было '+fmtShort(u.s.movedFrom)+(u.s.late?', меньше чем за 24 ч':'')+'</div>':'')+(u.s.comment?'<div class="ca-sub ca-ndquote">«'+esc(u.s.comment)+'»</div>':'')+reasonLine(u.s)+'</div>'+
@@ -1876,7 +1876,7 @@ function ndCoachToday(){
     :'<section class="ca-group"><div class="ca-card ca-ndempty">Всё решено. Новые запросы появятся здесь.</div></section>';
   var ev=FEED.ev.slice().sort(function(a,b){return String(b.at).localeCompare(String(a.at))}).slice(0,3);
   if(ev.length)body+=ndHead('Что нового',ndMore('open-feed','Все'))+'<section class="ca-group"><div class="ca-card">'+ev.map(evRow).join('')+'</div></section>';
-  var u3=up.slice(nx?1:0,(nx?1:0)+3);
+  var u3=up.slice(0,3);
   if(u3.length)body+=ndHead('Ближайшие сессии',ndMore('open-allsess','Все',' data-v="fut"'))+'<section class="ca-group"><div class="ca-card">'+u3.map(function(u){return '<button class="ca-row" data-act="open-note" data-c="'+u.c.id+'" data-s="'+u.s.id+'"><span class="ca-ndtime">'+fmtDay(u.s.date)+'<br>'+hm(new Date(u.s.date))+'</span><div class="ca-grow">'+esc(u.c.name)+'<div class="ca-sub">'+fmtLbl(u.s)+(u.s.visit?' · придёт':'')+'</div></div>'+ic.chev+'</button>'}).join('')+'</div></section>';
   if(!S.clients.length)body+='<div class="ca-empty">'+ic.users+'<b>Клиентов пока нет</b>Нажмите + вверху, чтобы добавить первого.</div>';
   return {title:'Сегодня',large:true,titleBtn:'<button class="ca-lbtn" data-act="add-client" aria-label="Добавить клиента">'+ic.plus+'</button>',body:body};
