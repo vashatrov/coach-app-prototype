@@ -3,8 +3,8 @@
 #ca-root{position:fixed;inset:0;z-index:2147483000;background:#d9d9e0;display:flex;justify-content:center;align-items:center;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 #ca-root.ca-dark{background:#111}
 :where(#ca-root) *{box-sizing:border-box;margin:0;padding:0}
-#ca-app{position:relative;width:100%;height:100%;max-width:430px;background:var(--bg);color:var(--label);overflow:hidden;display:flex;flex-direction:column;font-size:17px;line-height:1.29;letter-spacing:-.41px}
-@media (min-width:600px){#ca-app{height:min(900px,calc(100% - 40px));border-radius:44px;box-shadow:0 0 0 10px #1c1c1e,0 30px 80px rgba(0,0,0,.35)}}
+#ca-app{position:relative;width:100%;height:100%;background:var(--bg);color:var(--label);overflow:hidden;display:flex;flex-direction:column;font-size:17px;line-height:1.29;letter-spacing:-.41px}
+@media (min-width:600px){#ca-app{max-width:430px;height:min(900px,calc(100% - 40px));border-radius:44px;box-shadow:0 0 0 10px #1c1c1e,0 30px 80px rgba(0,0,0,.35)}}
 :where(#ca-root) button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;letter-spacing:inherit}
 :where(#ca-root) input,:where(#ca-root) textarea{font:inherit;font-size:17px;color:var(--label);background:none;border:0;outline:none;letter-spacing:inherit}
 :where(#ca-root) svg{display:block}
