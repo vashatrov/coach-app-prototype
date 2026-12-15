@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v41 · 15 декабря 2026';
+var VERSION='v42 · 15 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -168,7 +168,7 @@ function welcomeHtml(){var w=ui.welcome=ui.welcome||{type:'login',mode:'in',why:
   return '<div class="ca-screen ca-welcome"><main class="ca-scroll"><div class="ca-wtop"><div class="ca-wlogo">'+ic.users+'</div><h1 class="ca-large" style="padding:0">Вход</h1><div class="ca-sub">Кабинет коуча и клиента</div></div>'+
     group('','<div class="ca-row"><input class="ca-input" id="sh-email" type="email" placeholder="Почта" value="'+esc(w.email||'')+'" autocomplete="email" autocapitalize="off"></div>'+pwField('sh-pw','Пароль','current-password','w-login')+
       '<button class="ca-row ca-accent ca-wmain" data-act="w-login"'+(w.busy?' disabled':'')+'><b>'+(w.busy?'Входим…':'Войти')+'</b></button>'+
-      '<button class="ca-row ca-accent" data-act="w-forgot">Забыли пароль?</button>')+
+      '<button class="ca-row ca-accent ca-wmain" data-act="w-forgot">Забыли пароль?</button>')+
     group('Нет аккаунта?','<button class="ca-row ca-accent" data-act="new-space"><span style="width:22px">'+ic.cloud+'</span><div class="ca-grow">Я коуч: создать кабинет</div>'+ic.chev+'</button>'+
       '<div class="ca-row ca-sub" style="margin:0;display:block">Я клиент: откройте ссылку-приглашение от своего коуча, по ней вы попадёте в свой кабинет и придумаете пароль.</div>')+
     (function(){var l=A.list.filter(function(x){return x.mode!=='demo'});return l.length?group('Кабинеты на этом устройстве',l.map(function(x){return '<button class="ca-row ca-accent" data-act="switch" data-v="'+esc(x.id)+'"><div class="ca-grow">'+esc(x.name||'Кабинет')+'<div class="ca-sub">'+(x.mode==='coach'?(isPsyAcc(x)?'Психолог':'Коуч'):'Клиент'+(x.coachName?(x.spec==='psy'?' · психолог ':' · коуч ')+esc(x.coachName):''))+'</div></div>'+ic.chev+'</button>'}).join('')):''})()+
@@ -1789,22 +1789,22 @@ function sheetHtml(){
     content='<div class="ca-row" style="display:block;line-height:1.45"><div class="ca-head" style="margin-bottom:6px">Письмо для подтверждения отправлено</div><div>Адрес: <b>'+esc(sh.email||'')+'</b></div>'+(sh.at?'<div class="ca-sub">Отправлено в '+hm(new Date(sh.at))+'</div>':'')+'</div>'+
       (sh.err?'<div class="ca-row ca-sub" style="margin:0;display:block;color:var(--orange,#c76a00)">'+esc(sh.err)+'</div>':'')+
       '<div class="ca-row ca-sub" style="margin:0;display:block;line-height:1.45">1. Откройте почту на этом телефоне или компьютере и найдите письмо от <b>no-reply@shatrovphoto.ru</b>. Если его нет через пару минут, проверьте «Спам» и «Промоакции».<br>2. Нажмите ссылку в письме: приложение откроется, вы войдёте автоматически'+(sh.spaceName?', и кабинет будет создан':'')+'.</div>'+
-      '<button class="ca-row ca-accent" id="ca-rst" data-act="cf-resend"'+(cl1>0?' disabled':'')+'>'+(cl1>0?'Отправить ещё раз через '+rstFmt(cl1):'Отправить письмо ещё раз')+'</button>'+
-      '<button class="ca-row ca-accent" data-act="pw-other">Уже подтвердил(а): войти</button>';
+      '<button class="ca-row ca-accent ca-wmain" id="ca-rst" data-act="cf-resend"'+(cl1>0?' disabled':'')+'>'+(cl1>0?'Отправить ещё раз через '+rstFmt(cl1):'Отправить письмо ещё раз')+'</button>'+
+      '<button class="ca-row ca-accent ca-wmain" data-act="pw-other">Уже подтвердил(а): войти</button>';
     foot='Без подтверждения войти нельзя: так мы знаем, что почта ваша и на неё придёт ссылка, если забудете пароль.'}
   else if(sh.type==='login'&&sh.sent==='ask'){title='Сброс пароля';
     content='<div class="ca-row ca-sub" style="margin:0;display:block;line-height:1.45">Пришлём на почту ссылку. По ней вы зададите новый пароль, старый перестанет действовать.</div>'+
       '<div class="ca-row"><input class="ca-input" id="sh-email" type="email" placeholder="Почта" value="'+esc(sh.email||'')+'" autocomplete="email" autocapitalize="off" data-enter="sheet-ok"></div>'+
       '<button class="ca-row ca-accent ca-wmain" data-act="sheet-ok"'+(sh.busy?' disabled':'')+'><b>'+(sh.busy?'Отправляем…':'Отправить ссылку для сброса')+'</b></button>'+
-      '<button class="ca-row ca-accent" data-act="pw-other">Я вспомнил пароль</button>';
+      '<button class="ca-row ca-accent ca-wmain" data-act="pw-other">Я вспомнил пароль</button>';
     foot='Письмо обычно приходит за минуту-две, иногда дольше. Повторно отправить можно раз в минуту.'}
   else if(sh.type==='login'&&sh.sent==='reset'){var rl=rstLeft(sh.email);title='Проверьте почту';
     content='<div class="ca-row" style="display:block;line-height:1.45"><div class="ca-head" style="margin-bottom:6px">Письмо '+(sh.err?'уже отправлено':'отправлено')+'</div>'+
       '<div>Адрес: <b>'+esc(sh.email||'')+'</b></div>'+(sh.at?'<div class="ca-sub">Отправлено в '+hm(new Date(sh.at))+'</div>':'')+'</div>'+
       (sh.err?'<div class="ca-row ca-sub" style="margin:0;display:block;color:var(--orange,#c76a00)">'+esc(sh.err)+'</div>':'')+
       '<div class="ca-row ca-sub" style="margin:0;display:block;line-height:1.45">1. Откройте почту на этом телефоне или компьютере. Телефон может не показать уведомление, поэтому загляните в почту сами.<br>2. Найдите письмо от <b>no-reply@shatrovphoto.ru</b>. Если его нет через пару минут, проверьте «Спам» и «Промоакции».<br>3. Нажмите ссылку в письме и задайте новый пароль. Ссылка действует час, работает последняя присланная.</div>'+
-      '<button class="ca-row ca-accent" id="ca-rst" data-act="pw-resend"'+(rl>0?' disabled':'')+'>'+(rl>0?'Отправить ещё раз через '+rstFmt(rl):'Отправить письмо ещё раз')+'</button>'+
-      '<button class="ca-row ca-accent" data-act="pw-other">Указать другую почту</button>';
+      '<button class="ca-row ca-accent ca-wmain" id="ca-rst" data-act="pw-resend"'+(rl>0?' disabled':'')+'>'+(rl>0?'Отправить ещё раз через '+rstFmt(rl):'Отправить письмо ещё раз')+'</button>'+
+      '<button class="ca-row ca-accent ca-wmain" data-act="pw-other">Указать другую почту</button>';
     foot='Повторно отправить письмо можно раз в минуту. Частые повторы сервер ненадолго блокирует.'}
   else if(sh.type==='login'){var up=sh.mode==='up';title=sh.why==='protect'?'Вход по паролю':up?'Регистрация':'Вход';
     content=(sh.why==='locked'||sh.why==='join'?'<div class="ca-row ca-sub" style="margin:0;display:block">Кабинет защищён паролем. Войдите в свой аккаунт.</div>':'')+
@@ -1812,7 +1812,7 @@ function sheetHtml(){
       '<div class="ca-row"><input class="ca-input" id="sh-email" type="email" placeholder="Почта" value="'+esc(sh.email||'')+'" autocomplete="email" autocapitalize="off"></div>'+
       pwField('sh-pw',up?'Придумайте пароль, от 6 символов':'Пароль',up?'new-password':'current-password','sheet-ok')+
       '<button class="ca-row ca-accent" data-act="login-mode">'+(up?'Уже есть аккаунт? Войти':'Нет аккаунта? Зарегистрироваться')+'</button>'+
-      (up?'':'<button class="ca-row ca-accent" data-act="pw-forgot">Забыли пароль?</button>');
+      (up?'':'<button class="ca-row ca-accent ca-wmain" data-act="pw-forgot">Забыли пароль?</button>');
     foot=sh.why==='protect'?(ui.role==='coach'?'После этого ссылка «Войти с другого устройства» без пароля не откроет кабинет. Клиенты входят по своим приглашениям, как раньше.':'Почта и пароль нужны, чтобы входить в кабинет с любого устройства. Ссылка-приглашение без пароля перестанет открывать ваши данные, даже у коуча.'):'Войдите, и на этом устройстве появятся все кабинеты, закреплённые за аккаунтом.'}
   else if(sh.type==='newpw'){title=sh.rec?'Новый пароль':'Сменить пароль';
     content=(AU?'<div class="ca-row ca-sub" style="margin:0">'+esc(AU.email)+'</div>':'')+pwField('sh-pw','Новый пароль, от 6 символов','new-password')+pwField('sh-pw2','Повторите пароль','new-password','sheet-ok');
@@ -1830,9 +1830,9 @@ function sheetHtml(){
     foot='Отметьте дни, в которые работаете в это время. Перерыв необязателен, например обед. Если у дней разное время, добавьте несколько строк: «Пн, Ср, Пт 10–20» и «Сб 11–15».';
     if(sh.edit)extra='<section class="ca-group"><div class="ca-card"><button class="ca-row ca-red" style="justify-content:center" data-act="del-rule">Убрать эти дни из шаблона</button></div></section>';}
   else{title='Занятое время';content=field('С','<input class="ca-tin" type="time" id="sh-from" step="900" value="'+sh.from+'">')+field('До','<input class="ca-tin" type="time" id="sh-to" step="900" value="'+sh.to+'">');foot=dayLabel(sh.k)+'. В это время записаться к вам будет нельзя.'}
-  var ok=sh.type==='login'?(sh.sent==='confirm'?'Ко входу':sh.sent==='ask'?'Отправить':sh.sent==='reset'?'Ко входу':sh.mode==='up'?'Готово':'Войти'):sh.type==='newpw'?'Сохранить':sh.type==='npkg'?'Добавить':sh.type==='space'?'Создать':sh.type==='client'||!sh.edit?'Добавить':'Готово';
+  var ok=sh.type==='login'?(sh.sent==='confirm'?'Ко входу':sh.sent==='ask'?'':sh.sent==='reset'?'Ко входу':sh.mode==='up'?'Готово':'Войти'):sh.type==='newpw'?'Сохранить':sh.type==='npkg'?'Добавить':sh.type==='space'?'Создать':sh.type==='client'||!sh.edit?'Добавить':'Готово';
   if(sh.busy)ok='…';
-  return '<div class="ca-ov" data-act="close"><div class="ca-sheet"><div class="ca-grab"></div><div class="ca-sheetbar"><div style="justify-self:start">'+navBtn('close','Отмена')+'</div><div class="ca-nav-t">'+title+'</div><div style="justify-self:end">'+navBtn('sheet-ok','<b>'+ok+'</b>')+'</div></div>'+group('',content,foot)+extra+'</div></div>';
+  return '<div class="ca-ov" data-act="close"><div class="ca-sheet"><div class="ca-grab"></div><div class="ca-sheetbar"><div style="justify-self:start">'+navBtn('close','Отмена')+'</div><div class="ca-nav-t">'+title+'</div><div style="justify-self:end">'+(ok?navBtn('sheet-ok','<b>'+ok+'</b>'):'')+'</div></div>'+group('',content,foot)+extra+'</div></div>';
 }
 
 /* new design (beta): opt-in switch in the profile, same data and actions */

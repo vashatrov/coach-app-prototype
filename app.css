@@ -529,3 +529,5 @@ button.ca-step.ca-more{font-size:14px}
 /* v39: выход из демо в шапке */
 #ca-app .ca-demox{border:0;background:var(--accent-soft);color:var(--accent);font-family:inherit;font-size:13px;font-weight:600;line-height:1;padding:7px 10px;border-radius:999px;margin-right:6px;white-space:nowrap;cursor:pointer}
 #ca-app .ca-pick{padding:12px 16px;gap:12px;align-items:center}
+/* v42: без жёлтой подсветки автозаполнения */
+#ca-app input:-webkit-autofill,#ca-app input:-webkit-autofill:hover,#ca-app input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 1000px var(--card) inset;box-shadow:0 0 0 1000px var(--card) inset;-webkit-text-fill-color:var(--label);caret-color:var(--label);transition:background-color 9999s}

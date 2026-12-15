@@ -66,7 +66,7 @@ async function handle(r) {
   }
   const H = p => ({
     act: async (a, extra) => { await p.click(`[data-act="${a}"]${extra || ''}`); await p.waitForTimeout(400) },
-    ok_: async () => { await p.click('.ca-sheetbar [data-act="sheet-ok"]'); await p.waitForTimeout(700) },
+    ok_: async () => { await p.click((await p.$('.ca-sheetbar [data-act="sheet-ok"]')) ? '.ca-sheetbar [data-act="sheet-ok"]' : '.ca-ov [data-act="sheet-ok"]'); await p.waitForTimeout(700) },
     txt: async () => (await p.evaluate(() => document.getElementById('ca-app').textContent)).replace(/ /g, ' '),
     sheet: async () => (await p.evaluate(() => (document.querySelector('.ca-ov') || {}).textContent || '')).replace(/ /g, ' '),
     A: async () => p.evaluate(() => JSON.parse(localStorage.getItem('coachapp-accounts-v1')) || { list: [], cur: 'demo' }),
@@ -259,7 +259,7 @@ ok(await x4.$eval('#ca-rst', e => e.disabled && /через [01]:\d\d/.test(e.te
 
   // 14. from the start screen the sheets read their own fields (the start screen has #sh-email too): reset and registration
   { const xs = await open('', await seeded({ 'coachapp-welcome-test': '1' })); const hs = H(xs);
-    await hs.act('w-forgot'); await xs.fill('.ca-ov #sh-email', 'anna@test.ru'); const n0 = recovers.length; await hs.ok_(); await xs.waitForTimeout(500);
+    await hs.act('w-forgot'); await xs.fill('.ca-ov #sh-email', 'anna@test.ru'); await xs.screenshot({ path: SHOT + 'p20-9-ask.png' }); ok(!(await xs.$('.ca-sheetbar [data-act="sheet-ok"]')), 'reset sheet: no duplicate «Отправить» in the header'); const n0 = recovers.length; await hs.ok_(); await xs.waitForTimeout(500);
     ok(recovers.length === n0 + 1 && recovers[recovers.length - 1][0] === 'anna@test.ru' && (await hs.sheet()).includes('Проверьте почту'), 'reset from the start screen sends the letter');
     await xs.click('.ca-ov [data-act="close"]').catch(() => {}); await xs.waitForTimeout(300);
     await hs.act('new-space'); await xs.fill('.ca-ov #sh-name', 'С экрана входа'); await xs.fill('.ca-ov #sh-email', 'start@test.ru'); await xs.fill('.ca-ov #sh-pw', 'startpw1');
