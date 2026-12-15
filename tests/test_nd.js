@@ -51,7 +51,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   await act('me'); await act('demo-as', `[data-v="${anna}"]`); await p.waitForTimeout(400);
   ok((await tabs()).join() === 'Главная,Задания,Дневник,Коуч', 'client tabs in new design');
   t = await txt();
-  ok(t.includes('Следующая сессия') && t.includes('Нужно от вас') && t.includes('Задания'), 'client home');
+  ok(t.includes('Следующая сессия') && t.includes('Для вас') && t.includes('Задания'), 'client home');
   await shot('nd-3-client-home');
   await tab('coach');
   t = await txt();

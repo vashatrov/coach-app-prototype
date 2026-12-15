@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v47 · 15 декабря 2026';
+var VERSION='v48 · 15 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -1934,7 +1934,7 @@ function ndClientHome(){
   c.sessions.filter(function(s){return new Date(s.date)>now()&&waitsClient(s)}).sort(byDate).forEach(function(s){todo+=group('','<div class="ca-ndit" style="padding-left:16px"><div class="ca-tap" data-act="open-csess" data-s="'+s.id+'" role="button"><b>Коуч предлагает время</b>'+newTag(s.id)+'<div class="ca-sub">'+fmtS(s)+' · '+fmtLbl(s)+'</div>'+prepLine(s)+'</div><div class="ca-ndbtns"><button class="ca-mini" data-act="reject-s" data-s="'+s.id+'">Отклонить</button><button class="ca-mini pri" data-act="accept-s" data-s="'+s.id+'">Подтвердить</button></div></div>')});
   clientActions().forEach(function(x){if(x.k==='visit'&&(!nx||x.s.id!==nx.id))todo+=group('',visitCard(x.s));else if(x.k==='next')todo+=group('',nextCard(x.g))});
   if(rqDue(c))todo+=group('',rqCard(c));
-  if(todo)body+=ndHead('Нужно от вас')+todo;
+  if(todo)body+=ndHead('Для вас')+todo;
   var op=curTasks(c).filter(isOpenT).sort(function(a,b){return String(a.deadline||'9').localeCompare(String(b.deadline||'9'))}).slice(0,3);
   body+=ndHead('Задания',ndMore('tab','Все',' data-v="progress"'))+group('',(op.length?op.map(function(t){return taskRow(c,t)}).join(''):'<div class="ca-row ca-sub" style="margin:0">Открытых заданий нет</div>'));
   body+=diaryCard(c);
