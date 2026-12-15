@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v61 · 15 декабря 2026';
+var VERSION='v62 · 15 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -215,7 +215,7 @@ function fromRows(rows,a){
     if(r.kind==='profile'){s.coachName=d.coachName||'';s.prof=d.prof&&typeof d.prof==='object'?d.prof:{};if(d.settings)s.settings={duration:d.settings.duration||60,buffer:d.settings.buffer||0,maxM:Number(d.settings.maxM)||0,week:Array.isArray(d.settings.week)?d.settings.week:[]};if(d.intake)s.intake={on:!!d.intake.on,questions:d.intake.questions||[]}}
     else if(r.kind==='day')s.days.push({id:r.id,key:d.key,from:d.from||null,to:d.to||null,busy:d.busy||[],off:!!d.off,own:d.own!==false&&!!d.from});
     else if(r.kind==='goal'&&c)c.goals.push({id:r.id,title:d.title||'',status:d.status||null,deadline:d.deadline||null,marks:Array.isArray(d.marks)?d.marks:null,marksAt:d.marksAt||null,doneAt:d.doneAt||null,statusAt:d.statusAt||null,statusBy:d.statusBy||null,refl:d.refl||'',reflAt:d.reflAt||null,arch:d.arch||null,archAt:d.archAt||null,archBy:d.archBy||null,history:d.history||[],ord:d.ord||0});
-    else if(r.kind==='task'&&c){var tk={id:r.id,title:d.title,done:!!d.done,comment:d.comment||'',ord:d.ord||0,by:d.by==='client'?'client':'coach',coachComment:d.coachComment||'',sid:d.sid,goal:d.goal||null,deadline:d.deadline||null,steps:Array.isArray(d.steps)?d.steps:[],stepsAt:d.stepsAt||null,doneAt:d.doneAt||null,doneBy:d.doneBy||null,rx:Array.isArray(d.rx)?d.rx:[]};
+    else if(r.kind==='task'&&c){var tk={id:r.id,title:d.title,done:!!d.done,comment:d.comment||'',ord:d.ord||0,by:d.by==='client'?'client':'coach',coachComment:d.coachComment||'',sid:d.sid,goal:d.goal||null,deadline:d.deadline||null,steps:Array.isArray(d.steps)?d.steps:[],stepsAt:d.stepsAt||null,doneAt:d.doneAt||null,doneBy:d.doneBy||null,rx:Array.isArray(d.rx)?d.rx:[],dn:Number(d.dn)||null,dfrom:d.dfrom||null};
       if(d.deleted){tk.deleted=d.deleted;if(a.mode!=='client'||tk.by==='client')trashOf(c).push(tk)}else c.tasks.push(tk)}
     else if(r.kind==='session'){if(c)c.sessions.push({id:r.id,date:d.date,dur:d.dur||60,status:d.status||'confirmed',late:!!d.late,noshow:!!d.noshow,was:d.was||null,movedFrom:d.movedFrom||null,note:'',noteAt:null,crx:Array.isArray(d.crx)?d.crx:[],comment:d.comment||'',ccomment:d.ccomment||'',by:d.by==='coach'?'coach':'client',wait:d.wait==='client'?'client':'coach',declinedBy:d.declinedBy||null,visit:d.visit||null,fmt:d.fmt==='offline'?'offline':'online',place:d.place||'',addr:d.addr||'',reason:d.reason||'',edited:d.edited||null,paid:d.paid===true||d.paid===false||d.paid==='free'?d.paid:null,paidAt:d.paidAt||null,nopkg:!!d.nopkg});else s.other.push({date:d.date,dur:d.dur||60,status:d.status||'confirmed'})}
     else if(r.kind==='note'){
@@ -251,7 +251,7 @@ function ser(kind,o,c){
   case 'doc':var dd={name:o.name||'Документ',mime:o.mime||'',size:o.size||0,at:o.at,share:!!o.share,th:o.th||''};if(o.up)dd.data=o.up;return [o.id,dd];
   case 'img':return [o.id,{cid:o.cid,tid:o.tid,w:o.w,h:o.h,th:o.th,data:o.data||IMGC[o.id]||''}];
   case 'goal':return [o.id,{cid:c.id,title:o.title,status:gStatus(o),deadline:o.deadline||null,marks:o.marks||[],marksAt:o.marksAt||null,doneAt:o.doneAt||null,statusAt:o.statusAt||null,statusBy:o.statusBy||null,refl:o.refl||'',reflAt:o.reflAt||null,arch:o.arch||null,archAt:o.archAt||null,archBy:o.archBy||null,ord:o.ord||0}];
-  case 'task':return [o.id,{cid:c.id,title:o.title,done:o.done,comment:o.comment,ord:o.ord||0,by:o.by==='client'?'client':'coach',coachComment:o.coachComment||'',deleted:o.deleted||null,sid:o.sid||null,goal:o.goal||null,deadline:o.deadline||null,steps:o.steps||[],stepsAt:o.stepsAt||null,doneAt:o.doneAt||null,doneBy:o.doneBy||null,rx:o.rx||[]}];
+  case 'task':return [o.id,{cid:c.id,title:o.title,done:o.done,comment:o.comment,ord:o.ord||0,by:o.by==='client'?'client':'coach',coachComment:o.coachComment||'',deleted:o.deleted||null,sid:o.sid||null,goal:o.goal||null,deadline:o.deadline||null,steps:o.steps||[],stepsAt:o.stepsAt||null,doneAt:o.doneAt||null,doneBy:o.doneBy||null,rx:o.rx||[],dn:o.dn||null,dfrom:o.dfrom||null}];
   case 'session':var sd={cid:c.id,date:o.date,dur:o.dur,status:o.status||'confirmed'};if(o.late)sd.late=true;if(o.noshow)sd.noshow=true;if(o.movedFrom)sd.movedFrom=o.movedFrom;if(o.was)sd.was=o.was;sd.comment=o.comment||'';sd.ccomment=o.ccomment||'';sd.by=o.by==='coach'?'coach':'client';sd.wait=o.wait==='client'?'client':'coach';if(o.declinedBy)sd.declinedBy=o.declinedBy;if(o.crx&&o.crx.length)sd.crx=o.crx;if(o.visit)sd.visit=o.visit;sd.fmt=o.fmt==='offline'?'offline':'online';if(o.place&&sd.fmt==='offline')sd.place=String(o.place).slice(0,200);if(o.addr&&sd.fmt==='offline')sd.addr=String(o.addr).slice(0,300);if(o.reason)sd.reason=o.reason;if(o.edited)sd.edited=o.edited;if(o.paid!=null){sd.paid=o.paid;sd.paidAt=o.paidAt||null}if(o.nopkg)sd.nopkg=true;return [o.id,sd];
   case 'intake':return ['in-'+c.id,{cid:c.id,answers:(c.intake||{}).answers||{},sent:!!(c.intake||{}).sent}];
   case 'note':return ['n-'+o.id,{cid:c.id,sid:o.id,text:o.note||'',at:o.noteAt||null}];
@@ -1094,6 +1094,13 @@ function pastSessions(c){return c.sessions.filter(isPast).sort(byDate)}
 function sessLbl(c,sid){var s=sid&&find(c.sessions,sid);return s?'после сессии '+fmtDay(s.date):'до первой сессии'}
 function sidFor(c,ms){var l=pastSessions(c).filter(function(s){return endOf(s)<=ms});return l.length?l[l.length-1].id:null}
 function curTasks(c){var l=lastPast(c);return c.tasks.filter(function(t){return !t.done||!l||t.sid===l.id})}
+/* v62 (P-5, COACH-199): homework templates of a psychologist; «Вести дневник N дней» ticks its steps by diary days */
+var PSY_TPL=[{t:'Вести дневник самонаблюдения',dn:7},{t:'Дыхание 4-7-8: два раза в день по 4 цикла'},{t:'Ловить автоматические мысли: записать 3 ситуации и мысль в каждой'},{t:'Каждый день одно приятное дело, отметить настроение до и после'},{t:'Прогулка 20 минут без телефона, замечать, что вокруг'}];
+function diaryDays(c,from){var d={};(c.diary||[]).forEach(function(e){if(e.day>=from&&(e.mood||String(e.text||'').trim()))d[e.day]=1});
+  (c.obs||[]).forEach(function(o){if(o.day>=from&&OBF.some(function(f){return String(o[f[0]]||'').trim()}))d[o.day]=1});return Object.keys(d).length}
+function diarySync(c){if(!c||ui.role!=='client')return;c.tasks.forEach(function(t){if(!t.dn||t.deleted||!(t.steps||[]).length)return;
+  var k=diaryDays(c,t.dfrom||'0000'),ch=false;t.steps=t.steps.map(function(x,i){var v=i<k;if(!!x.done!==v){ch=true;return Object.assign({},x,{done:v})}return x});
+  if(!ch)return;t.stepsAt=isoNow();var all=stepsDone(t)===t.steps.length;if(all&&!t.done)setDone(c,t,true,true);else if(!all&&t.done)setDone(c,t,false,true);put('task',t,c)})}
 function stepsDone(t){return (t.steps||[]).filter(function(x){return x.done}).length}
 function stepsPct(t){var n=(t.steps||[]).length;return n?Math.round(stepsDone(t)*100/n):0}
 function isOpenT(t){var k=ui.keep&&ui.keep[t.id];return k!==undefined?k:!t.done}
@@ -1907,11 +1914,14 @@ function sheetHtml(){
     content='<div class="ca-row"><input class="ca-input" id="sh-gt" maxlength="200" placeholder="Например, сменить работу к лету" data-enter="sheet-ok" autocomplete="off"></div>'+field('Дедлайн','<input class="ca-tin" type="date" id="sh-dl" min="'+todayKey()+'">');
     foot='Большая цель, к которой клиент идёт несколько сессий. Ставите её вместе с клиентом, дедлайн необязателен.'+(nac>=3?' В работе уже '+nac+' '+plural(nac,'цель','цели','целей')+', лучше держать не больше трёх.':'')}
   else if(sh.type==='ntask'){title='Новое задание';var tcl=cl(sh.c),coach0=ui.role==='coach',ps0=tcl?pastSessions(tcl).reverse():[],sid0=sh.s||(ps0[0]&&ps0[0].id)||'',gl0=tcl?goalsSorted(tcl).filter(function(g){return gStatus(g)!=='done'}):[];
-    content='<div class="ca-row"><input class="ca-input" id="sh-tt" maxlength="300" placeholder="Что сделать до следующей встречи" data-enter="sheet-ok" autocomplete="off"></div>'+
+    var tp0=coach0&&psy(),tpl0=tp0&&sh.tpl!=null?PSY_TPL[sh.tpl]:null;
+    content=(tp0?'<div class="ca-row" style="display:block"><div class="ca-sub" style="margin:0 0 6px">Шаблоны</div><div class="ca-tpls">'+PSY_TPL.map(function(x,i){return '<button class="ca-tpl'+(sh.tpl===i?' on':'')+'" data-act="tpl" data-v="'+i+'">'+esc(x.t)+'</button>'}).join('')+'</div></div>':'')+
+      '<div class="ca-row"><input class="ca-input" id="sh-tt" maxlength="300" placeholder="Что сделать до следующей встречи" data-enter="sheet-ok" autocomplete="off"'+(tpl0?' value="'+esc(tpl0.t)+'"':'')+'></div>'+
+      (tpl0&&tpl0.dn?field('Дней','<select class="ca-tin" id="sh-dn">'+[3,5,7,10,14].map(function(n){return '<option value="'+n+'"'+(n===tpl0.dn?' selected':'')+'>'+n+'</option>'}).join('')+'</select>'):'')+
       (coach0&&ps0.length?field('Сессия','<select class="ca-tin" id="sh-sid">'+ps0.map(function(s){return '<option value="'+s.id+'"'+(s.id===sid0?' selected':'')+'>После '+fmtDay(s.date)+'</option>'}).join('')+'</select>'):'<div class="ca-row"><span class="ca-grow">Сессия</span><span class="ca-val">'+cap(sessLbl(tcl||{sessions:[]},sid0))+'</span></div>')+
       (gl0.length?field('Большая цель','<select class="ca-tin" id="sh-goal"><option value="">Без цели</option>'+gl0.map(function(g){return '<option value="'+g.id+'"'+(g.id===sh.g?' selected':'')+'>'+esc(g.title)+'</option>'}).join('')+'</select>'):'')+
       field('Дедлайн','<input class="ca-tin" type="date" id="sh-dl">');
-    foot=coach0?'Задание относится к проведённой сессии. Цель и дедлайн необязательны, шаги можно добавить в самом задании.':'Своё задание относится к последней проведённой сессии. Коуч его увидит.'}
+    foot=tpl0&&tpl0.dn?'Шаг засчитывается за каждый день, когда клиент сделал запись в дневнике или запись самонаблюдения. Все шаги отмечены = задание выполнено.':coach0?'Задание относится к проведённой сессии. Цель и дедлайн необязательны, шаги можно добавить в самом задании.':'Своё задание относится к последней проведённой сессии. Коуч его увидит.'}
   else if(sh.type==='client'){title='Новый клиент';content='<div class="ca-row"><input class="ca-input" id="sh-name" placeholder="Имя и фамилия" data-enter="sheet-ok" autocomplete="off"></div>'}
   else if(sh.type==='space'){title='Общий кабинет';content='<div class="ca-row"><input class="ca-input" id="sh-name" placeholder="Ваше имя" value="'+esc(S.coachName||'')+'" data-enter="sheet-ok" autocomplete="off"></div>'+
       (AU?'<div class="ca-row ca-sub" style="margin:0">Кабинет будет закреплён за '+esc(AU.email)+'</div>':'<div class="ca-row"><input class="ca-input" id="sh-email" type="email" placeholder="Почта для входа" autocomplete="email" autocapitalize="off"></div>'+pwField('sh-pw','Пароль, от 6 символов','new-password','sheet-ok')+'');
@@ -2079,6 +2089,7 @@ var lastKey='',scrollMem={},deferred=false;
 function editing(){var el=document.activeElement;return el&&(el.tagName==='TEXTAREA'||(el.tagName==='INPUT'&&el.type!=='checkbox'))&&document.getElementById('ca-root').contains(el)}
 function safeRender(){if(editing()){deferred=true;return}render()}
 function render(){
+  if(ui.role==='client'&&S&&!S.loading&&psy())diarySync(me());
   var app=document.getElementById('ca-app');if(!app)return;deferred=false;
   if(welcomeOn()){var wv={},ov0={},osh=ui.sheet;Array.prototype.forEach.call(app.querySelectorAll('.ca-welcome input[id^="sh-"]'),function(e){wv[e.id]=e.value});Array.prototype.forEach.call(app.querySelectorAll('.ca-ov input[id^="sh-"]'),function(e){ov0[e.id]=e.value});
     app.innerHTML=welcomeHtml()+sheetHtml()+(ui.toast?'<div class="ca-toast'+(ui.toast.warn?' warn':'')+'">'+(ui.toast.warn?ic.warn:ic.check)+ui.toast.text+'</div>':'');
@@ -2142,7 +2153,7 @@ function myRole(){return ui.role==='coach'&&psy()?'psy':ui.role}
 /* in a psychologist cabinet every visible «коуч» becomes «психолог»; text between two ⁣ marks is kept as is */
 var PSY_W={'':'психолог','а':'психолога','у':'психологу','ем':'психологом','е':'психологе','и':'психологи','ей':'психологов','ам':'психологам','ами':'психологами','ах':'психологах'};
 /* v60 (P-3, COACH-197): in a psychologist cabinet «Большие цели» read as «Запросы» and booking «Запросы» become «Заявки»; phrases first, then single words */
-var PSY_G=[['Галочка слева: цель достигнута. Нажмите на цель, чтобы отметить, насколько вы к ней ближе.','Галочка слева: психолог отметил «стало лучше». Нажмите на запрос, чтобы отметить, насколько он вас беспокоит.'],['Статус может менять и клиент, вы увидите это в уведомлениях.','Статус ставите вы, клиент его видит.'],['Запросы на запись','Заявки на запись'],['Запрос на запись','Заявка на запись'],['Запрос на перенос','Заявка на перенос'],['Запрос отправлен коучу','Заявка отправлена коучу'],['pend">Запрос<','pend">Заявка<'],['Цель достигнута 🎉','Стало лучше'],['Цель достигнута. Клиент','Отмечено «стало лучше». Клиент'],['Цель достигнута!','Стало лучше!'],['Цель достигнута','Стало лучше'],['цель достигнута','стало лучше'],
+var PSY_G=[['">Задания<','">Домашние задания<'],['">Задания · ','">Домашние задания · '],['Задания после сессии','Домашние задания после сессии'],['Все задания','Все домашние задания'],['Новое задание','Новое домашнее задание'],['Добавить задание','Добавить домашнее задание'],['Задание добавлено','Домашнее задание добавлено'],['Галочка слева: цель достигнута. Нажмите на цель, чтобы отметить, насколько вы к ней ближе.','Галочка слева: психолог отметил «стало лучше». Нажмите на запрос, чтобы отметить, насколько он вас беспокоит.'],['Статус может менять и клиент, вы увидите это в уведомлениях.','Статус ставите вы, клиент его видит.'],['Запросы на запись','Заявки на запись'],['Запрос на запись','Заявка на запись'],['Запрос на перенос','Заявка на перенос'],['Запрос отправлен коучу','Заявка отправлена коучу'],['pend">Запрос<','pend">Заявка<'],['Цель достигнута 🎉','Стало лучше'],['Цель достигнута. Клиент','Отмечено «стало лучше». Клиент'],['Цель достигнута!','Стало лучше!'],['Цель достигнута','Стало лучше'],['цель достигнута','стало лучше'],
  ['Снять отметку «достигнута»','Снять отметку «стало лучше»'],['отмечает цель достигнутой','отмечает «стало лучше»'],['Отметить цель достигнутой или отложить её','Отметить «стало лучше» или отложить запрос'],['Галочка слева: стало лучше.','Галочка слева: стало лучше.'],
  ['Что помогло достичь цели?','Что помогло?'],['Больших целей достигнуто','Запросов: стало лучше'],['Больших целей пока нет','Запросов пока нет'],['Большие цели вы поставите','Запросы вы сформулируете'],
  ['Большая цель, к которой клиент идёт несколько сессий. Ставите её вместе с клиентом','То, с чем клиент пришёл и над чем вы работаете несколько сессий. Формулируете вместе с клиентом'],
@@ -2429,6 +2440,7 @@ function act(a,d){
   case 'confirm-delgoal':var dgs=ui.sheet,dgc=cl(dgs.c);ui.sheet=null;if(!dgc)return;dgc.goals=dgc.goals.filter(function(x){return x.id!==dgs.g});
     dgc.tasks.concat(trashOf(dgc)).forEach(function(x){if(x.goal===dgs.g){x.goal=null;put('task',x,dgc)}});delItem(dgs.g);ui.stack.pop();ui.anim='pop';toast('Цель удалена');return;
   case 'add-step':var stt=c&&find(c.tasks,d.t),sv=val('ca-new-step');if(!stt||!sv)return;stt.steps=(stt.steps||[]).concat([{id:uid(),t:sv.slice(0,200),done:false,by:ui.role==='client'?'client':'coach'}]);stt.stepsAt=isoNow();if(stt.done)setDone(c,stt,false,true);put('task',stt,c);break;
+  case 'tpl':if(!ui.sheet)return;var tv=Number(d.v);ui.sheet.tpl=ui.sheet.tpl===tv?null:tv;break;
   case 'step-tog':case 'del-step':var st2=c&&find(c.tasks,d.t);if(!st2)return;
     if(a==='del-step')st2.steps=(st2.steps||[]).filter(function(x){return x.id!==d.i});else st2.steps=(st2.steps||[]).map(function(x){return x.id===d.i?Object.assign({},x,{done:!x.done}):x});
     st2.stepsAt=isoNow();var all=st2.steps.length&&stepsDone(st2)===st2.steps.length;
@@ -2545,6 +2557,7 @@ function sheetOk(){
     var na2=activeGoals(gc2).length;toast(na2>3?'Цель добавлена. В работе уже '+na2+' цели':'Цель добавлена',na2>3);return}
   if(sh.type==='ntask'){var tc2=cl(sh.c),tt2=val('sh-tt');if(!tc2)return;if(!tt2)return toast('Напишите задание',true);var lp2=lastPast(tc2),se2=fld('sh-sid');
     var nt2={id:uid(),title:tt2,done:false,comment:'',coachComment:'',ord:Date.now(),sid:se2?se2.value||null:(sh.s||(lp2&&lp2.id)||null),goal:val('sh-goal')||null,deadline:val('sh-dl')||null,steps:[]};
+    var dn2=Number(val('sh-dn'))||0;if(dn2&&ui.role==='coach'){nt2.dn=dn2;nt2.dfrom=todayKey();for(var di=1;di<=dn2;di++)nt2.steps.push({id:uid(),t:'День '+di+': запись в дневнике',done:false,by:'coach'});nt2.stepsAt=isoNow()}
     if(ui.role==='client')nt2.by='client';ui.barFrom=pct(tc2);tc2.tasks.push(nt2);put('task',nt2,tc2);ui.sheet=null;toast('Задание добавлено');return}
   if(sh.type==='tar'){var tpr=Math.round(Number(val('sh-price'))||0),tn2=Number(val('sh-n'))||1,td2=Number(val('sh-dur'))||S.settings.duration,tnm=val('sh-name').slice(0,60);if(tpr<=0)return toast('Укажите цену',true);
     var tl2=prof().prices=Array.isArray(prof().prices)?prof().prices:[],to2=sh.id&&find(tl2,sh.id);if(!to2){to2={id:uid()};tl2.push(to2)}to2.n=tn2;to2.dur=td2;to2.price=tpr;to2.name=tnm;put('profile');ui.sheet=null;toast(sh.edit?'Вариант сохранён':'Вариант добавлен');return}
