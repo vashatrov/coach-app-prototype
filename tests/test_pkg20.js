@@ -257,6 +257,16 @@ ok(await x4.$eval('#ca-rst', e => e.disabled && /через [01]:\d\d/.test(e.te
     await hd.prof(); await hd.act('signout'); await hd.act('confirm-signout'); await xd.waitForTimeout(400);
     ok(!!(await xd.$('.ca-welcome')) && !(await xd.$('[data-act="w-demo"]')), 'sign-out leads to the start screen, no demo'); await xd.screenshot({ path: SHOT + 'p20-8-after-signout.png' }) }
 
+  // 14. from the start screen the sheets read their own fields (the start screen has #sh-email too): reset and registration
+  { const xs = await open('', await seeded({ 'coachapp-welcome-test': '1' })); const hs = H(xs);
+    await hs.act('w-forgot'); await xs.fill('.ca-ov #sh-email', 'anna@test.ru'); const n0 = recovers.length; await hs.ok_(); await xs.waitForTimeout(500);
+    ok(recovers.length === n0 + 1 && recovers[recovers.length - 1][0] === 'anna@test.ru' && (await hs.sheet()).includes('Проверьте почту'), 'reset from the start screen sends the letter');
+    await xs.click('.ca-ov [data-act="close"]').catch(() => {}); await xs.waitForTimeout(300);
+    await hs.act('new-space'); await xs.fill('.ca-ov #sh-name', 'С экрана входа'); await xs.fill('.ca-ov #sh-email', 'start@test.ru'); await xs.fill('.ca-ov #sh-pw', 'startpw1');
+    await xs.click('.ca-ov [data-act="pw-eye"]'); ok(await xs.$eval('.ca-ov #sh-pw', e => e.type) === 'text', 'eye works in the sheet over the start screen');
+    await hs.ok_(); await xs.waitForTimeout(600);
+    ok(!!users['start@test.ru'], 'registration from the start screen reads the sheet fields') }
+
   ok(errs.length === 0, 'no page errors ' + errs.join(' | '));
   await b.close();
 })();
