@@ -38,7 +38,7 @@ async function handle(r) {
     try { return json(200, rpc(u.pathname.split('/').pop(), body, uid)) } catch (e) { return json(400, { message: String(e) }) }
   }
   const p = u.pathname.replace('/auth/v1/', '');
-  if (p === 'signup') { if (users[body.email]) return json(422, { error_code: 'user_already_exists', msg: 'User already registered' }); if (body.password.length < 6) return json(422, { error_code: 'weak_password', msg: 'Password should be at least 6 characters' }); users[body.email] = { id: 'u' + (nid++), pw: body.password, unconfirmed: CONFIRM, redirect: u.searchParams.get('redirect_to') }; if (CONFIRM) return json(200, { id: users[body.email].id, email: body.email }); return json(200, sess(users[body.email].id)) }
+  if (p === 'signup') { if (users[body.email]) return json(422, { error_code: 'user_already_exists', msg: 'User already registered' }); if (body.password.length < 6) return json(422, { error_code: 'weak_password', msg: 'Password should be at least 6 characters' }); users[body.email] = { id: 'u' + (nid++), pw: body.password, unconfirmed: CONFIRM, redirect: u.searchParams.get('redirect_to'), meta: body.data || {} }; if (CONFIRM) return json(200, { id: users[body.email].id, email: body.email }); return json(200, sess(users[body.email].id)) }
   if (p === 'resend') { resends.push(body.email); return json(200, {}) }
   if (p === 'token') {
     const gt = u.searchParams.get('grant_type');
@@ -46,7 +46,7 @@ async function handle(r) {
     if (gt === 'refresh_token') { const id = tokens[body.refresh_token]; if (!id) return json(400, { error_code: 'refresh_token_not_found', msg: 'Invalid Refresh Token' }); delete tokens[body.refresh_token]; return json(200, sess(id)) }
   }
   if (p === 'user') { if (!uid) return json(401, { msg: 'no' }); const em = Object.keys(users).find(e => users[e].id === uid);
-    if (req.method() === 'PUT') { if (body.password.length < 6) return json(422, { error_code: 'weak_password', msg: 'weak' }); users[em].pw = body.password } return json(200, { id: uid, email: em }) }
+    if (req.method() === 'PUT') { if (body.password.length < 6) return json(422, { error_code: 'weak_password', msg: 'weak' }); users[em].pw = body.password } return json(200, { id: uid, email: em, user_metadata: users[em].meta || {} }) }
   if (p.startsWith('recover') && rateLimit) return json(429, { error_code: 'over_email_send_rate_limit'.slice(0, 0) + 'over_request_rate_limit', msg: 'For security purposes, you can only request this after 45 seconds.' });
   if (p.startsWith('recover')) { recovers.push([body.email, u.searchParams.get('redirect_to')]); return json(200, {}) }
   if (p === 'logout') return r.fulfill({ status: 204, headers: CORS, body: '' });
@@ -186,19 +186,20 @@ ok(await x4.$eval('#ca-rst', e => e.disabled && /через [01]:\d\d/.test(e.te
   spaces.kZH00000000000000000 = { owner: null }; items.kZH00000000000000000 = { profile: { id: 'profile', kind: 'profile', data: { coachName: 'Женя Б' } }, cv: { id: 'cv', kind: 'client', data: { name: 'Вова Клиент' } } };
   links.cSW00000000000000000 = { space: 'kZH00000000000000000', cid: 'cv', owner: null };
   const x9 = await open('#coach=kSW00000000000000000'); const h9 = H(x9); await x9.waitForFunction(() => (JSON.parse(localStorage.getItem('coachapp-accounts-v1') || '{}').list || []).some(x => x.id === 'kSW00000000000000000'), null, { timeout: 5000 }).catch(() => console.log('DBG9 kSW never saved'));
-  const toProf = async () => { await x9.evaluate(() => { const b = document.createElement('button'); b.dataset.act = document.querySelector('[data-act="nd-prof"]') ? 'nd-prof' : 'tab'; b.dataset.v = 'settings'; document.querySelector('#ca-app main').appendChild(b); b.click() }); await x9.waitForTimeout(400) };
+  const toProf = async (pg = x9) => { await pg.evaluate(() => { const b = document.createElement('button'); b.dataset.act = document.querySelector('[data-act="nd-prof"]') ? 'nd-prof' : 'tab'; b.dataset.v = 'settings'; document.querySelector('#ca-app main').appendChild(b); b.click() }); await pg.waitForTimeout(400) };
   await toProf(); ok(!(await x9.$('.ca-rolesw')), 'no role switch with only a coach cabinet');
-  await x9.goto('file://' + __dirname + '/../index.html#join=cSW00000000000000000'); await x9.reload(); await x9.waitForFunction(() => (JSON.parse(localStorage.getItem('coachapp-accounts-v1') || '{}') || {}).cur === 'cSW00000000000000000', null, { timeout: 5000 }); await x9.waitForSelector('.ca-ov', { timeout: 3000 }).catch(() => {});
-  if (await x9.$('.ca-sheetbar [data-act="close"]')) { await x9.click('.ca-sheetbar [data-act="close"]'); await x9.waitForTimeout(300) }
-  ok(!(await x9.$('.ca-rolesw')), 'no role switch on the main screen');
-  await toProf(); await x9.waitForSelector('.ca-rolesw', { timeout: 3000 }).catch(() => {});
-  if(!(await x9.$('.ca-rolesw'))) console.log('DBG9', JSON.stringify(await h9.A()).slice(0,400), await x9.evaluate(()=>document.body.innerText.slice(0,400)));
-  ok(!!(await x9.$('.ca-rolesw')) && (await x9.$eval('.ca-rolesw .on', e => e.textContent)) === 'Я клиент', 'role switch in the profile, «Я клиент» selected');
-  await x9.$eval('.ca-rolesw', e => e.scrollIntoView()); await x9.screenshot({ path: SHOT + 'p20-5-roleswitch.png' });
-  await h9.act('role-sw', '[data-v="coach"]'); await x9.waitForTimeout(400);
-  ok((await h9.A()).cur === 'kSW00000000000000000', 'switched to coach cabinet in one tap');
-  await toProf(); await h9.act('role-sw', '[data-v="client"]'); await x9.waitForTimeout(400);
-  ok((await h9.A()).cur === 'cSW00000000000000000', 'and back to client');
+  const x9s = await seeded(await dumpLS(x9)); { const x9b = await open('#join=cSW00000000000000000', x9s); await x9b.waitForFunction(() => (JSON.parse(localStorage.getItem('coachapp-accounts-v1') || '{}') || {}).cur === 'cSW00000000000000000', null, { timeout: 5000 }); await x9b.waitForSelector('.ca-ov', { timeout: 3000 }).catch(() => {});
+  const h9b = H(x9b);
+  if (await x9b.$('.ca-sheetbar [data-act="close"]')) { await x9b.click('.ca-sheetbar [data-act="close"]'); await x9b.waitForTimeout(300) }
+  ok(!(await x9b.$('.ca-rolesw')), 'no role switch on the main screen');
+  await toProf(x9b); await x9b.waitForSelector('.ca-rolesw', { timeout: 3000 }).catch(() => {});
+  if(!(await x9b.$('.ca-rolesw'))) console.log('DBG9', JSON.stringify(await h9b.A()).slice(0,400), await x9b.evaluate(()=>document.body.innerText.slice(0,400)));
+  ok(!!(await x9b.$('.ca-rolesw')) && (await x9b.$eval('.ca-rolesw .on', e => e.textContent)) === 'Я клиент', 'role switch in the profile, «Я клиент» selected');
+  await x9b.$eval('.ca-rolesw', e => e.scrollIntoView()); await x9b.screenshot({ path: SHOT + 'p20-5-roleswitch.png' });
+  await h9b.act('role-sw', '[data-v="coach"]'); await x9b.waitForTimeout(400);
+  ok((await h9b.A()).cur === 'kSW00000000000000000', 'switched to coach cabinet in one tap');
+  await toProf(x9b); await h9b.act('role-sw', '[data-v="client"]'); await x9b.waitForTimeout(400);
+  ok((await h9b.A()).cur === 'cSW00000000000000000', 'and back to client'); }
 
   // 10. start screen: sign-in first, demo on request; password eye
   const ctxW = await b.newContext({ viewport: { width: 390, height: 844 } }); await ctxW.addInitScript(() => localStorage.setItem('coachapp-welcome-test', '1'));
@@ -213,7 +214,7 @@ ok(await x4.$eval('#ca-rst', e => e.disabled && /через [01]:\d\d/.test(e.te
   A = await hw.A(); ok(A.cur === ccode && !(await xw.$('.ca-welcome')), 'sign-in from the start screen opens the cabinet');
   const xw2 = await open('', await b.newContext({ viewport: { width: 390, height: 844 } }).then(async c => { await c.addInitScript(() => localStorage.setItem('coachapp-welcome-test', '1')); return c }));
   await xw2.waitForSelector('[data-act="w-demo"]'); await H(xw2).act('w-demo'); await xw2.waitForFunction(() => (JSON.parse(localStorage.getItem('coachapp-accounts-v1') || '{}') || {}).demoOk === true, null, { timeout: 3000 }).catch(() => {}); ok(!(await xw2.$('.ca-welcome')) && !!(await xw2.$('.ca-tabbar')), '«Посмотреть демо» opens the demo');
-  await xw2.reload(); await xw2.waitForTimeout(500); ok(!(await xw2.$('.ca-welcome')), 'demo choice remembered');
+  { const xw3 = await open('', await seeded(Object.assign(await dumpLS(xw2), { 'coachapp-welcome-test': '1' }))); await xw3.waitForTimeout(300); ok(!(await xw3.$('.ca-welcome')), 'demo choice remembered') }
 
   // 11. e-mail confirmation on: coach signs up, confirms by the link, the cabinet is created then
   CONFIRM = true;
@@ -230,7 +231,21 @@ ok(await x4.$eval('#ca-rst', e => e.disabled && /через [01]:\d\d/.test(e.te
   const nsp = Object.keys(spaces).find(k => spaces[k].owner === users['new@test.ru'].id);
   if (!(nsp && (await H(xc2).A()).cur === nsp)) console.log('DBGC', nsp, JSON.stringify(await H(xc2).A()).slice(0,300), await xc2.evaluate(() => localStorage.getItem('coachapp-pending')), (await H(xc2).txt()).slice(0,200));
   ok(!!nsp && (await H(xc2).A()).cur === nsp, 'after the link the cabinet is created, claimed and opened');
-  CONFIRM = false;
+  // 12. the link from the letter opens in another browser (mail app): the cabinet is still created from the account data
+  const xo = await open(); const ho = H(xo);
+  await ho.prof(); await ho.act('new-space'); await xo.fill('#sh-name', 'Женя Коуч'); await xo.fill('#sh-email', 'zh@test.ru'); await xo.fill('#sh-pw', 'zhpw444'); await ho.ok_(); await xo.waitForTimeout(500);
+  users['zh@test.ru'].unconfirmed = false; const zs = sess(users['zh@test.ru'].id);
+  const xo2 = await open('#access_token=' + zs.access_token + '&expires_in=3600&refresh_token=' + zs.refresh_token + '&token_type=bearer&type=signup'); await xo2.waitForFunction(() => /кабинет создан/.test(document.body.textContent), null, { timeout: 5000 }).catch(() => {});
+  const zsp = Object.keys(spaces).filter(k => spaces[k].owner === users['zh@test.ru'].id);
+  ok(zsp.length === 1 && (await H(xo2).A()).cur === zsp[0], 'link in another browser: cabinet created there, not the demo');
+  // back on the first device, sign-in does not make a second cabinet
+  await ho.act('pw-other').catch(() => {}); if (!(await xo.$('#sh-pw'))) { await ho.prof(); await ho.act('login') }
+  await xo.fill('#sh-email', 'zh@test.ru'); await xo.fill('#sh-pw', 'zhpw444'); await ho.ok_(); await xo.waitForTimeout(800);
+  ok(Object.keys(spaces).filter(k => spaces[k].owner === users['zh@test.ru'].id).length === 1, 'sign-in on the first device makes no second cabinet'); ok((await ho.A()).cur === zsp[0], 'and opens the same cabinet');
+  // an account without any cabinet is asked to create one instead of seeing the demo
+  CONFIRM = false; users['empty@test.ru'] = { id: 'u' + (nid++), pw: 'empty55', meta: {} };
+  const xe = await open(); const he = H(xe); await he.prof(); await he.act('login'); await xe.fill('#sh-email', 'empty@test.ru'); await xe.fill('#sh-pw', 'empty55'); await he.ok_(); await xe.waitForTimeout(600);
+  ok((await he.sheet()).includes('кабинет') && !!(await xe.$('#sh-name')), 'sign-in without a cabinet offers to create one');
 
   ok(errs.length === 0, 'no page errors ' + errs.join(' | '));
   await b.close();

@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v36 · 15 декабря 2026';
+var VERSION='v37 · 15 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -115,7 +115,7 @@ function auToken(){if(!AU)return Promise.resolve(null);if(Date.now()<AU.exp)retu
     function(e){auRef=null;if(e.status>=400&&e.status<500&&AU&&AU.rt===rt){auSave(null);safeRender()}return null})}
   return auRef}
 function signIn(email,pw){return authFetch('token?grant_type=password','POST',{email:email,password:pw}).then(function(j){auSave(auFrom(j,email));return AU})}
-function signUp(email,pw){return authFetch('signup?redirect_to='+encodeURIComponent(baseUrl()),'POST',{email:email,password:pw}).then(function(j){var x=auFrom(j,email);if(x)auSave(x);return x})}
+function signUp(email,pw,pend){var b={email:email,password:pw};if(pend)b.data={ca_pend:pend};return authFetch('signup?redirect_to='+encodeURIComponent(baseUrl()),'POST',b).then(function(j){var x=auFrom(j,email);if(x)auSave(x);return x})}
 function signOut(){var t=AU&&AU.at;auSave(null);if(t)authFetch('logout','POST',null,t).catch(function(){})}
 function setPassword(pw){return auToken().then(function(t){if(!t)throw new Error('Войдите ещё раз');return authFetch('user','PUT',{password:pw},t)})}
 function resendConfirm(email){return authFetch('resend?redirect_to='+encodeURIComponent(baseUrl()),'POST',{type:'signup',email:email})}
@@ -153,7 +153,7 @@ function sendReset(sh){var em=sh.email;sh.busy=true;sh.err=null;render();
 function loginWith(sh){var le=val('sh-email').toLowerCase(),lp=(document.getElementById('sh-pw')||{}).value||'';sh.email=le;
   if(!validEmail(le))return toast('Укажите почту',true);if(lp.length<6)return toast('Пароль: не меньше 6 символов',true);
   sh.busy=true;render();
-  (sh.mode==='up'?signUp(le,lp).catch(function(e){if(/user_already_exists|already registered/i.test(e.code+e.message))return signIn(le,lp);throw e}):signIn(le,lp)).then(function(x){
+  (sh.mode==='up'?signUp(le,lp,pendData(le)).catch(function(e){if(/user_already_exists|already registered/i.test(e.code+e.message))return signIn(le,lp);throw e}):signIn(le,lp)).then(function(x){
     if(!x){pendSet(le);if(sh===ui.welcome){ui.sheet={type:'login',mode:'in',why:'plain'};sh.busy=false;sh=ui.sheet}confirmSent(sh,le);return 'wait'}
     return afterLogin(sh)}).then(function(r){if(r==='wait')return;if(ui.sheet===sh)ui.sheet=null;sh.busy=false;render()},function(e){sh.busy=false;
       if(/email_not_confirmed|not confirmed/i.test(String(e&&e.code)+String(e&&e.message))){if(sh===ui.welcome){ui.sheet={type:'login',mode:'in',why:'plain',email:le};sh=ui.sheet}sh.sent='confirm';sh.email=le;sh.err='Почта ещё не подтверждена. Найдите письмо или отправьте его ещё раз.';render();rstTick();return}
@@ -182,10 +182,13 @@ function syncMe(){return rpc('ca_me',{}).then(function(rows){var first0=null;(ro
     ex.own=AU&&AU.email;first0=first0||ex});saveA();return first0})}
 /* registration with e-mail confirmation: what to do once the address is confirmed (create a cabinet or claim this one) */
 var PEND_KEY='coachapp-pending';
-function pendSet(email){var a=acc(),sh=ui.sheet,x={email:email};if(sh&&sh.spaceName)x.space=sh.spaceName;else if(live()&&!a.own)x.claim={mode:a.mode,code:a.mode==='coach'?a.code:a.ccode};lsSet(PEND_KEY,x)}
-function runPending(){var x=lsGet(PEND_KEY);if(!x||!AU||x.email!==AU.email)return Promise.resolve(null);lsDel(PEND_KEY);
-  if(x.space){var code='k'+rnd();return rpc('ca_create_space',{p_code:code}).then(function(){return rpc('ca_claim_space',{p_code:code})}).then(function(){initSpace(code,x.space);return 'space'})}
-  if(x.claim)return rpc(x.claim.mode==='coach'?'ca_claim_space':'ca_claim_link',x.claim.mode==='coach'?{p_code:x.claim.code}:{p_ccode:x.claim.code}).then(function(){var a=A.list.filter(function(y){return y.id===x.claim.code})[0];if(a){a.own=AU.email;saveA()}return 'claim'},function(){return null});
+/* v37: the pending step is also stored in the account (user_metadata.ca_pend), because the link from the letter often opens in another browser (the mail app's) */
+function pendData(email,space){var a=acc(),sh=ui.sheet,x={email:email};space=space||(sh&&sh.spaceName);if(space)x.space=space;else if(live()&&!a.own)x.claim={mode:a.mode,code:a.mode==='coach'?a.code:a.ccode};return x}
+function pendSet(email){lsSet(PEND_KEY,pendData(email))}
+var pendClaimed=null;
+function runPending(meta){var x=lsGet(PEND_KEY);if(!x||!AU||x.email!==AU.email)x=meta;if(!x||!AU||x.email!==AU.email)return Promise.resolve(null);lsDel(PEND_KEY);
+  if(x.space){var code='k'+rnd();return rpc('ca_me',{}).then(function(rows){if((rows||[]).some(function(r){return r.role==='coach'}))return 'had';return rpc('ca_create_space',{p_code:code}).then(function(){return rpc('ca_claim_space',{p_code:code})}).then(function(){initSpace(code,x.space);return 'space'})})}
+  if(x.claim)return rpc(x.claim.mode==='coach'?'ca_claim_space':'ca_claim_link',x.claim.mode==='coach'?{p_code:x.claim.code}:{p_ccode:x.claim.code}).then(function(){var a=A.list.filter(function(y){return y.id===x.claim.code})[0];pendClaimed=x.claim.code;if(a){a.own=AU.email;saveA()}return 'claim'},function(){return null});
   return Promise.resolve(null)}
 function confirmSent(sh,email){sh.busy=false;sh.mode='in';sh.sent='confirm';sh.email=email;sh.err=null;sh.at=Date.now();rstMark(email,RST_GAP);render();rstTick()}
 function afterLogin(sh){var a=acc(),why=sh&&sh.why;
@@ -195,6 +198,7 @@ function afterLogin(sh){var a=acc(),why=sh&&sh.why;
     var mine=!!a.own&&a.own===(AU&&AU.email)&&A.list.indexOf(a)>=0;
     if(ui.sync==='auth'&&mine){ui.sync='ok';ui.sheet=null;refresh();toast('Вы вошли');return}
     if((a.mode==='demo'||ui.sync==='auth')&&f&&f.id!==a.id){switchTo(f.id);toast('Вы вошли');return}
+    if(!f&&acc().mode==='demo'&&cl0!=='had'){ui.sheet={type:'space'};render();toast('Вы вошли. Кабинета у этой почты пока нет: создайте его. Клиенту нужна ссылка-приглашение от коуча');return}
     ui.sheet=null;toast(cl0?'Готово: кабинет открывается только после входа':'Вы вошли');})})}
 function needLogin(){if(ui.sync==='auth')return;ui.sync='auth';if(!ui.sheet)ui.sheet={type:'login',mode:'in',why:'locked',email:AU?AU.email:''};safeRender()}
 function fromRows(rows,a){
@@ -2019,7 +2023,7 @@ function joinCoach(code){
 }
 function createSpace(name,email,pw){
   var code='k'+rnd();ui.sheet.busy=true;render();
-  var au=AU?Promise.resolve(AU):signUp(email,pw).catch(function(e){if(/user_already_exists|already registered/i.test(e.code+e.message))return signIn(email,pw);throw e});
+  var au=AU?Promise.resolve(AU):signUp(email,pw,pendData(email,name)).catch(function(e){if(/user_already_exists|already registered/i.test(e.code+e.message))return signIn(email,pw);throw e});
   au.then(function(x){if(!x){var er=new Error('confirm');er.confirm=true;throw er}return rpc('ca_create_space',{p_code:code})}).then(function(){return rpc('ca_claim_space',{p_code:code})}).then(function(){initSpace(code,name)
   }).catch(function(e){if(ui.sheet)ui.sheet.busy=false;if(e&&e.confirm){ui.sheet={type:'login',mode:'in',why:'plain',spaceName:name};pendSet(email);confirmSent(ui.sheet,email);return}
     if(/email_not_confirmed|not confirmed/i.test(String(e&&e.code)+String(e&&e.message))){ui.sheet={type:'login',mode:'in',why:'plain',spaceName:name};pendSet(email);ui.sheet.sent='confirm';ui.sheet.email=email;ui.sheet.err='Почта ещё не подтверждена. Найдите письмо или отправьте его ещё раз.';render();rstTick();return}
@@ -2513,8 +2517,10 @@ function authHash(h){
   var x={email:'',at:q.access_token,rt:q.refresh_token,exp:Date.now()+((Number(q.expires_in)||3600)-60)*1000};auSave(x);
   authFetch('user','GET',null,x.at).then(function(u){if(AU&&AU.at===x.at){AU.email=(u&&u.email)||'';auSave(AU)}
     if(q.type==='recovery'){ui.sheet={type:'newpw',rec:true};render();return}
-    return runPending().then(function(r){if(r==='space'){toast('Почта подтверждена, кабинет создан');return}
-      return syncMe().then(function(f){if(f&&(acc().mode==='demo'||r==='claim'))switchTo(r==='claim'?acc().id:f.id);ui.sheet=null;toast('Почта подтверждена, вы вошли')})})}).catch(function(){toast('Не получилось войти по ссылке. Попробуйте ещё раз',true)})}
+    return runPending(u&&u.user_metadata&&u.user_metadata.ca_pend).then(function(r){if(r==='space'){toast('Почта подтверждена, кабинет создан');return}
+      return syncMe().then(function(f){var cj=r==='claim'&&A.list.filter(function(y){return y.id===pendClaimed})[0];if(cj)switchTo(cj.id);else if(f&&acc().mode==='demo')switchTo(f.id);
+        if(!f&&acc().mode==='demo'){ui.sheet={type:'space'};render();toast('Почта подтверждена. Осталось создать кабинет');return}
+        ui.sheet=null;toast('Почта подтверждена, вы вошли')})})}).catch(function(){toast('Не получилось войти по ссылке. Попробуйте ещё раз',true)})}
 function boot(){
   loadS();render();
   var h=location.hash||'';if(/access_token=|error_description=|error_code=/.test(h)){authHash(h);return}
