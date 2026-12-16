@@ -1,0 +1,38 @@
+// v64: the coach deletes a task the client set for themself (confirm sheet, «Недавно удалённые», restore); deleted tasks leave the stats.
+const { chromium } = require('playwright');
+const SHOT = (process.env.SHOT || __dirname) + '/';
+(async () => {
+  const b = await chromium.launch(); const errs = [];
+  const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1 } else console.log('ok  ', m) };
+  const p = await b.newPage({ viewport: { width: 390, height: 844 } }); p.on('pageerror', e => errs.push(e.message));
+  await p.route(/app\.js$/, async r => { const fs = require('fs'); let src = fs.readFileSync(__dirname + '/../app.js', 'utf8');
+    src = src.replace(/\}\)\(\);\s*$/, 'window.__t={render:render,S:function(){return S},ui:function(){return ui},cStats:cStats};})();');
+    r.fulfill({ contentType: 'application/javascript', body: src }) });
+  await p.goto('file://' + __dirname + '/../index.html'); await p.waitForTimeout(600);
+  const cid = await p.evaluate(() => __t.S().clients.find(x => x.name.startsWith('Анна')).id);
+  await p.evaluate(c => { const cl = __t.S().clients.find(y => y.id === c); cl.tasks.push({ id: 'tx-own', title: 'Тестовое задание клиента', done: true, doneBy: 'client', by: 'client', comment: '', coachComment: '', sid: null, steps: [], rx: [] }); }, cid);
+  const st = () => p.evaluate(c => { const x = __t.cStats(__t.S().clients.find(y => y.id === c)); return [x.t, x.td, x.own] }, cid);
+  const before = await st();
+  await p.evaluate(c => { const ui = __t.ui(); ui.role = 'coach'; ui.stack = [{ type: 'task', c, t: 'tx-own' }]; __t.render() }, cid);
+  ok(!!(await p.$('[data-act="del-task-back"]')), 'coach sees «Удалить задание» on a client task');
+  await p.click('[data-act="del-task-back"]'); await p.waitForTimeout(300);
+  ok(/у него задание тоже пропадёт/.test(await p.innerText('#ca-app')), 'confirm sheet warns about the client');
+  await p.screenshot({ path: SHOT + 'v64-1-confirm.png' });
+  await p.click('[data-act="confirm-deltask"]'); await p.waitForTimeout(300);
+  const t = await p.evaluate(c => { const cl = __t.S().clients.find(y => y.id === c); return [cl.tasks.some(x => x.id === 'tx-own'), (cl.trash || []).find(x => x.id === 'tx-own')] }, cid);
+  ok(!t[0] && t[1] && t[1].delBy === 'coach' && t[1].deleted, 'task moved to trash with delBy coach');
+  const after = await st();
+  ok(after[0] === before[0] - 1 && after[1] === before[1] - 1 && after[2] === before[2] - 1, 'stats drop the deleted task ' + before + ' → ' + after);
+  await p.evaluate(c => { const ui = __t.ui(); ui.stack = [{ type: 'trash', c }]; __t.render() }, cid);
+  ok(/Тестовое задание клиента/.test(await p.innerText('#ca-app')), 'coach trash lists it');
+  await p.screenshot({ path: SHOT + 'v64-2-trash.png' });
+  await p.evaluate(c => { const S = __t.S(), ui = __t.ui(); ui.role = 'client'; S.currentClientId = c; ui.stack = [{ type: 'trash', c }]; __t.render() }, cid);
+  ok(!/Тестовое задание клиента/.test(await p.innerText('#ca-app')), 'client trash does not list it');
+  await p.evaluate(c => { const ui = __t.ui(); ui.role = 'coach'; ui.stack = [{ type: 'client', c }, { type: 'trash', c }]; __t.render() }, cid);
+  await p.click('[data-act="restore-task"][data-t="tx-own"]'); await p.waitForTimeout(300);
+  const r = await p.evaluate(c => { const x = __t.S().clients.find(y => y.id === c).tasks.find(x => x.id === 'tx-own'); return x && !x.deleted && !x.delBy }, cid);
+  ok(r, 'restore brings it back without delBy');
+  ok(String(await st()) === String(before), 'stats back after restore');
+  ok(!errs.length, 'no page errors ' + errs.join('; '));
+  await b.close();
+})();

@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v63 · 15 декабря 2026';
+var VERSION='v64 · 16 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -220,7 +220,7 @@ function fromRows(rows,a){
     else if(r.kind==='day')s.days.push({id:r.id,key:d.key,from:d.from||null,to:d.to||null,busy:d.busy||[],off:!!d.off,own:d.own!==false&&!!d.from});
     else if(r.kind==='goal'&&c)c.goals.push({id:r.id,title:d.title||'',status:d.status||null,deadline:d.deadline||null,marks:Array.isArray(d.marks)?d.marks:null,marksAt:d.marksAt||null,doneAt:d.doneAt||null,statusAt:d.statusAt||null,statusBy:d.statusBy||null,refl:d.refl||'',reflAt:d.reflAt||null,arch:d.arch||null,archAt:d.archAt||null,archBy:d.archBy||null,history:d.history||[],ord:d.ord||0});
     else if(r.kind==='task'&&c){var tk={id:r.id,title:d.title,done:!!d.done,comment:d.comment||'',ord:d.ord||0,by:d.by==='client'?'client':'coach',coachComment:d.coachComment||'',sid:d.sid,goal:d.goal||null,deadline:d.deadline||null,steps:Array.isArray(d.steps)?d.steps:[],stepsAt:d.stepsAt||null,doneAt:d.doneAt||null,doneBy:d.doneBy||null,rx:Array.isArray(d.rx)?d.rx:[],dn:Number(d.dn)||null,dfrom:d.dfrom||null};
-      if(d.deleted){tk.deleted=d.deleted;if(a.mode!=='client'||tk.by==='client')trashOf(c).push(tk)}else c.tasks.push(tk)}
+      if(d.deleted){tk.deleted=d.deleted;if(d.delBy==='coach')tk.delBy='coach';if(a.mode!=='client'||(tk.by==='client'&&!tk.delBy))trashOf(c).push(tk)}else c.tasks.push(tk)}
     else if(r.kind==='session'){if(c)c.sessions.push({id:r.id,date:d.date,dur:d.dur||60,status:d.status||'confirmed',late:!!d.late,noshow:!!d.noshow,was:d.was||null,movedFrom:d.movedFrom||null,note:'',noteAt:null,crx:Array.isArray(d.crx)?d.crx:[],comment:d.comment||'',ccomment:d.ccomment||'',by:d.by==='coach'?'coach':'client',wait:d.wait==='client'?'client':'coach',declinedBy:d.declinedBy||null,visit:d.visit||null,fmt:d.fmt==='offline'?'offline':'online',place:d.place||'',addr:d.addr||'',reason:d.reason||'',edited:d.edited||null,paid:d.paid===true||d.paid===false||d.paid==='free'?d.paid:null,paidAt:d.paidAt||null,nopkg:!!d.nopkg});else s.other.push({date:d.date,dur:d.dur||60,status:d.status||'confirmed'})}
     else if(r.kind==='note'){
       if(r.id==='n-'+d.sid)notes[d.sid]=d;
@@ -255,7 +255,7 @@ function ser(kind,o,c){
   case 'doc':var dd={name:o.name||'Документ',mime:o.mime||'',size:o.size||0,at:o.at,share:!!o.share,th:o.th||''};if(o.up)dd.data=o.up;return [o.id,dd];
   case 'img':return [o.id,{cid:o.cid,tid:o.tid,w:o.w,h:o.h,th:o.th,data:o.data||IMGC[o.id]||''}];
   case 'goal':return [o.id,{cid:c.id,title:o.title,status:gStatus(o),deadline:o.deadline||null,marks:o.marks||[],marksAt:o.marksAt||null,doneAt:o.doneAt||null,statusAt:o.statusAt||null,statusBy:o.statusBy||null,refl:o.refl||'',reflAt:o.reflAt||null,arch:o.arch||null,archAt:o.archAt||null,archBy:o.archBy||null,ord:o.ord||0}];
-  case 'task':return [o.id,{cid:c.id,title:o.title,done:o.done,comment:o.comment,ord:o.ord||0,by:o.by==='client'?'client':'coach',coachComment:o.coachComment||'',deleted:o.deleted||null,sid:o.sid||null,goal:o.goal||null,deadline:o.deadline||null,steps:o.steps||[],stepsAt:o.stepsAt||null,doneAt:o.doneAt||null,doneBy:o.doneBy||null,rx:o.rx||[],dn:o.dn||null,dfrom:o.dfrom||null}];
+  case 'task':return [o.id,{cid:c.id,title:o.title,done:o.done,comment:o.comment,ord:o.ord||0,by:o.by==='client'?'client':'coach',coachComment:o.coachComment||'',deleted:o.deleted||null,sid:o.sid||null,goal:o.goal||null,deadline:o.deadline||null,steps:o.steps||[],stepsAt:o.stepsAt||null,doneAt:o.doneAt||null,doneBy:o.doneBy||null,rx:o.rx||[],dn:o.dn||null,dfrom:o.dfrom||null,delBy:o.delBy||null}];
   case 'session':var sd={cid:c.id,date:o.date,dur:o.dur,status:o.status||'confirmed'};if(o.late)sd.late=true;if(o.noshow)sd.noshow=true;if(o.movedFrom)sd.movedFrom=o.movedFrom;if(o.was)sd.was=o.was;sd.comment=o.comment||'';sd.ccomment=o.ccomment||'';sd.by=o.by==='coach'?'coach':'client';sd.wait=o.wait==='client'?'client':'coach';if(o.declinedBy)sd.declinedBy=o.declinedBy;if(o.crx&&o.crx.length)sd.crx=o.crx;if(o.visit)sd.visit=o.visit;sd.fmt=o.fmt==='offline'?'offline':'online';if(o.place&&sd.fmt==='offline')sd.place=String(o.place).slice(0,200);if(o.addr&&sd.fmt==='offline')sd.addr=String(o.addr).slice(0,300);if(o.reason)sd.reason=o.reason;if(o.edited)sd.edited=o.edited;if(o.paid!=null){sd.paid=o.paid;sd.paidAt=o.paidAt||null}if(o.nopkg)sd.nopkg=true;return [o.id,sd];
   case 'intake':return ['in-'+c.id,{cid:c.id,answers:(c.intake||{}).answers||{},sent:!!(c.intake||{}).sent}];
   case 'note':return ['n-'+o.id,{cid:c.id,sid:o.id,text:o.note||'',at:o.noteAt||null}];
@@ -449,9 +449,10 @@ function options(k,skip,dur0){
 function first(name){return String(name||'').split(' ')[0]}
 function initials(name){return String(name||'?').split(' ').filter(Boolean).slice(0,2).map(function(w){return w.charAt(0)}).join('')||'?'}
 function trashOf(c){return c.trash||(c.trash=[])}
-function myTrash(c){return trashOf(c).filter(function(t){return ui.role==='client'?t.by==='client':t.by!=='client'})}
+/* v64: the coach can also delete a task the client set for themself (delBy 'coach', schema v19); it goes to the coach's trash */
+function myTrash(c){return trashOf(c).filter(function(t){return ui.role==='client'?t.by==='client'&&t.delBy!=='coach':t.by!=='client'||t.delBy==='coach'})}
 var TRASH_DAYS=30;
-function purgeTrash(){var lim=Date.now()-TRASH_DAYS*864e5;(S.clients||[]).forEach(function(c){trashOf(c).slice().forEach(function(t){var mine=ui.role==='client'?t.by==='client':t.by!=='client';if(mine&&new Date(t.deleted).getTime()<lim){c.trash=c.trash.filter(function(x){return x!==t});delItem(t.id)}})})}
+function purgeTrash(){var lim=Date.now()-TRASH_DAYS*864e5;(S.clients||[]).forEach(function(c){myTrash(c).forEach(function(t){if(new Date(t.deleted).getTime()<lim){c.trash=c.trash.filter(function(x){return x!==t});delItem(t.id)}})})}
 function trashRow(c){var n=myTrash(c).length;return n?'<button class="ca-row ca-accent" data-act="open-trash" data-c="'+c.id+'"><span style="width:22px">'+ic.trash+'</span><div class="ca-grow">Недавно удалённые</div><span class="ca-sub" style="margin:0">'+n+'</span>'+ic.chev+'</button>':''}
 function doneCount(c){return curTasks(c).filter(function(t){return t.done}).length}
 function pct(c){var n=curTasks(c).length;return n?Math.round(doneCount(c)*100/n):0}
@@ -1447,7 +1448,7 @@ function taskView(cid,tid){
     body+=group('Ваш комментарий','<textarea class="ca-ta" data-input="ccomment"'+ta+' placeholder="Поддержите, уточните или предложите следующий шаг">'+esc(t.coachComment)+'</textarea>','Клиент увидит комментарий под заданием.','coach')}
   else{body+=group('Комментарий для коуча','<textarea class="ca-ta" data-input="comment"'+ta+' placeholder="Что получилось, что было трудно, что заметили">'+esc(t.comment)+'</textarea>','Коуч увидит комментарий в вашей карточке.','client');
     if(t.coachComment)body+=group('Комментарий коуча','<div class="ca-row" style="display:block;line-height:1.4">'+longTxt(t.coachComment,'tcc-'+tid)+'</div>','','coach')}
-  if(mine)body+=group('','<button class="ca-row ca-red" style="justify-content:center" data-act="'+(coach?'del-task-back':'del-mytask')+'"'+ta+'>Удалить задание</button>',own?'Это задание вы поставили себе сами. Коуч его видит и может прокомментировать.':'');
+  if(mine||coach)body+=group('','<button class="ca-row ca-red" style="justify-content:center" data-act="'+(coach?'del-task-back':'del-mytask')+'"'+ta+'>Удалить задание</button>',coach&&own?'Удалённое задание пропадёт и у клиента и не попадёт в статистику.':own?'Это задание вы поставили себе сами. Коуч его видит и может прокомментировать.':'');
   return {title:'Задание',left:backBtn,body:body};
 }
 function trashView(cid){
@@ -1880,7 +1881,7 @@ function sheetHtml(){
   if(sh.type==='archcl'){var acl=cl(sh.c);if(!acl)return '';var fu=acl.sessions.filter(function(x){return active(x)&&new Date(x.date)>now()}).length;
     return actSheet('Убрать '+esc(acl.name)+' в архив?','Клиент пропадёт с главной и из списка клиентов. Сессии, цели, задания и заметки сохранятся, вернуть клиента можно в «Все клиенты → Архив».'+(fu?' Будущие записи ('+fu+') останутся в календаре, отмените их отдельно, если нужно.':''),'<button class="danger" data-act="confirm-archcl">Убрать в архив</button>',true)}
   if(sh.type==='deltask'){var dc=cl(sh.c),dt=dc&&find(dc.tasks,sh.t);if(!dt)return '';
-    return actSheet('Удалить задание?','«'+esc(dt.title)+'». Его можно будет восстановить в «Недавно удалённых» в течение '+TRASH_DAYS+' дней.','<button class="danger" data-act="confirm-deltask">Удалить</button>',true)}
+    return actSheet('Удалить задание?','«'+esc(dt.title)+'».'+(ui.role==='coach'&&dt.by==='client'?' Клиент поставил его себе сам, у него задание тоже пропадёт.':'')+' Его можно будет восстановить в «Недавно удалённых» в течение '+TRASH_DAYS+' дней.','<button class="danger" data-act="confirm-deltask">Удалить</button>',true)}
   if(sh.type==='archgoal'){var agc0=cl(sh.c),agg0=agc0&&find(agc0.goals,sh.g);if(!agg0)return '';return actSheet('Удалить цель?','«'+esc(agg0.title)+'» уйдёт в архив. Оценки и задания сохранятся, вернуть цель можно из «Архива целей». Коуч увидит это.','<button class="danger" data-act="confirm-archgoal">Убрать в архив</button>',true)}
   if(sh.type==='refl'){var rfc=cl(sh.c),rfg=rfc&&find(rfc.goals,sh.g);if(!rfg)return '';
     return '<div class="ca-ov" data-act="close"><div class="ca-sheet"><div class="ca-grab"></div><div class="ca-sheetbar"><div style="justify-self:start">'+navBtn('refl-later','Потом')+'</div><div class="ca-nav-t">Цель достигнута 🎉</div><div style="justify-self:end">'+navBtn('sheet-ok','<b>Готово</b>')+'</div></div>'+
@@ -2471,11 +2472,11 @@ function act(a,d){
   case 'intake-tog':ui.iopen=ui.iopen||{};ui.iopen[d.c]=!ui.iopen[d.c];break;
   case 'del-mytask':case 'del-task-back':case 'del-task':ui.sheet={type:'deltask',c:d.c,t:d.t,back:a!=='del-task'};break;
   case 'confirm-deltask':var ds=ui.sheet,dcc=cl(ds.c),dtt=dcc&&find(dcc.tasks,ds.t);ui.sheet=null;if(!dtt)return;
-    ui.barFrom=pct(dcc);var dIdx=dcc.tasks.indexOf(dtt);dcc.tasks=dcc.tasks.filter(function(x){return x!==dtt});dtt.deleted=isoNow();trashOf(dcc).push(dtt);put('task',dtt,dcc);
+    ui.barFrom=pct(dcc);var dIdx=dcc.tasks.indexOf(dtt);dcc.tasks=dcc.tasks.filter(function(x){return x!==dtt});dtt.deleted=isoNow();if(ui.role==='coach'&&dtt.by==='client')dtt.delBy='coach';trashOf(dcc).push(dtt);put('task',dtt,dcc);
     if(ds.back){ui.stack.pop();ui.anim='pop'}toast('Задание удалено',false,{c:dcc.id,t:dtt.id,i:dIdx});return;
-  case 'undo-deltask':var ut=find(trashOf(c),d.t);ui.toast=null;clearTimeout(toastTimer);if(!ut){render();return}c.trash=c.trash.filter(function(x){return x!==ut});delete ut.deleted;c.tasks.splice(Math.min(+d.i||0,c.tasks.length),0,ut);put('task',ut,c);ui.barFrom=pct(c);render();return;
+  case 'undo-deltask':var ut=find(trashOf(c),d.t);ui.toast=null;clearTimeout(toastTimer);if(!ut){render();return}c.trash=c.trash.filter(function(x){return x!==ut});delete ut.deleted;delete ut.delBy;c.tasks.splice(Math.min(+d.i||0,c.tasks.length),0,ut);put('task',ut,c);ui.barFrom=pct(c);render();return;
   case 'open-trash':push({type:'trash',c:d.c});return;
-  case 'restore-task':var rt=find(trashOf(c),d.t);if(!rt)return;c.trash=c.trash.filter(function(x){return x!==rt});rt.deleted=null;delete rt.deleted;c.tasks.push(rt);c.tasks.sort(function(x,y){return (x.ord||0)-(y.ord||0)});put('task',rt,c);
+  case 'restore-task':var rt=find(trashOf(c),d.t);if(!rt)return;c.trash=c.trash.filter(function(x){return x!==rt});rt.deleted=null;delete rt.deleted;delete rt.delBy;c.tasks.push(rt);c.tasks.sort(function(x,y){return (x.ord||0)-(y.ord||0)});put('task',rt,c);
     if(!myTrash(c).length){ui.stack.pop();ui.anim='pop'}toast('Задание восстановлено');return;
   case 'add-client':ui.sheet={type:'client'};break;
   case 'arch-cl':closeRows();ui.sheet={type:'archcl',c:d.c};break;
