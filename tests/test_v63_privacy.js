@@ -56,7 +56,7 @@ async function handle(r) {
   return r.abort();
 }
 (async () => {
-  const b = await chromium.launch(); const errs = [];
+  const b = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}); const errs = [];
   const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1 } else console.log('ok  ', m) };
   // file:// localStorage is not reliably shared between pages in headless Chromium: carry it over explicitly
   async function seeded(ls) { const c = await b.newContext({ viewport: { width: 390, height: 844 } }); await c.addInitScript(d => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.clear(); for (const k in d) localStorage.setItem(k, d[k]) } }, ls); return c }
@@ -117,6 +117,65 @@ async function handle(r) {
   const times = await k1.$$eval(`[data-act="book"][data-k="${k}"]`, l => l.map(x => x.dataset.t));
   ok(times.length > 0 && !times.includes('720') && !times.includes('690'), 'client of the psychologist cannot book over the coach session at 12:00: ' + times.slice(0, 12).join(','));
   await k1.screenshot({ path: SHOT + 'v63-2-booking.png' });
+
+  // The home screen opens the base URL without the #join fragment, in fresh storage.
+  const official = 'https://shatrovphoto.ru/coach-app-demo';
+  const fs = require('node:fs'); const path = require('node:path');
+  async function installed(hash) {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const pg = await ctx.newPage(); pg.on('pageerror', e => errs.push(e.message));
+    await pg.route(/supabase\.co/, handle);
+    await pg.route('https://shatrovphoto.ru/**', r => {
+      const url = new URL(r.request().url()), filename = { '/coach-app-demo':'index.html','/app.js':'app.js','/app.css':'app.css' }[url.pathname];
+      if (!filename) return r.abort();
+      return r.fulfill({ path: path.join(__dirname,'..',filename) });
+    });
+    await pg.route(/jsdelivr|unpkg/, r => r.abort());
+    await pg.goto(official + (hash || '')); return pg;
+  }
+  async function paste(pg, link) {
+    await pg.locator('#sh-invite-url:visible').fill(link);
+    await pg.locator('[data-act="join-pasted"]:visible').click();
+  }
+  const mcode = 'cpastedinvite0001';
+  items[kcode]['c-new'] = { id:'c-new', kind:'client', data:{ name:'Новый клиент Тест' } };
+  links[mcode] = { space:kcode, cid:'c-new', owner:null };
+  const home = await installed(); const hh = H(home);
+  await paste(home, 'https://bad.example/coach-app-demo#join=' + mcode);
+  ok((await hh.txt()).includes('Вставьте полную ссылку'), 'unrelated URL rejected before login');
+  await paste(home, official + '#coach=' + kcode);
+  ok(!(await hh.sheet()).includes('Регистрация'), 'coach cabinet link rejected in client field');
+  await paste(home, official + '#join=' + mcode);
+  ok(/Регистрация/.test(await hh.sheet()) && !links[mcode].owner && !await hh.AU(), 'home screen paste opens signup without claiming');
+  CONFIRM = true;
+  await home.fill('.ca-ov #sh-email','pasted@test.ru'); await home.fill('.ca-ov #sh-pw','pastedpass1'); await hh.ok_();
+  ok((await hh.sheet()).includes('Подтвердите почту') && !links[mcode].owner, 'no client data before email confirmation');
+  const pu=users['pasted@test.ru'];
+  ok(pu.meta.ca_pend.claim.code === mcode, 'retains invitation across email confirmation in a different browser');
+  pu.unconfirmed=false; const ts=sess(pu.id);
+  const external=await installed('#access_token='+ts.access_token+'&refresh_token='+ts.refresh_token+'&expires_in=3600&type=signup');
+  await external.waitForFunction(() => document.getElementById('ca-app').textContent.includes('Новый'));
+  ok(links[mcode].owner === pu.id, 'client cabinet opens in a separate browser after confirmation');
+  await home.reload();
+  await home.fill('#sh-email','pasted@test.ru'); await home.fill('#sh-pw','pastedpass1'); await hh.act('w-login');
+  await home.waitForFunction(() => document.getElementById('ca-app').textContent.includes('Новый'));
+  ok((await hh.A()).cur===mcode, 'same account opens client cabinet when signing in from the icon again');
+  const second=await installed(); const hs=H(second);
+  users['returning@test.ru']={id:'returning-user',pw:'returnpass1',meta:{}};
+  await second.fill('#sh-email','returning@test.ru'); await second.fill('#sh-pw','returnpass1'); await hs.act('w-login');
+  await paste(second, official+'#join='+mcode);
+  await second.waitForFunction(() => document.getElementById('ca-app').textContent.includes('закреплено за другим аккаунтом'));
+  ok(links[mcode].owner === pu.id, 'wrong existing account cannot take over an accepted invitation');
+  await paste(second,official+'#join=nonexistent-code');
+  await second.waitForFunction(() => document.getElementById('ca-app').textContent.includes('Приглашение не действует'));
+  ok(true, 'invalid invite has a clear recovery message');
+  const rcode='cpastedreturning01';
+  items[kcode]['c-ret']={id:'c-ret',kind:'client',data:{name:'Клиент Повторный'}};
+  links[rcode]={space:kcode,cid:'c-ret',owner:null};
+  await paste(second,official+'#join='+rcode);
+  await second.waitForFunction(() => document.getElementById('ca-app').textContent.includes('Повторный'));
+  ok(links[rcode].owner==='returning-user', 'existing account without cabinet can enter by pasting invite');
+
   ok(!errs.length, 'no page errors ' + errs.join(' | '));
   await b.close();
 })();

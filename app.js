@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v63 · 15 декабря 2026';
+var VERSION='v64 · 16 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -164,13 +164,50 @@ function pwField(id,ph,ac,enter){return '<div class="ca-row ca-pwrow"><input cla
   '<button type="button" class="ca-eye" data-act="pw-eye" data-v="'+id+'" aria-label="Показать пароль" aria-pressed="false">'+ic.eye+'</button></div>'}
 /* start screen for a new device: sign-in first, demo on request */
 function welcomeOn(){return (location.protocol!=='file:'||lsGet('coachapp-welcome-test'))&&!AU&&acc().mode==='demo'&&!ui.demoLink}
+function clientInviteFields(){
+  return '<div class="ca-row"><input class="ca-input" id="sh-invite-url" type="text" inputmode="url" aria-label="Ссылка от коуча" placeholder="Вставьте ссылку от коуча" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="2048" data-enter="join-pasted"></div>'+
+    '<button type="button" class="ca-row ca-accent ca-wmain" data-act="join-pasted"><b>Продолжить по приглашению</b></button>';
+}
+function pastedInviteCode(raw){
+  if(!raw||raw.length>2048)return null;
+  try{
+    var u=new URL(raw),path=u.pathname.replace(/\/$/,'');
+    if(u.protocol!=='https:'||u.username||u.password||u.port)return null;
+    var official=(u.hostname==='shatrovphoto.ru'&&path==='/coach-app-demo')||(u.hostname==='vashatrov.github.io'&&/^\/coach-app-prototype(?:\/index\.html)?$/.test(path));
+    if(location.protocol==='https:'&&u.origin===location.origin&&path===location.pathname.replace(/\/$/,''))official=true;
+    if(!official)return null;
+    var m=u.hash.match(/^#join=([A-Za-z0-9-]{1,128})$/);
+    return m?m[1]:null;
+  }catch(e){return null}
+}
+function inviteClaimMessage(e){
+  var m=String(e&&e.message||'');
+  if(/taken|already claimed/i.test(m))return 'Это приглашение уже закреплено за другим аккаунтом. Войдите с той почтой или попросите новую ссылку.';
+  if(/no such|not found|revoked|expired/i.test(m))return 'Приглашение не действует. Попросите коуча прислать новую ссылку.';
+  if(/own client/i.test(m))return 'Это приглашение вашему клиенту. Его нельзя принять из аккаунта коуча.';
+  if(/login required/i.test(m))return 'Сначала войдите в аккаунт и попробуйте ещё раз.';
+  return 'Не удалось принять приглашение. Проверьте интернет и попробуйте ещё раз.';
+}
+var pastedInviteBusy=false;
+function submitPastedInvite(){
+  if(pastedInviteBusy||(ui.welcome&&ui.welcome.busy)||(ui.sheet&&ui.sheet.busy))return;
+  var code=pastedInviteCode(val('sh-invite-url'));
+  if(!code){toast('Вставьте полную ссылку-приглашение, которую прислал коуч.',true);return}
+  if(!AU){
+    ui.sheet={type:'login',mode:'up',why:'joinpsy',pastedInvite:true,code:code,email:val('sh-email').toLowerCase()};
+    render();return;
+  }
+  pastedInviteBusy=true;
+  rpc('ca_claim_link',{p_ccode:code}).then(function(){ui.sheet=null;joinClient(code);render()},function(e){toast(inviteClaimMessage(e),true)})
+    .finally(function(){pastedInviteBusy=false});
+}
 function welcomeHtml(){var w=ui.welcome=ui.welcome||{type:'login',mode:'in',why:'plain'};
   return '<div class="ca-screen ca-welcome"><main class="ca-scroll"><div class="ca-wtop"><div class="ca-wlogo">'+ic.users+'</div><h1 class="ca-large" style="padding:0">Вход</h1><div class="ca-sub">Кабинет коуча и клиента</div></div>'+
     group('','<div class="ca-row"><input class="ca-input" id="sh-email" type="email" placeholder="Почта" value="'+esc(w.email||'')+'" autocomplete="email" autocapitalize="off"></div>'+pwField('sh-pw','Пароль','current-password','w-login')+
       '<button class="ca-row ca-accent ca-wmain" data-act="w-login"'+(w.busy?' disabled':'')+'><b>'+(w.busy?'Входим…':'Войти')+'</b></button>'+
       '<button class="ca-row ca-accent ca-wmain" data-act="w-forgot">Забыли пароль?</button>')+
-    group('Нет аккаунта?','<button class="ca-row ca-accent" data-act="new-space"><span style="width:22px">'+ic.cloud+'</span><div class="ca-grow">Я коуч: создать кабинет</div>'+ic.chev+'</button>'+
-      '<div class="ca-row ca-sub" style="margin:0;display:block">Я клиент: откройте ссылку-приглашение от своего коуча, по ней вы попадёте в свой кабинет и придумаете пароль.</div>')+
+    group('Я клиент',clientInviteFields(),'Скопируйте приглашение из сообщения. Открывать его в другом браузере не нужно.')+
+    group('Я коуч','<button class="ca-row ca-accent" data-act="new-space"><span style="width:22px">'+ic.cloud+'</span><div class="ca-grow">Создать кабинет коуча</div>'+ic.chev+'</button>')+
     (function(){var l=A.list.filter(function(x){return x.mode!=='demo'});return l.length?group('Кабинеты на этом устройстве',l.map(function(x){return '<button class="ca-row ca-accent" data-act="switch" data-v="'+esc(x.id)+'"><div class="ca-grow">'+esc(x.name||'Кабинет')+'<div class="ca-sub">'+(x.mode==='coach'?(isPsyAcc(x)?'Психолог':'Коуч'):'Клиент'+(x.coachName?(x.spec==='psy'?' · психолог ':' · коуч ')+esc(x.coachName):''))+'</div></div>'+ic.chev+'</button>'}).join('')):''})()+
     '<p class="ca-gf" style="text-align:center">Прототип '+VERSION+'</p></main></div>'}
 function validEmail(e){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)}
@@ -188,21 +225,21 @@ function syncMe(){return hiddenGet().then(function(hid){return rpc('ca_me',{}).t
 /* registration with e-mail confirmation: what to do once the address is confirmed (create a cabinet or claim this one) */
 var PEND_KEY='coachapp-pending';
 /* v37: the pending step is also stored in the account (user_metadata.ca_pend), because the link from the letter often opens in another browser (the mail app's) */
-function pendData(email,space){var a=acc(),sh=ui.sheet,x={email:email};space=space||(sh&&sh.spaceName);if(space)x.space=space;else if(sh&&sh.why==='joinpsy'&&sh.code)x.claim={mode:'client',code:sh.code};else if(live()&&!a.own)x.claim={mode:a.mode,code:a.mode==='coach'?a.code:a.ccode};return x}
+function pendData(email,space){var a=acc(),sh=ui.sheet,x={email:email};space=space||(sh&&sh.spaceName);if(space)x.space=space;else if(sh&&sh.why==='joinpsy'&&sh.code)x.claim={mode:'client',code:sh.code,pasted:!!sh.pastedInvite};else if(live()&&!a.own)x.claim={mode:a.mode,code:a.mode==='coach'?a.code:a.ccode};return x}
 function pendSet(email){lsSet(PEND_KEY,pendData(email))}
 var pendClaimed=null;
 function runPending(meta){var x=lsGet(PEND_KEY);if(!x||!AU||x.email!==AU.email)x=meta;if(!x||!AU||x.email!==AU.email)return Promise.resolve(null);lsDel(PEND_KEY);
   if(x.space){var code='k'+rnd();return rpc('ca_me',{}).then(function(rows){if((rows||[]).some(function(r){return r.role==='coach'}))return 'had';return rpc('ca_create_space',{p_code:code}).then(function(){return rpc('ca_claim_space',{p_code:code})}).then(function(){initSpace(code,x.space);return 'space'})})}
-  if(x.claim)return rpc(x.claim.mode==='coach'?'ca_claim_space':'ca_claim_link',x.claim.mode==='coach'?{p_code:x.claim.code}:{p_ccode:x.claim.code}).then(function(){var a=A.list.filter(function(y){return y.id===x.claim.code})[0];pendClaimed=x.claim.code;if(a){a.own=AU.email;saveA()}return 'claim'},function(){return null});
+  if(x.claim)return rpc(x.claim.mode==='coach'?'ca_claim_space':'ca_claim_link',x.claim.mode==='coach'?{p_code:x.claim.code}:{p_ccode:x.claim.code}).then(function(){var a=A.list.filter(function(y){return y.id===x.claim.code})[0];pendClaimed=x.claim.code;if(a){a.own=AU.email;saveA()}return 'claim'},function(e){if(x.claim.pasted){ui.sheet={type:'space'};toast(inviteClaimMessage(e),true);return 'claim-error'}return null});
   return Promise.resolve(null)}
 function confirmSent(sh,email){sh.busy=false;sh.mode='in';sh.sent='confirm';sh.email=email;sh.err=null;sh.at=Date.now();rstMark(email,RST_GAP);render();rstTick()}
 function afterLogin(sh){var a=acc(),why=sh&&sh.why;
   /* v63 (P-6): a psychologist's invitation opens only after it is pinned to an account */
-  if(why==='joinpsy'&&sh.code){var jc=sh.code;lsDel(PEND_KEY);return rpc('ca_claim_link',{p_ccode:jc}).then(function(){return true},function(){return false}).then(function(okc){var ex=A.list.filter(function(x){return x.ccode===jc})[0];
-    if(!okc){ui.sheet=null;toast('Это приглашение закреплено за другим аккаунтом',true);return}
+  if(why==='joinpsy'&&sh.code){var jc=sh.code;lsDel(PEND_KEY);return rpc('ca_claim_link',{p_ccode:jc}).then(function(){return true},function(e){return e}).then(function(okc){var ex=A.list.filter(function(x){return x.ccode===jc})[0];
+    if(okc!==true){if(sh.pastedInvite)ui.sheet={type:'space'};else ui.sheet=null;toast(sh.pastedInvite?inviteClaimMessage(okc):'Это приглашение закреплено за другим аккаунтом',true);return}
     ui.sheet=null;if(ex){ex.own=AU.email;saveA();ui.sync='ok';if(acc()===ex)refresh();else switchTo(ex.id);toast('Вы вошли');return}joinClient(jc)})}
-  var p=runPending().then(function(r){if(r==='space')return 'space';return why==='protect'&&live()&&!acc().own?claimCur():false});
-  return p.then(function(cl0){if(cl0==='space'){ui.sheet=null;return}return syncMe().then(function(f){
+  var p=runPending().then(function(r){if(r==='space'||r==='claim-error')return r;return why==='protect'&&live()&&!acc().own?claimCur():false});
+  return p.then(function(cl0){if(cl0==='space'){ui.sheet=null;return}if(cl0==='claim-error')return;return syncMe().then(function(f){
     if(why==='join'&&sh.code){var j=A.list.filter(function(x){return x.id===sh.code})[0];if(j){switchTo(j.id);toast('Вы вошли');return}toast('Этот кабинет закреплён за другим аккаунтом',true);return}
     var mine=!!a.own&&a.own===(AU&&AU.email)&&A.list.indexOf(a)>=0;
     if(ui.sync==='auth'&&mine){ui.sync='ok';ui.sheet=null;refresh();toast('Вы вошли');return}
@@ -1783,7 +1820,7 @@ function loginGroup(a){
   if(AU){var rows='<div class="ca-row"><div class="ca-grow">Аккаунт<div class="ca-sub">'+esc(AU.email)+'</div></div></div>';
     if(a.mode!=='demo'&&!a.own)rows+=row('claim','Закрепить этот кабинет за аккаунтом');
     if(hidList().length)rows+=row('unhide','Вернуть скрытые кабинеты ('+hidList().length+')');
-    rows+=row('pw-change','Сменить пароль')+row('signout','Выйти из аккаунта','ca-red');
+    rows+=row('join-invite-open','Подключиться по приглашению')+row('pw-change','Сменить пароль')+row('signout','Выйти из аккаунта','ca-red');
     return group('Вход',rows,a.mode!=='demo'&&!a.own?'Этот кабинет пока открывается по ссылке без пароля. Закрепите его, и открыть его сможете только вы.':'Кабинеты аккаунта открываются только после входа по почте и паролю.')}
   if(a.mode==='demo')return group('Вход',row('login','Войти по почте и паролю','','in','plain'),'Если у вас уже есть кабинет с паролем, войдите, и он появится на этом устройстве.');
   if(a.own)return group('Вход',row('login','Войти снова','','in','locked'),'Кабинет защищён паролем, а вход на этом устройстве закончился.');
@@ -1843,6 +1880,7 @@ function sheetHtml(){
   if(sh.type==='crop'&&CROP)return bigSheet('Фото профиля','crop-ok','Готово','<div class="ca-cropwrap"><div class="ca-cropbox"><img src="'+CROP.src+'" style="'+cropStyle(sh)+'" alt="" draggable="false"></div></div>'+
     '<div class="ca-card" style="margin:0 16px"><div class="ca-row" style="gap:12px"><span class="ca-sub" style="margin:0">−</span><input type="range" class="ca-range" min="1" max="4" step="0.01" value="'+sh.z+'" data-input="cropz" aria-label="Масштаб"><span class="ca-sub" style="margin:0">+</span></div></div>'+
     '<p class="ca-gf" style="margin:8px 16px 0;text-align:center">Передвиньте фото пальцем и выберите масштаб. В круг попадёт то, что внутри.</p>');
+  if(sh.type==='join-invite')return actSheet('Подключиться по приглашению','',clientInviteFields());
   if(sh.type==='invite')return linkSheet('Приглашение',sh.link,'Отправьте ссылку '+esc(sh.name)+' в мессенджере. По ней клиент попадёт в свой кабинет, придумает пароль и увидит только свои задания, цели и запись к вам.');
   if(sh.type==='clink')return linkSheet('Вход коуча',sh.link,''+(acc().own?'Кабинет защищён паролем: на другом устройстве откройте приложение и войдите по почте '+esc(acc().own)+'. Ссылка без пароля не откроет данные.':'Откройте ссылку на другом устройстве, чтобы вести тот же кабинет. Это ключ от всех данных: не отправляйте его клиентам. Чтобы ссылка без пароля ничего не открывала, включите вход по паролю в профиле.'));
   if(sh.type==='sess'){var ss=find(me().sessions,sh.s);if(!ss)return '';var sx=sessStatus(ss);
@@ -1932,7 +1970,7 @@ function sheetHtml(){
     foot=tpl0&&tpl0.dn?'Шаг засчитывается за каждый день, когда клиент сделал запись в дневнике или запись самонаблюдения. Все шаги отмечены = задание выполнено.':coach0?'Задание относится к проведённой сессии. Цель и дедлайн необязательны, шаги можно добавить в самом задании.':'Своё задание относится к последней проведённой сессии. Коуч его увидит.'}
   else if(sh.type==='client'){title='Новый клиент';content='<div class="ca-row"><input class="ca-input" id="sh-name" placeholder="Имя и фамилия" data-enter="sheet-ok" autocomplete="off"></div>'}
   else if(sh.type==='space'){title='Общий кабинет';content='<div class="ca-row"><input class="ca-input" id="sh-name" placeholder="Ваше имя" value="'+esc(S.coachName||'')+'" data-enter="sheet-ok" autocomplete="off"></div>'+
-      (AU?'<div class="ca-row ca-sub" style="margin:0">Кабинет будет закреплён за '+esc(AU.email)+'</div>':'<div class="ca-row"><input class="ca-input" id="sh-email" type="email" placeholder="Почта для входа" autocomplete="email" autocapitalize="off"></div>'+pwField('sh-pw','Пароль, от 6 символов','new-password','sheet-ok')+'');
+      (AU?'<div class="ca-row ca-sub" style="margin:0">Кабинет будет закреплён за '+esc(AU.email)+'</div><div class="ca-row ca-sub" style="margin:0;display:block">Уже есть приглашение? Вставьте его вместо создания кабинета коуча.</div>'+clientInviteFields():'<div class="ca-row"><input class="ca-input" id="sh-email" type="email" placeholder="Почта для входа" autocomplete="email" autocapitalize="off"></div>'+pwField('sh-pw','Пароль, от 6 символов','new-password','sheet-ok')+'');
     foot=(AU?'':'По почте и паролю вы войдёте в кабинет с любого устройства, а без них его не откроет никто. ')+'Создадим пустой кабинет коуча с рабочим временем «будни 10–20», его можно поменять в настройках календаря. Потом добавьте клиента и отправьте ему приглашение. Демо-данные останутся на месте.'}
   else if(sh.type==='login'&&sh.sent==='confirm'){var cl1=rstLeft(sh.email);title='Подтвердите почту';
     content='<div class="ca-row" style="display:block;line-height:1.45"><div class="ca-head" style="margin-bottom:6px">Письмо для подтверждения отправлено</div><div>Адрес: <b>'+esc(sh.email||'')+'</b></div>'+(sh.at?'<div class="ca-sub">Отправлено в '+hm(new Date(sh.at))+'</div>':'')+'</div>'+
@@ -1956,7 +1994,7 @@ function sheetHtml(){
       '<button class="ca-row ca-accent ca-wmain" data-act="pw-other">Указать другую почту</button>';
     foot='Повторно отправить письмо можно раз в минуту. Частые повторы сервер ненадолго блокирует.'}
   else if(sh.type==='login'){var up=sh.mode==='up';title=sh.why==='protect'?'Вход по паролю':up?'Регистрация':'Вход';
-    content=(sh.why==='joinpsy'?'<div class="ca-row ca-sub" style="margin:0;display:block">⁣Психолог пригласил вас. Чтобы ваши записи видели только вы и он, кабинет открывается только по почте и паролю. Создайте аккаунт или войдите в свой.⁣</div>':'')+
+    content=(sh.pastedInvite?'<div class="ca-row ca-sub" style="margin:0;display:block">Создайте аккаунт или войдите, чтобы принять приглашение и открыть кабинет клиента.</div>':sh.why==='joinpsy'?'<div class="ca-row ca-sub" style="margin:0;display:block">⁣Психолог пригласил вас. Чтобы ваши записи видели только вы и он, кабинет открывается только по почте и паролю. Создайте аккаунт или войдите в свой.⁣</div>':'')+
       (sh.why==='locked'||sh.why==='join'?'<div class="ca-row ca-sub" style="margin:0;display:block">Кабинет защищён паролем. Войдите в свой аккаунт.</div>':'')+
 
       '<div class="ca-row"><input class="ca-input" id="sh-email" type="email" placeholder="Почта" value="'+esc(sh.email||'')+'" autocomplete="email" autocapitalize="off"></div>'+
@@ -2302,6 +2340,8 @@ function act(a,d){
   case 'pw-forgot':var fs=ui.sheet;if(!fs||fs.busy)return;fs.email=val('sh-email').toLowerCase()||fs.email;fs.sent='ask';fs.err=null;break;
   case 'pw-eye':var pe=fld(d.v),pb=pe&&pe.parentNode.querySelector('[data-act="pw-eye"]');if(!pe)return;var shw=pe.type==='password';pe.type=shw?'text':'password';
     if(pb){pb.innerHTML=shw?ic.eyeOff:ic.eye;pb.setAttribute('aria-pressed',String(shw));pb.setAttribute('aria-label',shw?'Скрыть пароль':'Показать пароль')}pe.focus();return;
+  case 'join-invite-open':ui.sheet={type:'join-invite'};break;
+  case 'join-pasted':submitPastedInvite();return;
   case 'w-login':loginWith(ui.welcome);return;
   case 'w-forgot':ui.sheet={type:'login',mode:'in',why:'plain',sent:'ask',email:val('sh-email').toLowerCase()};break;
   case 'w-demo':A.demoOk=true;saveA();break;
@@ -2760,7 +2800,7 @@ function authHash(h){
   var x={email:'',at:q.access_token,rt:q.refresh_token,exp:Date.now()+((Number(q.expires_in)||3600)-60)*1000};auSave(x);
   authFetch('user','GET',null,x.at).then(function(u){if(AU&&AU.at===x.at){AU.email=(u&&u.email)||'';auSave(AU)}
     if(q.type==='recovery'){ui.sheet={type:'newpw',rec:true};render();return}
-    return runPending(u&&u.user_metadata&&u.user_metadata.ca_pend).then(function(r){if(r==='space'){toast('Почта подтверждена, кабинет создан');return}
+    return runPending(u&&u.user_metadata&&u.user_metadata.ca_pend).then(function(r){if(r==='space'){toast('Почта подтверждена, кабинет создан');return}if(r==='claim-error')return;
       return syncMe().then(function(f){var cj=r==='claim'&&A.list.filter(function(y){return y.id===pendClaimed})[0];if(cj)switchTo(cj.id);else if(f&&acc().mode==='demo')switchTo(f.id);
         if(!f&&acc().mode==='demo'){ui.sheet={type:'space'};render();toast('Почта подтверждена. Осталось создать кабинет');return}
         ui.sheet=null;toast('Почта подтверждена, вы вошли')})})}).catch(function(){toast('Не получилось войти по ссылке. Попробуйте ещё раз',true)})}
