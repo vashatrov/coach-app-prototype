@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v62 · 15 декабря 2026';
+var VERSION='v63 · 15 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -100,7 +100,7 @@ function save(){if(FEED.key&&FEED.key===feedKey())feedSync(false);if(live()){lsS
 function rpc(fn,body){
   return auToken().then(function(tok){var h={apikey:CFG.key,'Content-Type':'application/json'};if(tok)h.Authorization='Bearer '+tok;
     return fetch(CFG.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:h,body:JSON.stringify(body)})})
-  .then(function(r){return r.text().then(function(t){var j=null;try{j=JSON.parse(t)}catch(e){}if(!r.ok){var er=new Error((j&&j.message)||('HTTP '+r.status));er.login=/login required/.test(er.message);throw er}return j})});
+  .then(function(r){return r.text().then(function(t){var j=null;try{j=JSON.parse(t)}catch(e){}if(!r.ok){var er=new Error((j&&j.message)||('HTTP '+r.status));er.login=/login required/.test(er.message);er.fresh=/login required \(new\)/.test(er.message);throw er}return j})});
 }
 /* package 20: sign-in by e-mail and password (Supabase Auth), one account per device.
    A cabinet or an invite claimed by an account opens only after sign-in (schema v15). */
@@ -188,7 +188,7 @@ function syncMe(){return hiddenGet().then(function(hid){return rpc('ca_me',{}).t
 /* registration with e-mail confirmation: what to do once the address is confirmed (create a cabinet or claim this one) */
 var PEND_KEY='coachapp-pending';
 /* v37: the pending step is also stored in the account (user_metadata.ca_pend), because the link from the letter often opens in another browser (the mail app's) */
-function pendData(email,space){var a=acc(),sh=ui.sheet,x={email:email};space=space||(sh&&sh.spaceName);if(space)x.space=space;else if(live()&&!a.own)x.claim={mode:a.mode,code:a.mode==='coach'?a.code:a.ccode};return x}
+function pendData(email,space){var a=acc(),sh=ui.sheet,x={email:email};space=space||(sh&&sh.spaceName);if(space)x.space=space;else if(sh&&sh.why==='joinpsy'&&sh.code)x.claim={mode:'client',code:sh.code};else if(live()&&!a.own)x.claim={mode:a.mode,code:a.mode==='coach'?a.code:a.ccode};return x}
 function pendSet(email){lsSet(PEND_KEY,pendData(email))}
 var pendClaimed=null;
 function runPending(meta){var x=lsGet(PEND_KEY);if(!x||!AU||x.email!==AU.email)x=meta;if(!x||!AU||x.email!==AU.email)return Promise.resolve(null);lsDel(PEND_KEY);
@@ -197,6 +197,10 @@ function runPending(meta){var x=lsGet(PEND_KEY);if(!x||!AU||x.email!==AU.email)x
   return Promise.resolve(null)}
 function confirmSent(sh,email){sh.busy=false;sh.mode='in';sh.sent='confirm';sh.email=email;sh.err=null;sh.at=Date.now();rstMark(email,RST_GAP);render();rstTick()}
 function afterLogin(sh){var a=acc(),why=sh&&sh.why;
+  /* v63 (P-6): a psychologist's invitation opens only after it is pinned to an account */
+  if(why==='joinpsy'&&sh.code){var jc=sh.code;lsDel(PEND_KEY);return rpc('ca_claim_link',{p_ccode:jc}).then(function(){return true},function(){return false}).then(function(okc){var ex=A.list.filter(function(x){return x.ccode===jc})[0];
+    if(!okc){ui.sheet=null;toast('Это приглашение закреплено за другим аккаунтом',true);return}
+    ui.sheet=null;if(ex){ex.own=AU.email;saveA();ui.sync='ok';if(acc()===ex)refresh();else switchTo(ex.id);toast('Вы вошли');return}joinClient(jc)})}
   var p=runPending().then(function(r){if(r==='space')return 'space';return why==='protect'&&live()&&!acc().own?claimCur():false});
   return p.then(function(cl0){if(cl0==='space'){ui.sheet=null;return}return syncMe().then(function(f){
     if(why==='join'&&sh.code){var j=A.list.filter(function(x){return x.id===sh.code})[0];if(j){switchTo(j.id);toast('Вы вошли');return}toast('Этот кабинет закреплён за другим аккаунтом',true);return}
@@ -206,7 +210,7 @@ function afterLogin(sh){var a=acc(),why=sh&&sh.why;
     if((a.mode==='demo'||ui.sync==='auth')&&f&&f.id!==a.id){switchTo(f.id);toast('Вы вошли');return}
     if(!f&&acc().mode==='demo'&&cl0!=='had'){ui.sheet={type:'space'};render();toast('Вы вошли. Кабинета у этой почты пока нет: создайте его. Клиенту нужна ссылка-приглашение от коуча');return}
     ui.sheet=null;toast(cl0?'Готово: кабинет открывается только после входа':'Вы вошли');})})}
-function needLogin(){if(ui.sync==='auth')return;ui.sync='auth';if(!ui.sheet)ui.sheet={type:'login',mode:'in',why:'locked',email:AU?AU.email:''};safeRender()}
+function needLogin(e){if(ui.sync==='auth')return;ui.sync='auth';var a=acc();if(!ui.sheet)ui.sheet=e&&e.fresh&&a.mode==='client'?{type:'login',mode:AU?'in':'up',why:'joinpsy',code:a.ccode,email:AU?AU.email:''}:{type:'login',mode:'in',why:'locked',email:AU?AU.email:''};safeRender()}
 function fromRows(rows,a){
   var s=emptyS(),cm={},notes={},sn={},cs={},pn={},about={};
   function shared(d){return {draft:d.draft!=null?d.draft:(d.text||''),text:d.text||'',sentAt:d.sentAt||null,rx:Array.isArray(d.rx)?d.rx:[],at:d.at||d.sentAt||null}}
@@ -272,7 +276,7 @@ function flush(){
   Object.keys(pending).forEach(function(id){
     var it=pending[id];delete pending[id];inflight++;
     var p=it.del?(a.mode==='coach'?rpc('ca_del',{p_code:a.code,p_id:id}):rpc('ca_client_del',{p_ccode:a.ccode,p_id:id})):a.mode==='coach'?rpc('ca_put',{p_code:a.code,p_id:id,p_kind:it.kind,p_data:it.data}):rpc('ca_client_put',{p_ccode:a.ccode,p_id:id,p_kind:it.kind,p_data:it.data});
-    p.then(function(){if(ui.sync!=='ok'){ui.sync='ok';safeRender()}},function(e){if(e&&e.login)return needLogin();ui.sync='err';toast('Не сохранилось. Проверьте интернет или VPN',true)})
+    p.then(function(){if(ui.sync!=='ok'){ui.sync='ok';safeRender()}},function(e){if(e&&e.login)return needLogin(e);ui.sync='err';toast('Не сохранилось. Проверьте интернет или VPN',true)})
      .then(function(){inflight--;if(!busy()){notify();if(needRefresh){needRefresh=false;refresh()}}});
   });
 }
@@ -293,8 +297,8 @@ function refresh(){
     S=ns;ui.sync='ok';purgeTrash();feedSync(true);
     if(a.mode==='client'){var m=S.clients[0];if(m&&(a.name!==m.name||a.coachName!==S.coachName)){a.name=m.name;a.coachName=S.coachName;saveA()}}
     else if(a.name!==S.coachName&&S.coachName){a.name=S.coachName;saveA()}
-    save();rtEnsure(channels());autoTz();syncAva();safeRender();
-  }).catch(function(e){if(my!==gen)return;if(e&&e.login){if(S.loading)S.loading=false;return needLogin()}ui.sync='err';if(S.loading)S.loading=false;safeRender()});
+    save();rtEnsure(channels());autoTz();syncAva();xbusyLoad(a);safeRender();
+  }).catch(function(e){if(my!==gen)return;if(e&&e.login){if(S.loading)S.loading=false;return needLogin(e)}ui.sync='err';if(S.loading)S.loading=false;safeRender()});
 }
 var refT=null;function soon(){clearTimeout(refT);refT=setTimeout(refresh,350)}
 /* realtime: a "something changed" signal, then each side re-reads */
@@ -420,6 +424,10 @@ function maxM(){return (S.settings&&Number(S.settings.maxM))||0}
 function dayLoad(k,skip){var m=0;sessionsOn(k,skip).forEach(function(x){m+=x.dur});
   (S.other||[]).forEach(function(o){if(o.status==='declined'||o.status==='cancelled'||o.id===skip)return;if(keyOf(new Date(o.date))===k)m+=o.dur||60});return m}
 function dayFull(k,skip,dur){var l=maxM();return !!(l&&dayLoad(k,skip)+(dur||0)>l)}
+/* v63 (P-6): sessions in the other cabinets of the same person (coach and psychologist), times only, schema v18 */
+var XBUSY=[];
+function xbusyLoad(a){if(!a||a.mode==='demo')return;(a.mode==='coach'?rpc('ca_busy',{p_code:a.code}):rpc('ca_client_busy',{p_ccode:a.ccode})).then(function(r){if(acc()!==a)return;XBUSY=(r||[]).map(function(x){return {date:x.date,dur:Number(x.dur)||60,status:'confirmed'}})},function(){XBUSY=[]})}
+function xClash(k,m0,dur){return XBUSY.filter(function(o){var d=new Date(o.date);if(keyOf(d)!==k)return false;var s0=d.getHours()*60+d.getMinutes();return m0<s0+o.dur&&m0+dur>s0})[0]||null}
 /* free start times for a session on this day */
 function options(k,skip,dur0){
   var d=workOf(k);if(!d)return [];
@@ -427,7 +435,7 @@ function options(k,skip,dur0){
   var dur=dur0||S.settings.duration,buf=S.settings.buffer,from=toMin(d.from),to=toMin(d.to);
   var blocks=d.busy.map(function(b){return [toMin(b.from),toMin(b.to)]});
   sessionsOn(k,skip).forEach(function(x){blocks.push([x.start-buf,x.start+x.dur+buf])});
-  (S.other||[]).forEach(function(o){if(o.status==='declined'||o.status==='cancelled')return;var dd=new Date(o.date);if(keyOf(dd)!==k)return;var s0=dd.getHours()*60+dd.getMinutes();blocks.push([s0-buf,s0+(o.dur||60)+buf])});
+  (S.other||[]).concat(XBUSY).forEach(function(o){if(o.status==='declined'||o.status==='cancelled')return;var dd=new Date(o.date);if(keyOf(dd)!==k)return;var s0=dd.getHours()*60+dd.getMinutes();blocks.push([s0-buf,s0+(o.dur||60)+buf])});
   var t0=todayKey(),nowM=k===t0?new Date().getHours()*60+new Date().getMinutes():(k<t0?1e9:-1);
   var res=[];
   for(var t=from;t+dur<=to;t+=STEP){
@@ -492,7 +500,7 @@ function feedFacts(){
 }
 function feedDiff(o,n){
   var co=ui.role==='coach',out=[];
-  function ev(k,tid,cid,txt){out.push({id:uid(),at:isoNow(),k:k,tid:tid,cid:cid,txt:txt,read:false})}
+  function ev(k,tid,cid,txt){if(psy())txt=String(txt).replace(/\s*«[^»]*»/g,'').replace(/ · причина: .*$/,'').replace(/[:\s]+$/,'');out.push({id:uid(),at:isoNow(),k:k,tid:tid,cid:cid,txt:txt,read:false})}
   function when(f){return fmtS({date:f.d,dur:f.dur})}
   Object.keys(n).forEach(function(key){
     var a=o[key],b=n[key],i=key.indexOf(':'),ty=key.slice(0,i),id=key.slice(i+1);
@@ -1948,7 +1956,8 @@ function sheetHtml(){
       '<button class="ca-row ca-accent ca-wmain" data-act="pw-other">Указать другую почту</button>';
     foot='Повторно отправить письмо можно раз в минуту. Частые повторы сервер ненадолго блокирует.'}
   else if(sh.type==='login'){var up=sh.mode==='up';title=sh.why==='protect'?'Вход по паролю':up?'Регистрация':'Вход';
-    content=(sh.why==='locked'||sh.why==='join'?'<div class="ca-row ca-sub" style="margin:0;display:block">Кабинет защищён паролем. Войдите в свой аккаунт.</div>':'')+
+    content=(sh.why==='joinpsy'?'<div class="ca-row ca-sub" style="margin:0;display:block">⁣Психолог пригласил вас. Чтобы ваши записи видели только вы и он, кабинет открывается только по почте и паролю. Создайте аккаунт или войдите в свой.⁣</div>':'')+
+      (sh.why==='locked'||sh.why==='join'?'<div class="ca-row ca-sub" style="margin:0;display:block">Кабинет защищён паролем. Войдите в свой аккаунт.</div>':'')+
 
       '<div class="ca-row"><input class="ca-input" id="sh-email" type="email" placeholder="Почта" value="'+esc(sh.email||'')+'" autocomplete="email" autocapitalize="off"></div>'+
       pwField('sh-pw',up?'Придумайте пароль, от 6 символов':'Пароль',up?'new-password':'current-password','sheet-ok')+
@@ -2201,7 +2210,8 @@ function joinClient(cc,silent){
     addAccount({id:cc,mode:'client',ccode:cc,cid:c.id,name:c.data.name,coachName:p&&p.data.coachName||''});
     if(AU){claimCur().then(function(){toast('Вы вошли как '+first(c.data.name))},function(){toast('Вы вошли как '+first(c.data.name))})}
     else{ui.sheet={type:'login',mode:'up',why:'protect',first:true};render()}
-  }).catch(function(e){if(e&&e.login){ui.sheet={type:'login',mode:'in',why:'join',code:cc,email:AU?AU.email:''};render();return}toast('Нет связи с сервером',true)});
+  }).catch(function(e){if(e&&e.fresh){if(AU)return rpc('ca_claim_link',{p_ccode:cc}).then(function(){joinClient(cc,silent)},function(){toast('Это приглашение уже занято другим аккаунтом',true)});ui.sheet={type:'login',mode:'up',why:'joinpsy',code:cc,email:''};render();return}
+    if(e&&e.login){ui.sheet={type:'login',mode:'in',why:'join',code:cc,email:AU?AU.email:''};render();return}toast('Нет связи с сервером',true)});
 }
 function joinCoach(code){
   var ex=A.list.filter(function(x){return x.code===code})[0];if(ex){switchTo(ex.id);return}
@@ -2585,7 +2595,8 @@ function sheetOk(){
     var wasPast=st1.getTime()+sh.dur*60000<=now();
     if(!wasPast&&st1.getTime()<=now())return toast('Эта сессия уже идёт. Укажите время позже или раньше',true);
     if(!wasPast&&!sh.warned){var m0=toMin(sh.from),clash=sessionsOn(sh.k).filter(function(x){return m0<x.start+x.dur&&m0+sh.dur>x.start})[0];
-      if(clash){sh.warned=true;return toast('Пересекается: '+first(clash.c.name)+', '+fromMin(clash.start)+'. Нажмите «Добавить» ещё раз, чтобы сохранить',true)}}
+      if(clash){sh.warned=true;return toast('Пересекается: '+first(clash.c.name)+', '+fromMin(clash.start)+'. Нажмите «Добавить» ещё раз, чтобы сохранить',true)}
+      var xc=xClash(sh.k,m0,sh.dur);if(xc){sh.warned=true;var xd=new Date(xc.date);return toast('⁣В это время у вас сессия в другом кабинете, '+fromMin(xd.getHours()*60+xd.getMinutes())+'. Нажмите «Добавить» ещё раз, чтобы сохранить⁣',true)}}
     var ok2=wasPast||sh.agreed,nss={id:uid(),date:st1.toISOString(),dur:sh.dur,status:ok2?'confirmed':'pending',note:'',comment:'',ccomment:sh.cmt,by:'coach',wait:ok2?'coach':'client',fmt:sh.fmt};if(sh.fmt==='offline'&&sh.place)nss.place=sh.place;if(sh.fmt==='offline'&&sh.addr)nss.addr=sh.addr;
     cc.sessions.push(nss);put('session',nss,cc);ui.sheet=null;
     toast(wasPast?'Сессия добавлена в историю':sh.agreed?'Клиент записан':'Предложение отправлено клиенту');return;
