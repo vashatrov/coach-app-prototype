@@ -96,11 +96,11 @@ async function handle(r) {
   const ccode = (link.match(/join=(\w+)/) || [])[1];
   ok(!!ccode && links[ccode], 'invite link created ' + (ccode || ''));
   ok(!(await c1.$('[data-act="open-as-client"]')), 'no «open client cabinet here» button');
-  ok((await h1.sheet()).includes('придумает пароль'), 'invite note mentions password');
+  ok((await h1.sheet()).includes('придумает почту и пароль'), 'invite note mentions password');
 
   // 2. client opens the invite and protects it
   const k1 = await open('#join=' + ccode); const hk = H(k1); await k1.waitForTimeout(600);
-  let sh = await hk.sheet(); ok(sh.includes('Вход по паролю') && sh.includes('даже у коуча'), 'client is asked to set a password after joining');
+  let sh = await hk.sheet(); ok(sh.includes('Регистрация') && sh.includes('приглашает'), 'client registers right after opening the invitation (v65)');
   await k1.screenshot({ path: SHOT + 'p20-2-client-protect.png' });
   await k1.fill('#sh-email', 'anna@test.ru'); await k1.fill('#sh-pw', 'annapw1'); await hk.ok_(); await k1.waitForTimeout(500);
   ok(links[ccode].owner === users['anna@test.ru'].id, 'invite claimed by client account');
@@ -188,7 +188,9 @@ ok(await x4.$eval('#ca-rst', e => e.disabled && /через [01]:\d\d/.test(e.te
   const x9 = await open('#coach=kSW00000000000000000'); const h9 = H(x9); await x9.waitForFunction(() => (JSON.parse(localStorage.getItem('coachapp-accounts-v1') || '{}').list || []).some(x => x.id === 'kSW00000000000000000'), null, { timeout: 5000 }).catch(() => console.log('DBG9 kSW never saved'));
   const toProf = async (pg = x9) => { await pg.evaluate(() => { const b = document.createElement('button'); b.dataset.act = document.querySelector('[data-act="nd-prof"]') ? 'nd-prof' : 'tab'; b.dataset.v = 'settings'; document.querySelector('#ca-app main').appendChild(b); b.click() }); await pg.waitForTimeout(400) };
   await toProf(); ok(!(await x9.$('.ca-rolesw')), 'no role switch with only a coach cabinet');
-  const x9s = await seeded(await dumpLS(x9)); { const x9b = await open('#join=cSW00000000000000000', x9s); await x9b.waitForFunction(() => (JSON.parse(localStorage.getItem('coachapp-accounts-v1') || '{}') || {}).cur === 'cSW00000000000000000', null, { timeout: 5000 }); await x9b.waitForSelector('.ca-ov', { timeout: 3000 }).catch(() => {});
+  // v65: an invitation now needs registration first, so put the client cabinet on the device directly
+  const ls9 = await dumpLS(x9), a9 = JSON.parse(ls9['coachapp-accounts-v1']); a9.list.push({ id: 'cSW00000000000000000', mode: 'client', ccode: 'cSW00000000000000000', cid: 'cv', name: 'Вова Клиент', coachName: 'Женя Б' }); a9.cur = 'cSW00000000000000000'; ls9['coachapp-accounts-v1'] = JSON.stringify(a9);
+  const x9s = await seeded(ls9); { const x9b = await open('', x9s); await x9b.waitForFunction(() => (JSON.parse(localStorage.getItem('coachapp-accounts-v1') || '{}') || {}).cur === 'cSW00000000000000000', null, { timeout: 5000 }); await x9b.waitForSelector('.ca-ov', { timeout: 3000 }).catch(() => {});
   const h9b = H(x9b);
   if (await x9b.$('.ca-sheetbar [data-act="close"]')) { await x9b.click('.ca-sheetbar [data-act="close"]'); await x9b.waitForTimeout(300) }
   ok(!(await x9b.$('.ca-rolesw')), 'no role switch on the main screen');
