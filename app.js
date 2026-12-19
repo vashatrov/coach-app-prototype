@@ -63,6 +63,7 @@ function seed(){
   anna.diary=[[-6,3,'Тяжёлый день, начальник опять давил на сроки. Но я сказала «мне нужно подумать» и не согласилась сразу!',true],[-5,4,'',false],[-4,4,'Читала главу про переговоры. Записала две фразы.',false],[-3,2,'Не выспалась, всё раздражает.',false],[-2,4,'Написала черновик письма о повышении. Страшно, но уже не так.',true],[-1,5,'Отличная пробежка утром и спокойный рабочий день.',false]].map(function(x){return {day:keyOff(x[0]),mood:x[1],text:x[2],shared:x[3],at:dayAt(x[0],22)}});
   var ph=demoPhoto(['1. Не согласилась на дедлайн','   в пятницу, попросила вторник.','2. Сказала «мне нужно подумать».','3. ...']);
   var imgs=ph?[{id:'im-demo1',cid:anna.id,tid:at[0].id,by:'client',at:dayAt(-8,20),w:ph.w,h:ph.h,th:ph.th,data:ph.data}]:[];
+  [anna,igor,maria,olga].concat(extra).forEach(function(c){c.sessions.forEach(function(x){if(!x.by&&x.status==='confirmed')x.by='coach'})});
   var prof={contact:'@coach_demo',tz:'Europe/Moscow',about:'Сертифицированный коуч ICF (ACC), 6 лет практики. До коучинга 10 лет руководил командами в IT.',approach:'Карьерный коучинг и переговоры. Работаю через ясные цели и маленькие шаги между встречами.',format:'Онлайн в Zoom или лично в Москве',prices:[{id:'tr-1',n:1,dur:90,price:5000,name:''},{id:'tr-2',n:1,dur:60,price:3500,name:'Короткая сессия'},{id:'tr-3',n:5,dur:90,price:22000,name:''}],rules:'Перенести или отменить можно бесплатно за 24 часа до начала. Позже сессия считается проведённой.'};
   var fresh={cid:anna.id,coach:['rv:'+igor.id,'dy:'+anna.id+'-'+keyOff(-2),'s:'+igor.sessions[2].id,'t:'+at[4].id,'cs:'+as[1].id,'in:'+anna.id,['t:'+at[0].id,{cm:''}],['g:g-a1',{ma:''}]],
     client:['rq:'+anna.id,'s:'+as[3].id,'sn:'+as[1].id,'t:'+at[3].id,['t:'+at[0].id,{rx:0}],['s:'+as[2].id,{st:'pending',w:'coach'}]]};
@@ -419,8 +420,11 @@ function periodLbl(a,b){if(a===b)return cap(FD.format(new Date(a+'T00:00')));var
   return da.getMonth()===db.getMonth()&&da.getFullYear()===db.getFullYear()?da.getDate()+'–'+FDM.format(db):FDM.format(da)+' – '+FDM.format(db)}
 function keysIn(a,b){var r=[],k=a;while(k<=b&&r.length<92){r.push(k);k=addDays(k,1)}return r}
 /* v66 (pkg 21, COACH-178): sessions that ended up on a day off, a vacation or outside working hours */
-function offWork(s,req){if(!active(s)||new Date(s.date)<=now()||(!req&&st(s)==='pending'&&!waitsClient(s)))return false;var d=new Date(s.date),k=keyOf(d),w=workOf(k);if(!w)return true;
-  var m0=d.getHours()*60+d.getMinutes();return m0<toMin(w.from)||m0+(s.dur||60)>toMin(w.to)}
+function offWork(s,req){if(!active(s)||new Date(s.date)<=now()||(!req&&st(s)==='pending'&&!waitsClient(s)))return false;var d=new Date(s.date),k=keyOf(d),dd=dayBy(k),exc=isExc(dd);
+  /* exceptions (day off, vacation, other hours) check every session; the week template only client bookings:
+     the coach may put a session outside the template on purpose, a client could book only inside it */
+  if(!exc&&(s.by==='coach'||!week().length))return false;
+  var w=workOf(k);if(!w)return true;var m0=d.getHours()*60+d.getMinutes();return m0<toMin(w.from)||m0+(s.dur||60)>toMin(w.to)}
 function offList(all){var r=[];S.clients.forEach(function(c){c.sessions.forEach(function(s){if(offWork(s)&&(all||!s.keep))r.push({c:c,s:s,date:s.date})})});return r.sort(byDate)}
 function offWhy(s){var k=keyOf(new Date(s.date)),w=workOf(k),d=dayBy(k);return !w?(d&&d.off?'Выходной или отпуск':'Нерабочий день по шаблону'):'Вне рабочего времени '+w.from+'–'+w.to}
 function offBtns(c,s){var a=' data-c="'+c.id+'" data-s="'+s.id+'"';return '<div class="ca-ndbtns"><button class="ca-mini" data-act="off-keep"'+a+'>Оставить</button><button class="ca-mini" data-act="off-cancel"'+a+'>Отменить</button><button class="ca-mini pri" data-act="off-move"'+a+'>Перенести</button></div>'}
