@@ -1,5 +1,4 @@
-# Schema v20: app feedback (COACH-176). Local Postgres on port 5499 (socket /tmp) with stubs for
-# auth.uid(), vault.decrypted_secrets and net.http_post (pg_net), so the Notion call is recorded, not sent.
+# Schema v20: app feedback (COACH-176), stored for a daily transfer to Notion. Local Postgres on port 5499 (socket /tmp), auth.uid() stub.
 import subprocess, os
 def q(sql, role=None):
     pre = f"set role {role};" if role else ''
@@ -29,21 +28,11 @@ sql = open(os.path.join(os.path.dirname(__file__), '..', 'supabase', 'schema-v20
 o, e = q(sql); chk('schema applies ' + e[:200], 'ERROR' not in e)
 o, e = q("select ca_app_feedback('coach','Ирина','Нет кнопки отпуска','v66 · 19 декабря','веб, iPhone')", 'anon')
 chk('anon can send', e == '' and o.isdigit())
-o, _ = q("select notion_status from ca_app_feedback order by id desc limit 1"); chk('without token: saved, status no token', o == 'no token')
 o, e = q("select count(*) from ca_app_feedback", 'anon'); chk('anon cannot read the table', 'permission denied' in e)
-o, e = q("select ca_app_feedback_resend()", 'anon'); chk('anon cannot call resend', 'permission denied' in e)
-o, e = q("select ca_app_feedback_push(1)", 'authenticated'); chk('push is internal', 'permission denied' in e)
-q("insert into vault.secrets_t values ('notion_token','secret_test')")
-o, e = q("select ca_app_feedback_resend()"); chk('resend after token sends the old one', o == '1')
-o, e = q("select ca_app_feedback('client','Анна','Очень удобно отмечать шаги, но хочется тёмную тему','v66','веб')", 'authenticated')
-o, _ = q("select notion_status from ca_app_feedback order by id desc limit 1"); chk('with token: sent', o == 'sent')
-o, _ = q("select body->'properties'->'Статус'->'status'->>'name', headers->>'Authorization', body->'parent'->>'database_id', body->'properties'->'Задача'->'title'->0->'text'->>'content', body->'children'->0->'paragraph'->'rich_text'->0->'text'->>'content' from net.calls order by id desc limit 1")
-f = o.split('|')
-chk('Notion card in «Отзывы пользователей»', f[0] == 'Отзывы пользователей')
-chk('token in header', f[1] == 'Bearer secret_test')
-chk('board «Задачи»', f[2] == '42731b6855a58182ac39f3769cdc7ac5')
-chk('title starts with «Отзыв:»', f[3].startswith('Отзыв: Очень удобно'))
-chk('meta has role, name, version, platform', f[4].startswith('Клиент · Анна · ') and 'v66' in f[4] and 'веб' in f[4])
+o, e = q("update ca_app_feedback set body='x'", 'authenticated'); chk('authenticated cannot change rows', 'permission denied' in e)
+o, e = q("select ca_app_feedback('client','Анна','Хочется тёмную тему','v66','веб')", 'authenticated')
+o, _ = q("select role, name, body, version, platform, notion_page is null from ca_app_feedback order by id desc limit 1")
+chk('stored with role, name, text, version, platform, waiting for transfer', o == 'client|Анна|Хочется тёмную тему|v66|веб|t')
 o, e = q("select ca_app_feedback('coach','x',' ','v','w')", 'anon'); chk('empty text refused', 'empty' in e)
 o, e = q("select ca_app_feedback('coach','x',repeat('a',4001),'v','w')", 'anon'); chk('too long refused', 'too long' in e)
 o, e = q("select ca_app_feedback('hacker','x','текст','v','w')", 'anon'); o2, _ = q("select role from ca_app_feedback order by id desc limit 1")
