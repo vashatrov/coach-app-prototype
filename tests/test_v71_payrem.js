@@ -1,0 +1,45 @@
+// v71 (COACH-213): the coach reminds of a payment (session or package), the client gets an event and a card on the home screen. Demo data.
+const { chromium } = require('playwright');
+const SHOT = (process.env.SHOT || __dirname) + '/';
+(async () => {
+  const b = await chromium.launch(); const errs = [];
+  const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1 } else console.log('ok  ', m) };
+  const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }); p.on('pageerror', e => errs.push(e.message));
+  await p.route(/app\.js$/, async r => { let src = require('fs').readFileSync(__dirname + '/../app.js', 'utf8');
+    src = src.replace('function psy(){', 'function psy(){if(window.__psy)return true;');
+    src = src.replace(/\}\)\(\);\s*$/, 'window.__t={render:render,diff:feedDiff,facts:feedFacts,ser:ser,S:function(){return S},ui:function(){return ui}};})();');
+    r.fulfill({ contentType: 'application/javascript', body: src }) });
+  await p.goto('file://' + __dirname + '/../index.html'); await p.waitForTimeout(500);
+  const T = () => p.innerText('#ca-app');
+  const C = f => p.evaluate(`(${f})(__t.S().clients[0])`);
+  const go = (role, stack, tab) => p.evaluate(([role, stack, tab]) => { const ui = __t.ui(), id = __t.S().clients[0].id; ui.role = role; ui.sheet = null; ui.toast = null; ui.stack = stack.map(x => Object.assign({ c: id }, x)); if (tab) ui.tab[role] = tab; __t.render() }, [role, stack, tab || '']);
+  const as = f => p.evaluate(`(()=>{const ui=__t.ui(),r=ui.role;ui.role='client';const x=(${f})();ui.role=r;return x})()`);
+  const snap = () => as('()=>{window.__f=JSON.parse(JSON.stringify(__t.facts()));return 1}');
+  const events = () => as('()=>__t.diff(window.__f,__t.facts()).map(x=>x.k+"|"+x.txt)');
+  await p.evaluate(() => { const S = __t.S(), c = S.clients[0]; S.clients = [c]; S.currentClientId = c.id; S.prof = S.prof || {}; S.prof.prices = [{ id: 't1', n: 1, dur: 60, price: 4000 }];
+    const at = d => new Date(Date.now() - d * 864e5).toISOString(); c.rq = null; c.pkgs = [];
+    c.sessions = [{ id: 'sx', date: at(2), dur: 60, status: 'confirmed', paid: null, crx: [] }, { id: 'sy', date: at(5), dur: 60, status: 'confirmed', paid: true, crx: [] }] });
+  await go('coach', [], 'today'); ok(!(await p.$('[data-act="pay-rem"]')), 'no reminder until the coach says it is not paid');
+  await go('client', [{ type: 'csess', s: 'sx' }]); ok(/Коуч ещё не отметил/.test(await T()), 'client: not marked yet, and who marks it');
+  await go('coach', [], 'today'); await p.click('[data-act="pay-no"]'); await p.waitForTimeout(100); await snap();
+  ok(await p.$('[data-act="pay-rem"][data-s="sx"]'), 'home: «Напомнить» next to «Оплачено»'); await p.screenshot({ path: SHOT + 'v71-1-home.png' });
+  await p.click('[data-act="pay-rem"]'); await p.waitForTimeout(100);
+  ok(await C('c=>!!c.sessions[0].payRem&&__t.ser("session",c.sessions[0],c)[1].payRem===c.sessions[0].payRem'), 'saved with the session');
+  ok(/Напомнили сегодня в/.test(await T()) && !(await p.$('[data-act="pay-rem"]')), 'once a day');
+  let e = await events(); ok(e.length === 1 && /^s\|Коуч напоминает об оплате: сессия /.test(e[0]), 'client event ' + e.join());
+  await go('client', [], 'home'); let t = await T(); ok(/Коуч напоминает об оплате/.test(t) && /4 000 ₽/.test(t.replace(/\u00a0/g, ' ')) && /коуч отметит «Оплачено»/.test(t), 'client home card'); await p.waitForTimeout(300); await p.screenshot({ path: SHOT + 'v71-2-client.png' });
+  await p.click('[data-act="pay-rem-hide"]'); ok(!/напоминает об оплате/.test(await T()), '«Понятно» hides the card');
+  await C('c=>{c.sessions[0].payRem=new Date(Date.now()-864e5).toISOString()}'); await go('client', [], 'home'); ok(/напоминает об оплате/.test(await T()), 'a new reminder shows again');
+  await go('coach', [], 'today'); ok(/Напомнили /.test(await T()) && await p.$('[data-act="pay-rem"]'), 'next day one can remind again');
+  await go('coach', [{ type: 'client' }]); await p.evaluate(() => { __t.ui().cseg = 's'; __t.render() }); const bt = await p.$('[data-act="pay-rem"]'); ok(bt, 'client card has the button'); await bt.scrollIntoViewIfNeeded(); await p.screenshot({ path: SHOT + 'v71-3-card.png' });
+  ok(await p.evaluate(() => { const s = document.querySelector('.ca-scroll'); return s.scrollWidth <= s.clientWidth }), 'no sideways overflow');
+  await go('coach', [{ type: 'note', s: 'sx' }]); await p.click('[data-act="nds-menu"]'); ok(await p.$('.ca-act [data-act="pay-rem"]') && /Оплату отмечаете вы/.test(await T()), 'session menu');
+  await C('c=>{c.sessions[0].paid=true}'); await go('client', [], 'home'); ok(!/напоминает об оплате/.test(await T()), 'gone when paid');
+  // package
+  await p.evaluate(() => { const c = __t.S().clients[0]; c.pkgs = [{ id: 'pk1', name: '', n: 5, dur: 60, price: 18000, at: '2099-01-01', paid: false }] }); await snap();
+  await go('coach', [], 'today'); await p.click('[data-act="pay-rem"][data-v="pk1"]'); await p.waitForTimeout(100); ok(await C('c=>!!__t.ser("client",c)[1].pkgs[0].payRem'), 'package reminder saved');
+  e = await events(); ok(e.length === 1 && /^pk\|Коуч напоминает об оплате: Пакет из 5 сессий/.test(e[0]), 'package event ' + e.join());
+  await go('client', [], 'home'); ok(/Пакет из 5 сессий/.test(await T()), 'package card');
+  await p.evaluate(() => { window.__psy = true }); await go('client', [], 'home'); ok(/Психолог напоминает об оплате/.test(await T()) && !/коуч/i.test(await T()), 'psychologist wording');
+  ok(!errs.length, 'no page errors ' + errs.join()); await b.close();
+})();

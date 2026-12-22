@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v70 · 22 декабря 2026';
+var VERSION='v71 · 22 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -237,7 +237,7 @@ function fromRows(rows,a){
     else if(r.kind==='goal'&&c)c.goals.push({id:r.id,title:d.title||'',status:d.status||null,deadline:d.deadline||null,marks:Array.isArray(d.marks)?d.marks:null,marksAt:d.marksAt||null,doneAt:d.doneAt||null,statusAt:d.statusAt||null,statusBy:d.statusBy||null,refl:d.refl||'',reflAt:d.reflAt||null,arch:d.arch||null,archAt:d.archAt||null,archBy:d.archBy||null,by:d.by==='client'?'client':'coach',editAt:d.editAt||null,editBy:d.editBy||null,prevT:d.prevT||'',history:d.history||[],ord:d.ord||0});
     else if(r.kind==='task'&&c){var tk={id:r.id,title:d.title,done:!!d.done,comment:d.comment||'',ord:d.ord||0,by:d.by==='client'?'client':'coach',coachComment:d.coachComment||'',sid:d.sid,goal:d.goal||null,deadline:d.deadline||null,steps:Array.isArray(d.steps)?d.steps:[],stepsAt:d.stepsAt||null,doneAt:d.doneAt||null,doneBy:d.doneBy||null,rx:Array.isArray(d.rx)?d.rx:[],dn:Number(d.dn)||null,dfrom:d.dfrom||null,editAt:d.editAt||null,editBy:d.editBy||null,prevT:d.prevT||''};
       if(d.deleted){tk.deleted=d.deleted;if(d.delBy==='coach')tk.delBy='coach';if(a.mode!=='client'||(tk.by==='client'&&!tk.delBy))trashOf(c).push(tk)}else c.tasks.push(tk)}
-    else if(r.kind==='session'){if(c)c.sessions.push({id:r.id,date:d.date,dur:d.dur||60,status:d.status||'confirmed',late:!!d.late,noshow:!!d.noshow,was:d.was||null,movedFrom:d.movedFrom||null,note:'',noteAt:null,crx:Array.isArray(d.crx)?d.crx:[],comment:d.comment||'',ccomment:d.ccomment||'',by:d.by==='coach'?'coach':'client',wait:d.wait==='client'?'client':'coach',declinedBy:d.declinedBy||null,visit:d.visit||null,fmt:d.fmt==='offline'?'offline':'online',place:d.place||'',addr:d.addr||'',reason:d.reason||'',edited:d.edited||null,paid:d.paid===true||d.paid===false||d.paid==='free'?d.paid:null,paidAt:d.paidAt||null,nopkg:!!d.nopkg,cby:d.cby==='coach'?'coach':null,keep:!!d.keep});else s.other.push({date:d.date,dur:d.dur||60,status:d.status||'confirmed'})}
+    else if(r.kind==='session'){if(c)c.sessions.push({id:r.id,date:d.date,dur:d.dur||60,status:d.status||'confirmed',late:!!d.late,noshow:!!d.noshow,was:d.was||null,movedFrom:d.movedFrom||null,note:'',noteAt:null,crx:Array.isArray(d.crx)?d.crx:[],comment:d.comment||'',ccomment:d.ccomment||'',by:d.by==='coach'?'coach':'client',wait:d.wait==='client'?'client':'coach',declinedBy:d.declinedBy||null,visit:d.visit||null,fmt:d.fmt==='offline'?'offline':'online',place:d.place||'',addr:d.addr||'',reason:d.reason||'',edited:d.edited||null,paid:d.paid===true||d.paid===false||d.paid==='free'?d.paid:null,paidAt:d.paidAt||null,payRem:d.payRem||null,nopkg:!!d.nopkg,cby:d.cby==='coach'?'coach':null,keep:!!d.keep});else s.other.push({date:d.date,dur:d.dur||60,status:d.status||'confirmed'})}
     else if(r.kind==='note'){
       if(r.id==='n-'+d.sid)notes[d.sid]=d;
       else if(r.id==='nc-'+d.cid)about[d.cid]={text:d.text||'',at:d.at||null};
@@ -272,7 +272,7 @@ function ser(kind,o,c){
   case 'img':return [o.id,{cid:o.cid,tid:o.tid,w:o.w,h:o.h,th:o.th,data:o.data||IMGC[o.id]||''}];
   case 'goal':return [o.id,{cid:c.id,title:o.title,status:gStatus(o),deadline:o.deadline||null,marks:o.marks||[],marksAt:o.marksAt||null,doneAt:o.doneAt||null,statusAt:o.statusAt||null,statusBy:o.statusBy||null,refl:o.refl||'',reflAt:o.reflAt||null,arch:o.arch||null,archAt:o.archAt||null,archBy:o.archBy||null,ord:o.ord||0,by:o.by==='client'?'client':'coach',editAt:o.editAt||null,editBy:o.editBy||null,prevT:o.prevT||null}];
   case 'task':return [o.id,{cid:c.id,title:o.title,done:o.done,comment:o.comment,ord:o.ord||0,by:o.by==='client'?'client':'coach',coachComment:o.coachComment||'',deleted:o.deleted||null,sid:o.sid||null,goal:o.goal||null,deadline:o.deadline||null,steps:o.steps||[],stepsAt:o.stepsAt||null,doneAt:o.doneAt||null,doneBy:o.doneBy||null,rx:o.rx||[],dn:o.dn||null,dfrom:o.dfrom||null,delBy:o.delBy||null,editAt:o.editAt||null,editBy:o.editBy||null,prevT:o.prevT||null}];
-  case 'session':var sd={cid:c.id,date:o.date,dur:o.dur,status:o.status||'confirmed'};if(o.late)sd.late=true;if(o.noshow)sd.noshow=true;if(o.movedFrom)sd.movedFrom=o.movedFrom;if(o.was)sd.was=o.was;sd.comment=o.comment||'';sd.ccomment=o.ccomment||'';sd.by=o.by==='coach'?'coach':'client';sd.wait=o.wait==='client'?'client':'coach';if(o.declinedBy)sd.declinedBy=o.declinedBy;if(o.crx&&o.crx.length)sd.crx=o.crx;if(o.visit)sd.visit=o.visit;sd.fmt=o.fmt==='offline'?'offline':'online';if(o.place&&sd.fmt==='offline')sd.place=String(o.place).slice(0,200);if(o.addr&&sd.fmt==='offline')sd.addr=String(o.addr).slice(0,300);if(o.reason)sd.reason=o.reason;if(o.edited)sd.edited=o.edited;if(o.paid!=null){sd.paid=o.paid;sd.paidAt=o.paidAt||null}if(o.nopkg)sd.nopkg=true;if(o.cby)sd.cby=o.cby;if(o.keep)sd.keep=true;return [o.id,sd];
+  case 'session':var sd={cid:c.id,date:o.date,dur:o.dur,status:o.status||'confirmed'};if(o.late)sd.late=true;if(o.noshow)sd.noshow=true;if(o.movedFrom)sd.movedFrom=o.movedFrom;if(o.was)sd.was=o.was;sd.comment=o.comment||'';sd.ccomment=o.ccomment||'';sd.by=o.by==='coach'?'coach':'client';sd.wait=o.wait==='client'?'client':'coach';if(o.declinedBy)sd.declinedBy=o.declinedBy;if(o.crx&&o.crx.length)sd.crx=o.crx;if(o.visit)sd.visit=o.visit;sd.fmt=o.fmt==='offline'?'offline':'online';if(o.place&&sd.fmt==='offline')sd.place=String(o.place).slice(0,200);if(o.addr&&sd.fmt==='offline')sd.addr=String(o.addr).slice(0,300);if(o.reason)sd.reason=o.reason;if(o.edited)sd.edited=o.edited;if(o.paid!=null){sd.paid=o.paid;sd.paidAt=o.paidAt||null}if(o.payRem)sd.payRem=o.payRem;if(o.nopkg)sd.nopkg=true;if(o.cby)sd.cby=o.cby;if(o.keep)sd.keep=true;return [o.id,sd];
   case 'intake':return ['in-'+c.id,{cid:c.id,answers:(c.intake||{}).answers||{},sent:!!(c.intake||{}).sent}];
   case 'note':return ['n-'+o.id,{cid:c.id,sid:o.id,text:o.note||'',at:o.noteAt||null}];
   case 'about':return ['nc-'+c.id,{cid:c.id,text:(c.about||{}).text||'',at:(c.about||{}).at||null},'note'];
@@ -522,11 +522,12 @@ function feedStore(){lsSet(FEED_PFX+FEED.key,{snap:FEED.snap,ev:FEED.ev})}
 function feedFacts(){
   var f={},list=ui.role==='client'?(me()?[me()]:[]):S.clients;
   list.forEach(function(c){
-    c.sessions.forEach(function(x){f['s:'+x.id]={c:c.id,st:st(x),d:x.date,dur:x.dur||60,w:x.wait||'coach',b:x.by||'client',v:x.visit?1:0,db:x.declinedBy||'',l:x.late?1:0,r:x.reason||'',cb:x.cby||''};
+    c.sessions.forEach(function(x){f['s:'+x.id]={c:c.id,st:st(x),d:x.date,dur:x.dur||60,w:x.wait||'coach',b:x.by||'client',v:x.visit?1:0,db:x.declinedBy||'',l:x.late?1:0,r:x.reason||'',cb:x.cby||'',pr:x.paid===false&&x.payRem||''};
       if(x.cs&&x.cs.sentAt)f['cs:'+x.id]={c:c.id,at:x.cs.sentAt,d:x.date};
       if(x.sn&&x.sn.sentAt)f['sn:'+x.id]={c:c.id,at:x.sn.sentAt,d:x.date}});
     c.tasks.forEach(function(t){f['t:'+t.id]={c:c.id,ti:t.title,b:t.by==='client'?'client':'coach',dn:t.done?1:0,db:t.doneBy||'',rx:(t.rx||[]).length,cm:t.comment||'',cc:t.coachComment||'',cst:(t.steps||[]).filter(function(x){return x.by==='coach'}).map(function(x){return x.id}),stx:(t.steps||[]).filter(function(x){return x.by==='coach'&&x.eb==='client'}).map(function(x){return x.id+x.t}),dl:t.deadline||'',gl:t.goal||'',gt:(goalOf(c,t.goal)||{}).title||'',ea:t.editBy==='client'?t.editAt:''}});
     c.goals.forEach(function(g){var m=g.marks||[],lm=m[m.length-1];f['g:'+g.id]={c:c.id,ti:g.title,st:gStatus(g),sb:g.statusBy||'',ma:lm?lm.at:'',mb:lm?(lm.by||'client'):'',mv:lm?lm.v:0,ra:g.reflAt||'',ar:g.arch?1:0,ab:g.archBy||'',b:g.by==='client'?'client':'coach',dl:g.deadline||'',ea:g.editBy==='client'?g.editAt:''}});
+    if(ui.role!=='coach')pkgOf(c).forEach(function(p){f['pk:'+p.id]={c:c.id,pr:!p.paid&&p.payRem||'',nm:pkgName(p),m:p.price||0}});
     if(c.intake&&c.intake.sent)f['in:'+c.id]={c:c.id};
     if(ui.role==='coach')c.sessions.forEach(function(x){pnShared(x.id).forEach(function(n){f['pn:'+n.id]={c:c.id,s:x.id,at:n.sentAt,d:x.date}})});
     if(ui.role!=='coach'&&c.rq)f['rq:'+c.id]={c:c.id,at:c.rq};
@@ -555,6 +556,7 @@ function feedDiff(o,n){
         }
         if(!a.v&&b.v)ev('s',id,b.c,'Подтверждён визит: '+when(b));
       }else{
+        if(b.pr&&(a||{}).pr!==b.pr)ev('s',id,b.c,'Коуч напоминает об оплате: сессия '+when(b));
         if(!a){if(new Date(b.d)<=now())return;if(b.st==='pending'&&b.w==='client')ev('s',id,b.c,'Предлагает запись: '+when(b));else if(b.st==='confirmed')ev('s',id,b.c,'Новая запись: '+when(b));return}
         if(a.d!==b.d&&b.st==='pending'&&b.w==='client')return ev('s',id,b.c,'Предлагает перенести на '+when(b)+(b.r?' · '+b.r:''));
         if((a.d!==b.d||a.dur!==b.dur)&&b.st==='confirmed'&&a.st==='confirmed'&&new Date(b.d)<=now())return ev('s',id,b.c,'Коуч исправил время сессии: '+when(b));
@@ -596,7 +598,8 @@ function feedDiff(o,n){
       else if(!a)ev('g',id,b.c,'Новая цель: '+gq);
       else if(a.st!==b.st&&b.sb!=='client')ev('g',id,b.c,(b.st==='done'?'Цель достигнута: ':b.st==='paused'?'Цель отложена: ':'Цель снова в работе: ')+gq);
       else if(b.ma&&a.ma!==b.ma&&b.mb==='coach')ev('g',id,b.c,'Оценка по цели '+gq+': '+b.mv+' из 10');
-    }else if(ty==='cs'&&co){if(!a||a.at!==b.at)ev('cs',id,b.c,'Заметка к сессии '+fmtDay(b.d))}
+    }else if(ty==='pk'){if(b.pr&&(a||{}).pr!==b.pr)ev('pk',id,b.c,'Коуч напоминает об оплате: '+b.nm+(b.m?', '+rub(b.m):''))}
+    else if(ty==='cs'&&co){if(!a||a.at!==b.at)ev('cs',id,b.c,'Заметка к сессии '+fmtDay(b.d))}
     else if(ty==='pn'&&co){if(!a||a.at!==b.at)ev('cs',b.s,b.c,'Заметка к сессии '+fmtDay(b.d))}
     else if(ty==='sn'&&!co){if(!a||a.at!==b.at)ev('sn',id,b.c,'Заметка к сессии '+fmtDay(b.d))}
     else if(ty==='in'&&co&&!a)ev('in',b.c,b.c,'Заполнена анкета знакомства');
@@ -974,17 +977,27 @@ function payDue(c,u){u=u||pkgUse(c);return c.sessions.filter(function(s){return 
 function pkgDue(c){return pkgOf(c).filter(function(p){return !p.paid})}
 function dueSum(c,u){var m=0;payDue(c,u).forEach(function(s){m+=sessPrice(s)});pkgDue(c).forEach(function(p){m+=p.price||0});return m}
 function payTag(x){return x.paid===true?'<span class="ca-tag ok">Оплачено</span>':x.paid==='free'?'<span class="ca-tag">Бесплатно</span>':x.paid===false?'<span class="ca-tag pend">Не оплачено</span>':''}
+/* v71 (COACH-213): the coach reminds of a payment, x = session or package; payRem = when. At most once a day */
+function remToday(x){return !!x.payRem&&keyOf(new Date(x.payRem))===todayKey()}
+function remSub(x){return x.payRem?'<div class="ca-sub">'+(remToday(x)?'Напомнили сегодня в '+hm(new Date(x.payRem)):'Напомнили '+fmtDay(x.payRem))+'</div>':''}
+function remBtn(c,s,p){return remToday(s||p)?'':'<button class="ca-mini" data-act="pay-rem" data-c="'+c.id+'"'+(s?' data-s="'+s.id+'"':' data-v="'+p.id+'"')+'>Напомнить</button>'}
+function remKey(x){return 'pr-'+x.id+'-'+x.payRem}
+function payRemCards(c){var u=pkgUse(c),h='';
+  function card(x,t,sum,act){if(!x.payRem||HID[remKey(x)])return;h+=group('','<div class="ca-ndit" style="padding-left:16px"><div'+(act?' class="ca-tap" role="button" '+act:'')+'><b>Коуч напоминает об оплате</b>'+newTag(x.id)+'<div class="ca-sub">'+t+(sum?' · '+rub(sum):'')+'</div><div class="ca-sub">'+PAY_HOW+'</div></div><div class="ca-ndbtns"><button class="ca-mini" data-act="pay-rem-hide" data-v="'+esc(remKey(x))+'">Понятно</button></div></div>')}
+  payDue(c,u).forEach(function(s){card(s,'Сессия '+fmtS(s),sessPrice(s),'data-act="open-csess" data-s="'+s.id+'"')});
+  pkgDue(c).forEach(function(p){card(p,esc(pkgName(p)),p.price,'')});return h}
+var PAY_HOW='Оплата идёт напрямую коучу. Когда деньги придут, коуч отметит «Оплачено».';
 function setPaid(c,s,v){s.paid=v;s.paidAt=v==null?null:isoNow();put('session',s,c)}
 function pkgRow(c,p,u,coach){var used=u.used[p.id]||0,left=p.n-used;
-  var inner='<span class="ca-accent">'+svgc(ic.box,'ca-ico')+'</span><div class="ca-grow"><div class="ca-head">'+esc(pkgName(p))+'</div><div class="ca-sub">'+(left>0?'Осталось '+left+' из '+p.n:'Все '+p.n+' '+plural(p.n,'сессия','сессии','сессий')+' прошли')+' · с '+fmtDay(p.at)+(coach&&p.price?' · '+rub(p.price):'')+'</div><div class="ca-bar" style="margin-top:6px"><i style="width:'+Math.round(used*100/p.n)+'%"></i></div></div>'+(coach||PAY_CLIENT.paid?(p.paid?'<span class="ca-tag ok">Оплачен</span>':'<span class="ca-tag pend">Не оплачен</span>'):'');
+  var inner='<span class="ca-accent">'+svgc(ic.box,'ca-ico')+'</span><div class="ca-grow"><div class="ca-head">'+esc(pkgName(p))+'</div><div class="ca-sub">'+(left>0?'Осталось '+left+' из '+p.n:'Все '+p.n+' '+plural(p.n,'сессия','сессии','сессий')+' прошли')+' · с '+fmtDay(p.at)+(coach&&p.price?' · '+rub(p.price):'')+'</div>'+(coach&&!p.paid?remSub(p):'')+'<div class="ca-bar" style="margin-top:6px"><i style="width:'+Math.round(used*100/p.n)+'%"></i></div></div>'+(coach||PAY_CLIENT.paid?(p.paid?'<span class="ca-tag ok">Оплачен</span>':'<span class="ca-tag pend">Не оплачен</span>'):'');
   return coach?'<button class="ca-row" data-act="pkg-menu" data-c="'+c.id+'" data-v="'+p.id+'">'+inner+'</button>':'<div class="ca-row">'+inner+'</div>'}
 function payBlock(c){var u=pkgUse(c),ps=u.list.slice().reverse(),act=pkgActive(c,u),old=ps.filter(function(p){return act.indexOf(p)<0&&p.paid}),rows='';
   ps.filter(function(p){return act.indexOf(p)>=0||!p.paid}).forEach(function(p){rows+=pkgRow(c,p,u,true)});
   if(old.length)rows+='<div class="ca-row ca-sub" style="margin:0">Завершённых пакетов: '+old.length+'</div>';
-  payDue(c,u).forEach(function(s){rows+='<div class="ca-row"><div class="ca-grow ca-tap" data-act="open-note" data-c="'+c.id+'" data-s="'+s.id+'" role="button"><div>'+fmtS(s)+'</div><div class="ca-sub">Не оплачена'+(sessPrice(s)?' · '+rub(sessPrice(s)):'')+'</div></div><button class="ca-mini pri" data-act="pay-yes" data-c="'+c.id+'" data-s="'+s.id+'">Оплачено</button></div>'});
+  payDue(c,u).forEach(function(s){rows+='<div class="ca-row" style="flex-wrap:wrap"><div class="ca-grow ca-tap" data-act="open-note" data-c="'+c.id+'" data-s="'+s.id+'" role="button" style="min-width:0"><div>'+fmtS(s)+'</div><div class="ca-sub">Не оплачена'+(sessPrice(s)?' · '+rub(sessPrice(s)):'')+'</div>'+remSub(s)+'</div><div class="ca-rowstack" style="width:100%;justify-content:flex-end">'+remBtn(c,s)+'<button class="ca-mini pri" data-act="pay-yes" data-c="'+c.id+'" data-s="'+s.id+'">Оплачено</button></div></div>'});
   rows+='<button class="ca-row ca-accent" data-act="new-pkg" data-c="'+c.id+'"><span style="width:22px">'+ic.plus+'</span>Добавить пакет сессий</button>';
   var due=dueSum(c,u);
-  return group('Оплата и пакеты'+(due?' · долг '+rub(due):''),rows,'Сессии списываются с пакета по порядку, начиная с даты пакета. Неявка тоже списывается. Оплату разовых сессий отмечайте в самой сессии или на главной.'+(PAY_CLIENT.left||PAY_CLIENT.paid?' Клиент видит '+(PAY_CLIENT.left&&PAY_CLIENT.paid?'остаток пакета и отметки об оплате.':PAY_CLIENT.left?'остаток пакета.':'отметки об оплате.'):' Клиент этого не видит.'))}
+  return group('Оплата и пакеты'+(due?' · долг '+rub(due):''),rows,'Сессии списываются с пакета по порядку, начиная с даты пакета. Неявка тоже списывается. Оплату отмечаете вы, когда получили деньги.'+(PAY_CLIENT.left||PAY_CLIENT.paid?' Клиент видит '+(PAY_CLIENT.left&&PAY_CLIENT.paid?'остаток пакета и отметки об оплате.':PAY_CLIENT.left?'остаток пакета.':'отметки об оплате.'):' Клиент этого не видит.'))}
 function sessPayBlock(c,s){var u=pkgUse(c),x=payOf(c,s,u),sa=' data-c="'+c.id+'" data-s="'+s.id+'"',rows;
   if(x.pkg)rows='<div class="ca-row"><span class="ca-accent">'+svgc(ic.box,'ca-ico')+'</span><div class="ca-grow"><div>'+esc(pkgName(x.pkg))+'</div><div class="ca-sub">'+x.i+'-я из '+x.pkg.n+'</div></div>'+(x.paid?'<span class="ca-tag ok">Оплачен</span>':'<span class="ca-tag pend">Не оплачен</span>')+'</div>';
   else rows='<div class="ca-row"><span class="ca-grow">Оплата'+(sessPrice(s)?'<div class="ca-sub">'+rub(sessPrice(s))+'</div>':'')+'</span>'+seg('pay-set',String(s.paid),[['true','Оплачено'],['false','Нет'],['free','Бесплатно']]).replace('class="ca-seg"','class="ca-seg"'+sa).replace(/data-act="pay-set"/g,'data-act="pay-set"'+sa)+'</div>';
@@ -995,13 +1008,13 @@ function payHome(){var ask=[],due=[];S.clients.forEach(function(c){var u=pkgUse(
   if(ask.length)body+=group('Клиент оплатил сессию?',ask.map(function(u){return '<div class="ca-row" style="flex-wrap:wrap">'+cAva(u.c,40)+'<div class="ca-grow ca-tap" data-act="open-note" data-c="'+u.c.id+'" data-s="'+u.s.id+'" role="button"><div class="ca-head">'+esc(u.c.name)+'</div><div class="ca-sub">'+fmtS(u.s)+(sessPrice(u.s)?' · '+rub(sessPrice(u.s)):'')+'</div></div>'+
     '<div class="ca-rowstack" style="width:100%;justify-content:flex-end;padding-left:52px"><button class="ca-mini" data-act="pay-no" data-c="'+u.c.id+'" data-s="'+u.s.id+'">Пока нет</button><button class="ca-mini pri" data-act="pay-yes" data-c="'+u.c.id+'" data-s="'+u.s.id+'">Оплачено</button></div></div>'}).join(''),'Вопрос появляется после каждой проведённой сессии, если она не по пакету. Бесплатную сессию можно отметить в самой сессии.');
   if(due.length){var sum=0;due.forEach(function(u){sum+=u.p?(u.p.price||0):sessPrice(u.s)});
-    body+=group('Ждут оплаты'+(sum?' · '+rub(sum):''),due.map(function(u){return '<div class="ca-row">'+cAva(u.c,40)+'<div class="ca-grow ca-tap" data-act="'+(u.p?'open-client':'open-note')+'" data-c="'+u.c.id+'"'+(u.s?' data-s="'+u.s.id+'"':'')+' role="button"><div class="ca-head">'+esc(u.c.name)+'</div><div class="ca-sub">'+(u.p?esc(pkgName(u.p))+(u.p.price?' · '+rub(u.p.price):''):fmtS(u.s)+(sessPrice(u.s)?' · '+rub(sessPrice(u.s)):''))+'</div></div>'+
-      (u.p?'<button class="ca-mini pri" data-act="pkg-paid" data-c="'+u.c.id+'" data-v="'+u.p.id+'">Оплачено</button>':'<button class="ca-mini pri" data-act="pay-yes" data-c="'+u.c.id+'" data-s="'+u.s.id+'">Оплачено</button>')+'</div>'}).join(''))}
+    body+=group('Ждут оплаты'+(sum?' · '+rub(sum):''),due.map(function(u){return '<div class="ca-row" style="flex-wrap:wrap">'+cAva(u.c,40)+'<div class="ca-grow ca-tap" data-act="'+(u.p?'open-client':'open-note')+'" data-c="'+u.c.id+'"'+(u.s?' data-s="'+u.s.id+'"':'')+' role="button"><div class="ca-head">'+esc(u.c.name)+'</div><div class="ca-sub">'+(u.p?esc(pkgName(u.p))+(u.p.price?' · '+rub(u.p.price):''):fmtS(u.s)+(sessPrice(u.s)?' · '+rub(sessPrice(u.s)):''))+'</div></div>'+
+      '<div class="ca-rowstack" style="width:100%;justify-content:flex-end">'+remBtn(u.c,u.s,u.p)+(u.p?'<button class="ca-mini pri" data-act="pkg-paid" data-c="'+u.c.id+'" data-v="'+u.p.id+'">Оплачено</button>':'<button class="ca-mini pri" data-act="pay-yes" data-c="'+u.c.id+'" data-s="'+u.s.id+'">Оплачено</button>')+'</div></div>'}).join(''))}
   return body}
 function clientPay(c){var u=pkgUse(c),rows='';if(!PAY_CLIENT.left&&!PAY_CLIENT.paid)return '';
   if(PAY_CLIENT.left)pkgActive(c,u).forEach(function(p){rows+=pkgRow(c,p,u,false)});
   if(PAY_CLIENT.paid){var d=payDue(c,u);if(d.length)rows+='<div class="ca-row"><span class="ca-tag pend">Не оплачено</span><div class="ca-grow ca-sub" style="margin:0">'+d.length+' '+plural(d.length,'сессия','сессии','сессий')+': '+d.map(function(s){return fmtDay(s.date)}).join(', ')+'</div></div>'}
-  return rows?group('Пакет и оплата',rows,'Отмечает коуч. Оплата идёт напрямую коучу, в приложении платить не нужно.'):''}
+  return rows?group('Пакет и оплата',rows,'Оплата идёт напрямую коучу, и отметку о ней ставит коуч. В приложении платить не нужно.'):''}
 function cStats(c){var held=c.sessions.filter(function(s){return isPast(s)&&!s.noshow}),min=0;held.forEach(function(s){min+=s.dur||60});
   var tl=c.tasks,ct=tl.filter(function(t){return t.by!=='client'});
   return {s:held.length,min:min,ns:c.sessions.filter(function(s){return isPast(s)&&s.noshow}).length,g:c.goals.length,gd:c.goals.filter(function(g){return gStatus(g)==='done'}).length,
@@ -1374,6 +1387,7 @@ function ndSessTags(c,s){var t=statusTag(s),fut=new Date(s.date)>now();
 function ndSessMenuItems(c,s){var sa=' data-c="'+c.id+'" data-s="'+s.id+'"',b='';
   if(isPast(s)){b+='<button data-act="sedit"'+sa+'>'+ic.clock+'Изменить дату и время</button>';
     var x=payOf(c,s);if(!x.pkg)[['true','Оплачено'],['false','Не оплачено'],['free','Бесплатно']].forEach(function(o){var on=String(s.paid)===o[0];b+='<button data-act="nds-pay" data-v="'+o[0]+'"'+sa+(on?' class="bold"':'')+'>'+(on?ic.check:'')+o[1]+'</button>'});
+    if(!x.pkg&&s.paid===false&&!remToday(s))b+='<button data-act="pay-rem"'+sa+'>'+ic.bell+'Напомнить об оплате</button>';
     if(pkgOf(c).length)b+='<button data-act="nds-nopkg"'+sa+'>'+ic.box+(s.nopkg?'Списывать с пакета':'Не списывать с пакета')+'</button>';
     b+='<button data-act="nds-noshow"'+sa+'>'+ic.person+(s.noshow?'Клиент пришёл':'Клиент не пришёл')+'</button>'}
   b+='<button class="danger" data-act="del-sess"'+sa+'>Удалить сессию</button>';
@@ -1423,6 +1437,7 @@ function clientHome(){
   var body=group('','<button class="ca-row ca-accent" data-act="open-booking"><span style="width:22px">'+ic.calPlus+'</span><div class="ca-grow" style="font-weight:600">Записаться на сессию</div>'+ic.chev+'</button>');
   if(intakeNeeded(c)){var qn=S.intake.questions.length;body+=group('','<button class="ca-row" data-act="open-intake" style="padding:14px 16px"><span class="ca-accent">'+svgc(ic.pen,'ca-ico')+'</span><div class="ca-grow"><div class="ca-head">Анкета знакомства</div><div class="ca-sub">'+qn+' '+plural(qn,'вопрос','вопроса','вопросов')+' от коуча. Заполните до первой встречи, так сессия пройдёт продуктивнее.</div></div>'+ic.chev+'</button>')}
   clientActions().forEach(function(x){if(x.k==='visit')body+=group('',visitCard(x.s));else if(x.k==='next')body+=group('',nextCard(x.g))});
+  body+=payRemCards(c);
   if(rqDue(c))body+=group('',rqCard(c));
   var list=c.sessions.filter(function(s){return new Date(s.date)>now()&&st(s)!=='cancelled'&&s.declinedBy!=='client'&&!HID[s.id]}).sort(byDate);
   if(!list.length)body+=group('Мои записи','<button class="ca-row" data-act="tab" data-v="booking"><div class="ca-grow ca-sub" style="margin:0">Пока нет записи.</div><span class="ca-accent">Записаться</span></button>');
@@ -1448,7 +1463,7 @@ function clientSession(sid){
   body+=group('','<div class="ca-row" style="padding:14px 16px"><span class="'+(pst?'ca-sub':'ca-accent')+'" style="margin:0">'+svgc(pst?ic.check:ic.cal,'ca-ico')+'</span><div class="ca-grow"><div class="ca-head">'+fmtS(s)+'</div><div class="ca-sub">'+fmtDur(s.dur||60)+' · '+fmtLbl(s)+' · '+(pst?'Проведена':x.sub)+'</div></div>'+(pst?'':x.tag)+'</div>'+(s.edited?'<div class="ca-row ca-sub" style="margin:0">Коуч исправил время, было: '+fmtShort(s.edited.from)+'</div>':''));
   if(fmtOf(s)==='offline'&&active(s)&&(s.place||s.addr))body+=group('Место встречи',placeView(s));else if(fut&&active(s)&&fmtOf(s)==='offline')body+=group('',offNote(OFFLINE_NOTE));
   if(st(s)==='cancelled'&&s.reason)body+=group('Причина отмены','<div class="ca-row" style="display:block;line-height:1.4">'+longTxt(s.reason,'rs-'+sid)+'</div>','','client');
-  if(pst&&PAY_CLIENT.paid){var cpx=payOf(c,s);if(cpx.pkg||cpx.paid!=null)body+=group('','<div class="ca-row"><span class="ca-grow">Оплата'+(cpx.pkg?'<div class="ca-sub">'+esc(pkgName(cpx.pkg))+', '+cpx.i+'-я из '+cpx.pkg.n+'</div>':'')+'</span>'+payTag(cpx)+'</div>')}
+  if(pst&&PAY_CLIENT.paid){var cpx=payOf(c,s);if(cpx.pkg||cpx.paid!=null||now()-endOf(s)<PAY_ASK_DAYS*864e5)body+=group('','<div class="ca-row"><span class="ca-grow">Оплата'+(cpx.pkg?'<div class="ca-sub">'+esc(pkgName(cpx.pkg))+', '+cpx.i+'-я из '+cpx.pkg.n+'</div>':cpx.paid==null?'<div class="ca-sub">Коуч ещё не отметил</div>':'')+'</span>'+payTag(cpx)+'</div>',cpx.paid?'':PAY_HOW)}
   if(pst)body+=sessTasks(c,s);
   if(needVisit(s))body+=group('',visitCard(s));
   else if(s.visit&&fut&&st(s)==='confirmed')body+=group('','<div class="ca-row"><span class="ca-tag ok">Приду</span><div class="ca-grow ca-sub" style="margin:0">Вы подтвердили визит '+fmtWhen(s.visit)+'</div></div>');
@@ -1950,7 +1965,7 @@ function sheetHtml(){
   if(sh.type==='goalq'){var qgc=cl(sh.c),qg=qgc&&find(qgc.goals,sh.g);if(!qg)return '';return actSheet(psy()?'Все задания к запросу выполнены':'Все задания к цели выполнены',psy()?'Завершить запрос «'+esc(qg.title)+'»?':'Цель «'+esc(qg.title)+'» достигнута?','<button data-act="goalq-yes"><b>'+(psy()?'Завершить запрос':'Да, достигнута')+'</b></button><button data-act="goalq-more">Добавить ещё задание</button>',false,'Пока нет')}
   if(sh.type==='img')return imgSheet();
   if(sh.type==='ruledel'){var rdx=find(week(),sh.r);if(!rdx)return '';return actSheet('Убрать из шаблона?',daysLabel(rdx.days)+', '+ruleSub(rdx)+'. Эти дни станут нерабочими, записанные сессии останутся.','<button class="danger" data-act="confirm-ruledel">Убрать</button>')}
-  if(sh.type==='ndsm'){var qc=cl(sh.c),qs=qc&&find(qc.sessions,sh.s);if(!qs)return '';return actSheet('Сессия',fmtS(qs),ndSessMenuItems(qc,qs))}
+  if(sh.type==='ndsm'){var qc=cl(sh.c),qs=qc&&find(qc.sessions,sh.s);if(!qs)return '';return actSheet('Сессия',fmtS(qs)+(isPast(qs)&&!payOf(qc,qs).pkg?'. Оплату отмечаете вы, клиент видит эту отметку.':''),ndSessMenuItems(qc,qs))}
   if(sh.type==='ndcm'){var mc=cl(sh.c);if(!mc)return '';return actSheet(esc(mc.name),'','<button data-act="open-about" data-c="'+mc.id+'">'+ic.pen+'Имя, анкета и данные</button>'+(acc().mode==='coach'?'<button data-act="invite" data-c="'+mc.id+'">'+ic.link+(S.links[mc.id]?'Ссылка-приглашение':'Пригласить в приложение')+'</button>':'')+'<button data-act="every-menu" data-c="'+mc.id+'">'+ic.clock+'Частота встреч</button>'+(mc.archived?'<button data-act="unarch-cl" data-c="'+mc.id+'">'+ic.box+'Вернуть из архива</button>':'<button class="ca-red" data-act="arch-cl" data-c="'+mc.id+'">'+ic.box+'Убрать в архив</button>'))}
   if(sh.type==='avam')return actSheet('Фото профиля','Фото увидит '+(ui.role==='coach'?'каждый ваш клиент':'ваш коуч')+'.','<button data-act="ava-pick">'+ic.camera+'Выбрать или снять фото</button>'+(myAva()?'<button class="ca-red" data-act="ava-del">'+ic.trash+'Удалить фото</button>':''));
   if(sh.type==='crop'&&CROP)return bigSheet('Фото профиля','crop-ok','Готово','<div class="ca-cropwrap"><div class="ca-cropbox"><img src="'+CROP.src+'" style="'+cropStyle(sh)+'" alt="" draggable="false"></div></div>'+
@@ -2008,7 +2023,7 @@ function sheetHtml(){
   if(sh.type==='delgoal'){var gdc=cl(sh.c),gdg=gdc&&find(gdc.goals,sh.g);if(!gdg)return '';return actSheet('Удалить цель?','«'+esc(gdg.title)+'». Оценки клиента удалятся, задания останутся без цели.','<button class="danger" data-act="confirm-delgoal">Удалить</button>',true)}
   if(sh.type==='delnote'){var dnn=find(S.notes,sh.n);return actSheet('Удалить заметку?','Восстановить её не получится.'+(dnn&&dnn.sentAt&&ui.role==='client'?' Коуч тоже перестанет её видеть.':''),'<button class="danger" data-act="confirm-delnote">Удалить</button>',true)}
   if(sh.type==='pkgm'){var mc=cl(sh.c),mp=mc&&find(pkgOf(mc),sh.p);if(!mp)return '';var mu=pkgUse(mc).used[mp.id]||0;
-    return actSheet(esc(pkgName(mp)),'С '+fmtDay(mp.at)+' · прошло '+mu+' из '+mp.n+(mp.price?' · '+rub(mp.price):'')+(mp.paid&&mp.paidAt?'<br>Оплачен '+fmtWhen(mp.paidAt):''),(mp.paid?'<button data-act="pkg-unpaid">'+ic.back+'Отметить неоплаченным</button>':'<button class="bold" data-act="pkg-paid">'+ic.check+'Отметить оплаченным</button>')+'<button class="danger" data-act="pkg-del">'+ic.trash+'Удалить пакет</button>')}
+    return actSheet(esc(pkgName(mp)),'С '+fmtDay(mp.at)+' · прошло '+mu+' из '+mp.n+(mp.price?' · '+rub(mp.price):'')+(mp.paid&&mp.paidAt?'<br>Оплачен '+fmtWhen(mp.paidAt):!mp.paid&&mp.payRem?'<br>Напомнили об оплате '+fmtWhen(mp.payRem):''),(mp.paid?'<button data-act="pkg-unpaid">'+ic.back+'Отметить неоплаченным</button>':'<button class="bold" data-act="pkg-paid">'+ic.check+'Отметить оплаченным</button>'+(remToday(mp)?'':'<button data-act="pay-rem" data-c="'+mc.id+'" data-v="'+mp.id+'">'+ic.bell+'Напомнить об оплате</button>'))+'<button class="danger" data-act="pkg-del">'+ic.trash+'Удалить пакет</button>')}
   var title,content,foot='',extra='';
   if(sh.type==='tar'){title=sh.edit?'Вариант стоимости':'Новый вариант';var tdurs=[],tns=[];for(var tm=15;tm<=240;tm+=15)tdurs.push('<option value="'+tm+'"'+(tm===sh.dur?' selected':'')+'>'+fmtDur(tm)+'</option>');for(var tn=1;tn<=20;tn++)tns.push('<option value="'+tn+'"'+(tn===sh.n?' selected':'')+'>'+(tn===1?'Одна':tn)+'</option>');
     content=field('Сессий','<select class="ca-tin" id="sh-n">'+tns.join('')+'</select>')+field('Длительность','<select class="ca-tin" id="sh-dur">'+tdurs.join('')+'</select>')+
@@ -2151,8 +2166,8 @@ function ndCoachToday(){
   S.clients.forEach(function(c){c.sessions.forEach(function(s){if(st(s)==='cancelled'&&s.was!=='pending'&&s.cby!=='coach'&&new Date(s.date)>now())item(c,'<div class="ca-ndit ca-tap" data-act="open-client" data-c="'+c.id+'" role="button"><b>Отменил(а)</b> · '+fmtS(s)+(s.late?'<div class="ca-sub ca-red">меньше чем за 24 ч</div>':'')+reasonLine(s)+'</div>')})});
   S.clients.forEach(function(c){var u=pkgUse(c);
     payAsk(c,u).forEach(function(s){item(c,'<div class="ca-ndit"><div class="ca-tap" data-act="open-note" data-c="'+c.id+'" data-s="'+s.id+'" role="button"><b>Оплатил(а)?</b> · '+fmtS(s)+(sessPrice(s)?', '+rub(sessPrice(s)):'')+'</div>'+btns('<button class="ca-mini" data-act="pay-no" data-c="'+c.id+'" data-s="'+s.id+'">Пока нет</button><button class="ca-mini pri" data-act="pay-yes" data-c="'+c.id+'" data-s="'+s.id+'">Оплачено</button>')+'</div>')});
-    payDue(c,u).forEach(function(s){item(c,'<div class="ca-ndit"><div class="ca-tap" data-act="open-note" data-c="'+c.id+'" data-s="'+s.id+'" role="button"><b>Ждёт оплаты</b> · '+fmtS(s)+(sessPrice(s)?', '+rub(sessPrice(s)):'')+'</div>'+btns('<button class="ca-mini pri" data-act="pay-yes" data-c="'+c.id+'" data-s="'+s.id+'">Оплачено</button>')+'</div>')});
-    pkgDue(c).forEach(function(p){item(c,'<div class="ca-ndit"><div><b>Ждёт оплаты</b> · '+esc(pkgName(p))+(p.price?', '+rub(p.price):'')+'</div>'+btns('<button class="ca-mini pri" data-act="pkg-paid" data-c="'+c.id+'" data-v="'+p.id+'">Оплачено</button>')+'</div>')})});
+    payDue(c,u).forEach(function(s){item(c,'<div class="ca-ndit"><div class="ca-tap" data-act="open-note" data-c="'+c.id+'" data-s="'+s.id+'" role="button"><b>Ждёт оплаты</b> · '+fmtS(s)+(sessPrice(s)?', '+rub(sessPrice(s)):'')+remSub(s)+'</div>'+btns(remBtn(c,s)+'<button class="ca-mini pri" data-act="pay-yes" data-c="'+c.id+'" data-s="'+s.id+'">Оплачено</button>')+'</div>')});
+    pkgDue(c).forEach(function(p){item(c,'<div class="ca-ndit"><div><b>Ждёт оплаты</b> · '+esc(pkgName(p))+(p.price?', '+rub(p.price):'')+remSub(p)+'</div>'+btns(remBtn(c,null,p)+'<button class="ca-mini pri" data-act="pkg-paid" data-c="'+c.id+'" data-v="'+p.id+'">Оплачено</button>')+'</div>')})});
   offList().forEach(function(u){item(u.c,'<div class="ca-ndit"><div class="ca-tap" data-act="open-note" data-c="'+u.c.id+'" data-s="'+u.s.id+'" role="button"><b>Попала на нерабочее время</b> · '+fmtS(u.s)+'<div class="ca-sub ca-orange">'+offWhy(u.s)+'</div></div>'+offBtns(u.c,u.s)+'</div>')});
   rebookList().forEach(function(x){var g=x.g,c=x.c;
     item(c,'<div class="ca-ndit"><div><b>Пора записать снова</b> · '+(g.ask?'как часто встречаетесь?':EVERY[g.every].toLowerCase())+'</div>'+btns(g.ask?'<button class="ca-mini" data-act="cnb-hide" data-s="'+g.lp.id+'">Позже</button>'+[7,14,28].map(function(v){return '<button class="ca-mini" data-act="every-set" data-c="'+c.id+'" data-v="'+v+'">'+{7:'Неделя',14:'2 недели',28:'Месяц'}[v]+'</button>'}).join('')
@@ -2221,6 +2236,7 @@ function ndClientHome(){
   if(intakeNeeded(c)){var qn=S.intake.questions.length;todo+=group('','<button class="ca-row" data-act="open-intake"><span class="ca-accent">'+svgc(ic.pen,'ca-ico')+'</span><div class="ca-grow"><div class="ca-head">Анкета знакомства</div><div class="ca-sub">'+qn+' '+plural(qn,'вопрос','вопроса','вопросов')+' от коуча до первой встречи</div></div>'+ic.chev+'</button>')}
   c.sessions.filter(function(s){return new Date(s.date)>now()&&waitsClient(s)}).sort(byDate).forEach(function(s){todo+=group('','<div class="ca-ndit" style="padding-left:16px"><div class="ca-tap" data-act="open-csess" data-s="'+s.id+'" role="button"><b>Коуч предлагает время</b>'+newTag(s.id)+'<div class="ca-sub">'+fmtS(s)+' · '+fmtLbl(s)+'</div>'+prepLine(s)+'</div><div class="ca-ndbtns"><button class="ca-mini" data-act="reject-s" data-s="'+s.id+'">Отклонить</button><button class="ca-mini pri" data-act="accept-s" data-s="'+s.id+'">Подтвердить</button></div></div>')});
   clientActions().forEach(function(x){if(x.k==='visit'&&(!nx||x.s.id!==nx.id))todo+=group('',visitCard(x.s));else if(x.k==='next')todo+=group('',nextCard(x.g))});
+  todo+=payRemCards(c);
   if(rqDue(c))todo+=group('',rqCard(c));
   if(todo)body+=ndHead('Для вас')+todo;
   var op=curTasks(c).filter(isOpenT).sort(function(a,b){return String(a.deadline||'9').localeCompare(String(b.deadline||'9'))}).slice(0,3);
@@ -2506,6 +2522,9 @@ function act(a,d){
   case 'tar-edit':var te0=find(prof().prices||[],d.v);if(!te0)return;ui.sheet={type:'tar',id:te0.id,edit:true,n:te0.n,dur:te0.dur,price:te0.price,name:te0.name||''};break;
   case 'del-tar':var tl0=prof().prices||[],ti0=ui.sheet&&ui.sheet.id;prof().prices=tl0.filter(function(t){return t.id!==ti0});put('profile');ui.sheet=null;toast('Вариант удалён');return;
   case 'pay-yes':case 'pay-no':var ps0=c&&find(c.sessions,d.s);if(!ps0)return;var pv0=ps0.paid;setPaid(c,ps0,a==='pay-yes');toast(a==='pay-yes'?'Отмечено: оплачено':'Сессия ждёт оплаты',false,{a:'pay-undo',c:c.id,t:ps0.id,i:pv0==null?'':String(pv0)});return;
+  case 'pay-rem':var rs0=c&&(d.s?find(c.sessions,d.s):find(pkgOf(c),d.v));if(!rs0||rs0.paid)return;ui.sheet=null;if(remToday(rs0))return toast('Сегодня уже напомнили',true);
+    rs0.payRem=isoNow();if(d.s)put('session',rs0,c);else put('client',c);toast('Напоминание отправлено. Клиент увидит его в приложении');return;
+  case 'pay-rem-hide':HID[d.v]=1;lsSet(HID_KEY,HID);break;
   case 'pay-undo':var pu0=c&&find(c.sessions,d.t);if(!pu0)return;setPaid(c,pu0,d.i==='true'?true:d.i==='false'?false:d.i==='free'?'free':null);ui.toast=null;break;
   case 'pay-set':var pz0=c&&find(c.sessions,d.s);if(!pz0)return;var pzv=d.v==='true'?true:d.v==='false'?false:'free';setPaid(c,pz0,pz0.paid===pzv?null:pzv);break;
   case 'new-pkg':if(!c)return;ui.sheet={type:'npkg',c:c.id,n:5,price:'',name:'',at:todayKey(),paid:true};var tp0=tariffs().filter(function(t){return t.n>1})[0];if(tp0){ui.sheet.n=tp0.n;ui.sheet.price=tp0.price;ui.sheet.name=tp0.name||'';ui.sheet.dur=tp0.dur;ui.sheet.tar=tp0.id}break;
@@ -2679,6 +2698,7 @@ function act(a,d){
     if(ev0.k==='t'&&find(ec.tasks,ev0.tid))return push({type:'task',c:ec.id,t:ev0.tid});
     if(ev0.k==='fb'&&(ec.rq||fbOf(ec,null))){ui.rvd=null;return push({type:'review'})}
     if(ev0.k==='g'&&find(ec.goals,ev0.tid))return push({type:'goal',c:ec.id,g:ev0.tid});
+    if(ev0.k==='pk'){ui.tab.client='coach';ui.stack=[];break}
     return toast(ev0.k==='s'?'Этой записи больше нет':'Уже недоступно',true);
   case 'visit-ok':var vm=me(),vs=vm&&find(vm.sessions,d.s);if(!vs)return;vs.visit=isoNow();put('session',vs,vm);toast('Коуч увидит, что вы придёте');return;
   case 'nb-hide':HID['nb-'+d.s]=1;lsSet(HID_KEY,HID);toast('Записаться можно в «Сессиях»');return;
