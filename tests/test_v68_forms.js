@@ -67,7 +67,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   await p.evaluate(() => { const ui = __t.ui(), c = __t.S().clients[0]; ui.sheet = null; ui.stack = [{ type: 'ctask', c: c.id, t: c.tasks[0].id }]; __t.render() });
   await p.fill('#ca-new-step', 'Шаг А'); await p.evaluate(() => __t.toast('x')); ok(await V('ca-new-step') === 'Шаг А', 'new step text survives a redraw');
   await p.click('[data-act="add-step"]'); ok(await V('ca-new-step') === '', 'step field is empty after adding');
-  await p.evaluate(() => { window.__psy = true }); await open({ type: 'ntask' }); await p.fill('#sh-tt', 'моё'); await p.click('[data-act="tpl"][data-v="0"]');
+  await p.evaluate(() => { window.__psy = true }); await open({ type: 'ntask' }); await p.fill('#sh-tt', 'моё'); await p.click('[data-act="tpl"][data-v="d0"]');
   ok(await V('sh-tt') !== 'моё', 'a template replaces the text');
   ok(!errs.length, 'no page errors ' + errs.join('; '));
   await b.close();

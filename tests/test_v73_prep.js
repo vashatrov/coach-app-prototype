@@ -62,6 +62,6 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   await go('client', [{ type: 'notif' }]); await shot('v73-8-notif-client'); await p.click('[data-act="ntf-dl"][data-v="3"]'); r = await rem(); ok(r.some(x => /Письмо руководителю/.test(x)), '3 days ahead');
   await p.evaluate(() => { const c = __t.S().clients[0]; window.__psy = true; c.tasks.push(Object.assign({}, c.tasks[1], { id: 't9' })) }); r = await rem(); ok(/^Срок задания: завтра/.test(r[0]), 'psychologist: no text of the task ' + r[0]);
   await p.click('[data-act="ntf-dl"][data-v="-1"]'); await go('client', [], 'home'); ok(!/Подходит срок|Срок прошёл/.test(await T()), 'switched off');
-  await go('coach', [{ type: 'note', s: 'nx' }]); t = await T(); ok(/Беспокоит: было 5, стало 6/.test(t) && !/коуч/i.test(t), 'psychologist wording');
+  await go('coach', [{ type: 'note', s: 'nx' }]); t = await T(); ok(/Влияние на жизнь: было 5, стало 6/.test(t) && !/коуч/i.test(t), 'psychologist wording');
   ok(!errs.length, 'no page errors ' + errs.join()); await b.close();
 })();
