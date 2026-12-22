@@ -45,14 +45,14 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   // open goal, record mark, change status
   await p.click(`[data-act="open-goal"][data-g="g-a1"]`); await p.waitForTimeout(400);
   t = await txt();
-  ok(t.includes('Самооценка клиента') && t.includes('Задания выполнены'), 'goal view progress');
+  ok(t.includes('по его ощущениям, приблизился к цели') && t.includes('Задания выполнены'), 'goal view progress');
   ok((await p.$$('.ca-cxd')).length >= 2, 'chart has date labels');
   ok(/После сессии/i.test(t), 'goal tasks grouped by session');
   await shot('p6-2-goal');
-  await act('mark-v', '[data-v="1"]'); await act('mark-save');
+  await act('mark-set', '[data-v="7"]');
   a = await anna(); let g1 = a.goals.find(g => g.id === 'g-a1');
   ok(g1.marks.length === 6 && g1.marks[5].v === 7 && g1.marks[5].by === 'coach', 'coach recorded mark 7');
-  await act('mark-v', '[data-v="1"]'); await act('mark-save');
+  await act('mark-set', '[data-v="8"]');
   a = await anna(); g1 = a.goals.find(g => g.id === 'g-a1');
   ok(g1.marks.length === 6 && g1.marks[5].v === 8, 'same-day mark replaced');
   await p.click('[data-input="gdone"]'); await p.waitForTimeout(500);
@@ -70,7 +70,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   await act('sheet-ok');
   a = await anna(); let nt = a.tasks.find(x => x.title === 'Записать аргументы для разговора');
   const lastPastId = a.sessions.filter(s => s.status === 'confirmed' && new Date(s.date) < Date.now()).sort((x, y) => new Date(x.date) - new Date(y.date)).pop().id;
-  ok(nt && nt.goal === 'g-a1' && nt.deadline === '2026-12-20' && nt.sid === lastPastId, 'task created with goal, deadline and last session');
+  ok(nt && nt.goal === 'g-a1' && nt.deadline === '2027-01-20' && nt.sid === lastPastId, 'task created with goal, deadline and last session');
 
   // task view: steps
   await p.click(`[data-act="open-ctask"][data-t="${nt.id}"]`); await p.waitForTimeout(350);
@@ -78,6 +78,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   a = await anna(); nt = a.tasks.find(x => x.id === nt.id);
   ok(nt.steps.length === 2, 'steps added');
   for (const s of nt.steps) { await p.click(`[data-act="step-tog"][data-i="${s.id}"]`); await p.waitForTimeout(300) }
+  await act('taskq-yes'); if (await p.$('[data-act="goalq-yes"]')) await p.click('.ca-act [data-act="close"]');
   a = await anna(); nt = a.tasks.find(x => x.id === nt.id);
   ok(nt.done && nt.steps.every(s => s.done), 'all steps -> task done');
   await shot('p6-3-task');
@@ -119,9 +120,9 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   ok(t.includes('Вернуть баланс работы и отдыха') && t.includes('Задания:'), 'client goals tab');
   await shot('p6-7-client-goals');
   await p.click('[data-act="open-goal"][data-g="g-a2"]'); await p.waitForTimeout(350);
-  t = await txt(); ok(t.includes('Насколько вы ближе?'), 'client goal view');
+  t = await txt(); ok(t.includes('по вашим ощущениям, вы приблизились к цели'), 'client goal view');
   ok(await p.$('[data-act="gstatus"]') !== null, 'client can change status (v14, COACH-117)');
-  await act('mark-v', '[data-v="1"]'); await act('mark-save');
+  await act('mark-set', '[data-v="6"]');
   a = await anna(); ok(a.goals.find(g => g.id === 'g-a2').marks.pop().by === 'client', 'client recorded mark');
   await shot('p6-8-client-goal');
   await act('back');

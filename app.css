@@ -584,3 +584,11 @@ button.ca-step.ca-more{font-size:14px}
 .ca-dlg button.now{color:var(--accent);font-weight:600}
 .ca-dlg button.on{background:var(--accent);color:var(--on-accent);font-weight:600}
 .ca-dlx{display:block;margin:6px auto 0;min-height:44px}
+
+/* v69: score by tapping a number, role choice */
+.ca-scale{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0 6px}
+.ca-scale.p{grid-template-columns:repeat(6,1fr)}
+.ca-scale button{height:44px;border:0;border-radius:12px;background:var(--fill);color:var(--label);font:inherit;font-size:17px;padding:0}
+.ca-scale button.on{background:var(--accent);color:var(--on-accent);font-weight:600}
+.ca-scl{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--sec);margin-bottom:4px}
+.ca-psy .ca-goal>.ca-sub,.ca-psy .ca-goal>.ca-bar{margin-left:0}

@@ -61,16 +61,18 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   const sparks = await p.$$eval('.ca-spark', e => e.length);
   await p.waitForTimeout(300);
   a = await cli('Анна');
-  ok(a.tasks.find(x => x.id === ts.id).done, 'all steps → task done');
+  // v69 (COACH-194): the app asks instead of closing the task by itself
+  ok(!a.tasks.find(x => x.id === ts.id).done && (await txt()).includes('Все шаги готовы'), 'all steps → a question, the task is still open');
+  await p.click('[data-act="taskq-yes"]'); await p.waitForTimeout(300); a = await cli('Анна');
+  ok(a.tasks.find(x => x.id === ts.id).done, 'confirmed → task done');
   ok(sparks >= 18, 'success sparks on last step, ' + sparks);
-  ok((await txt()).includes('Все шаги готовы'), 'toast about steps');
   await shot('p12-3-steps-done');
   // all tasks of a session → celebration
   await p.waitForTimeout(1600);
   a = await cli('Анна');
   const sid = a.tasks.find(x => x.id === ts.id).sid;
   const rest = a.tasks.filter(x => x.sid === sid && !x.done);
-  for (const r of rest) { await p.click(`.ca-check[data-act="toggle"][data-t="${r.id}"]`); await p.waitForTimeout(150) }
+  for (const r of rest) { await p.click(`.ca-check[data-act="toggle"][data-t="${r.id}"]`); await p.waitForTimeout(150); if (await p.$('[data-act="goalq-yes"]')) await p.click('.ca-act [data-act="close"]') }
   await p.waitForSelector('.ca-cele', { timeout: 3000 }).catch(() => {});
   const cele = await p.$eval('.ca-cele', e => e.textContent).catch(() => null);
   ok(cele && cele.includes('Все задания') && cele.includes('выполнены'), 'session celebration: ' + cele);

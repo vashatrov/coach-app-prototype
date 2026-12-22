@@ -1,4 +1,4 @@
-// v60 (P-3, COACH-197): in a psychologist cabinet «Большие цели» read as «Запросы», statuses «В работе / Стало лучше / Отложен»,
+// v60 (P-3, COACH-197): in a psychologist cabinet «Большие цели» read as «Запросы», one button «Завершить запрос» (v69),
 // «Насколько беспокоит» 0–10 instead of «насколько ближе» 1–10, no task progress bars on requests. Demo data, psy() forced on.
 const { chromium } = require('playwright');
 const SHOT = (process.env.SHOT || __dirname) + '/';
@@ -15,7 +15,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   // pure text pass
   const t = await p.evaluate(() => { const psyText = __t.psyText; return [psyText('Большие цели'), psyText('Цель достигнута: «X»'), psyText('В работе уже 3 цели. Лучше не больше трёх'), psyText('Запросы на запись · 2'), psyText('Добавить большую цель'), psyText('Архив целей'), psyText('Цель отложена'), psyText('⁣Цель⁣ коуч')] });
   ok(t[0] === 'Запросы', 'Большие цели → Запросы');
-  ok(t[1] === 'Стало лучше: «X»', 'event text: ' + t[1]);
+  ok(t[1] === 'Запрос завершён: «X»', 'event text: ' + t[1]);
   ok(t[2] === 'В работе уже 3 запроса. Лучше не больше трёх', 'plural: ' + t[2]);
   ok(t[3] === 'Заявки на запись · 2', 'booking requests → Заявки');
   ok(t[4] === 'Добавить запрос' && t[5] === 'Архив запросов' && t[6] === 'Запрос отложен', 'phrases: ' + t.slice(4, 7).join(' | '));
@@ -35,18 +35,20 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   await p.evaluate(() => { const S = __t.S(), ui = __t.ui(); const c = S.clients.find(x => x.goals && x.goals.some(g => !g.arch)); const g = c.goals.find(g => !g.arch); ui.stack.push({ type: 'goal', c: c.id, g: g.id }); __t.render() });
   await p.waitForTimeout(300);
   const gv = await p.innerText('#ca-app');
-  ok(/Запрос/i.test(gv) && /Стало лучше/.test(gv) && /Беспокоит сейчас/.test(gv) && !/цел[ьией]/i.test(gv), 'request screen wording');
+  ok(/Запрос/i.test(gv) && /Завершить запрос/.test(gv) && !/Стало лучше|Отложить/.test(gv) && /Насколько это беспокоит клиента сейчас/.test(gv) && !/цел[ьией]/i.test(gv), 'request screen wording');
   ok(!/ближе/.test(gv), 'no «насколько ближе»');
-  for (let i = 0; i < 12; i++) { const m = await p.$('[data-act="mark-v"][data-v="-1"]:not([disabled])'); if (!m) break; await m.click() }
-  ok(/Беспокоит сейчас 0 из 10/.test(await p.innerText('#ca-app')), 'scale goes down to 0');
-  await p.click('[data-act="mark-save"]'); await p.waitForTimeout(200);
-  ok(/Оценка записана: 0 из 10/.test(await p.innerText('#ca-app')), 'mark 0 saved');
+  await p.click('[data-act="mark-set"][data-v="0"]'); await p.waitForTimeout(200);
+  ok(/Оценка записана: 0 из 10/.test(await p.innerText('#ca-app')), 'a tap on 0 saves the mark at once');
   await p.screenshot({ path: SHOT + 'v60-2-psy-request.png' });
   // the client of a psychologist sees the status but cannot change it
   await p.evaluate(() => { const ui = __t.ui(); ui.role = 'client'; __t.render() });
   await p.waitForTimeout(200);
   const cv = await p.innerText('#ca-app');
-  ok(!(await p.$('[data-input="gdone"]')) && !(await p.$('[data-act="gstatus"]')) && /Статус запроса отмечает психолог/.test(cv), 'client: status read-only');
+ok(!(await p.$('[data-act="goal-done"]')) && !(await p.$('[data-act="gstatus"]')) && /Завершает запрос психолог/.test(cv), 'client: cannot finish the request');
+  // v69 (COACH-207): one button instead of statuses
+  await p.evaluate(() => { __t.ui().role = 'coach'; __t.render() }); await p.click('[data-act="goal-done"]'); await p.waitForTimeout(300);
+  ok(/Запрос завершён/.test(await p.innerText('#ca-app')) && await p.evaluate(() => { const u = __t.ui().stack.slice(-1)[0]; return __t.S().clients.find(c => c.id === u.c).goals.find(g => g.id === u.g).status }) === 'done', 'request finished');
+  await p.click('[data-act="goal-done"]'); await p.waitForTimeout(200); ok(/Завершить запрос/.test(await p.innerText('#ca-app')), 'and returned to work');
   ok(!errs.length, 'no page errors ' + errs.join('; '));
   await b.close();
 })();

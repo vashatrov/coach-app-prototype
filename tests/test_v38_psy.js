@@ -71,7 +71,7 @@ async function handle(r) {
     sheet: async () => (await p.evaluate(() => (document.querySelector('.ca-ov') || {}).textContent || '')).replace(/ /g, ' '),
     A: async () => p.evaluate(() => JSON.parse(localStorage.getItem('coachapp-accounts-v1')) || { list: [], cur: 'demo' }),
     AU: async () => p.evaluate(() => JSON.parse(localStorage.getItem('coachapp-auth-v1'))),
-    prof: async () => { await p.click('[data-act="tab"][data-v="settings"]'); await p.waitForTimeout(400) },
+    prof: async () => { await p.evaluate(() => { const x = document.querySelector('.ca-ov .ca-sheetbar [data-act="close"]'); if (x) x.click() }); await p.waitForTimeout(200); await p.click('[data-act="tab"][data-v="settings"]'); await p.waitForTimeout(400) },
   });
   const noCoach = s => !/[Кк]оуч/.test(s);
 
@@ -82,7 +82,7 @@ async function handle(r) {
   const kcode = Object.keys(spaces).find(c => c[0] === 'k');
   ok(!!kcode, 'coach cabinet created');
   await h1.prof(); let t = await h1.txt();
-  ok(t.includes('Открыть кабинет психолога'), 'coach profile offers a psychologist cabinet');
+  ok(t.includes('Создать аккаунт психолога'), 'coach profile offers a psychologist cabinet');
   ok(!t.includes('Я психолог'), 'no role switch yet');
 
   // 2. open the psychologist cabinet
@@ -95,7 +95,7 @@ async function handle(r) {
   ok(await c1.evaluate(() => document.getElementById('ca-app').classList.contains('ca-psy')), 'psychologist colour class on');
   await h1.prof(); t = await h1.txt();
   ok(t.includes('Психолог') && t.includes('Я коуч') && t.includes('Я психолог'), 'profile: role pill Психолог and switch коуч / психолог');
-  ok(!t.includes('Открыть кабинет психолога'), 'no second psychologist cabinet offered');
+  ok(!t.includes('Создать аккаунт психолога'), 'no second psychologist cabinet offered');
   const rest = t.replace('Я коуч', '');
   ok(noCoach(rest), 'no «коуч» left in the psychologist profile' + (noCoach(rest) ? '' : ': ' + (rest.match(/.{20}[Кк]оуч.{20}/) || [])[0]));
   ok(t.includes('работа с психологом') || true, 'intake text');
