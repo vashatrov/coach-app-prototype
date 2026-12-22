@@ -207,7 +207,7 @@ ok(await x4.$eval('#ca-rst', e => e.disabled && /через [01]:\d\d/.test(e.te
   const ctxW = await b.newContext({ viewport: { width: 390, height: 844 } }); await ctxW.addInitScript(() => localStorage.setItem('coachapp-welcome-test', '1'));
   const xw = await open('', ctxW); const hw = H(xw);
   t = await hw.txt(); ok(t.includes('Вход') && !!(await xw.$('.ca-welcome #sh-email')) && !(await xw.$('.ca-tabbar')), 'new device opens the sign-in screen, not the demo');
-  ok(t.includes('Я коуч: создать кабинет') && t.includes('ссылку-приглашение') && !t.includes('Посмотреть демо') && !(await xw.$('[data-act="w-demo"]')), 'start screen: create cabinet, client hint, no demo');
+  ok(t.includes('Я коуч') && t.includes('Я психолог') && t.includes('Я клиент') && !t.includes('Посмотреть демо') && !(await xw.$('[data-act="w-demo"]')), 'start screen: create cabinet, client hint, no demo');
   await xw.fill('#sh-pw', 'secret9'); await hw.act('pw-eye', '[data-v="sh-pw"]');
   ok(await xw.$eval('#sh-pw', e => e.type) === 'text' && await xw.$eval('[data-act="pw-eye"]', e => e.getAttribute('aria-pressed')) === 'true', 'eye shows the password');
   await hw.act('pw-eye', '[data-v="sh-pw"]'); ok(await xw.$eval('#sh-pw', e => e.type) === 'password', 'eye hides it again');
@@ -246,7 +246,7 @@ ok(await x4.$eval('#ca-rst', e => e.disabled && /через [01]:\d\d/.test(e.te
   // an account without any cabinet is asked to create one instead of seeing the demo
   CONFIRM = false; users['empty@test.ru'] = { id: 'u' + (nid++), pw: 'empty55', meta: {} };
   const xe = await open(); const he = H(xe); await he.prof(); await he.act('login'); await xe.fill('#sh-email', 'empty@test.ru'); await xe.fill('#sh-pw', 'empty55'); await he.ok_(); await xe.waitForTimeout(600);
-  ok((await he.sheet()).includes('кабинет') && !!(await xe.$('#sh-name')), 'sign-in without a cabinet offers to create one');
+  ok((await he.sheet()).includes('пустой аккаунт') && !!(await xe.$('#sh-name')), 'sign-in without a cabinet offers to create one');
 
   // 13. no demo without an account; a signed-in user can look at the demo and leave it; sign-out leads to the start screen
   { const cw = await seeded({ 'coachapp-welcome-test': '1' }); const xd = await open('', cw); const hd = H(xd);

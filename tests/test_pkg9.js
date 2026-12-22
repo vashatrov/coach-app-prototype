@@ -61,6 +61,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   let tk = (await cli('Анна')).tasks.find(x => x.title.startsWith('Подготовить вопрос'));
   ok(tk.steps.filter(s => s.done).length === 2 && !tk.done, 'step saved');
   await p.click('.ca-step [data-act="step-tog"]:not(.on)'); await p.waitForTimeout(350);
+  await p.click('[data-act="taskq-yes"]'); await p.waitForTimeout(400);
   tk = (await cli('Анна')).tasks.find(x => x.title.startsWith('Подготовить вопрос'));
   ok(tk.done, 'all steps → task done');
   ok(await p.$eval('[data-act="open-ctask"]:has-text("Подготовить вопрос") .ca-grow > div', e => e.classList.contains('ca-done')), 'done task stays in place, struck through');

@@ -571,3 +571,24 @@ button.ca-step.ca-more{font-size:14px}
 .ca-ndava{position:relative}
 .ca-ndgear{position:absolute;right:0;bottom:0;width:18px;height:18px;border-radius:50%;background:var(--card);color:var(--sec);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 1.5px var(--bg)}
 .ca-ndgear svg{width:13px;height:13px}
+
+/* v68: deadline calendar */
+.ca-dlb.none{color:var(--sec)!important}
+.ca-dlcal{display:block!important;padding:4px 12px 12px}
+.ca-dlh{display:flex;align-items:center;justify-content:space-between}
+.ca-dlh .ca-link{min-width:44px;height:44px;font-size:26px;line-height:1}
+.ca-dlh .ca-link:disabled,.ca-dlg button:disabled{opacity:.3}
+.ca-dlg{display:grid;grid-template-columns:repeat(7,1fr);justify-items:center}
+.ca-dlg i{font-style:normal;font-size:12px;color:var(--sec);padding:4px 0}
+.ca-dlg button{width:40px;height:40px;border:0;border-radius:50%;background:none;color:var(--label);font:inherit;font-size:17px;padding:0}
+.ca-dlg button.now{color:var(--accent);font-weight:600}
+.ca-dlg button.on{background:var(--accent);color:var(--on-accent);font-weight:600}
+.ca-dlx{display:block;margin:6px auto 0;min-height:44px}
+
+/* v69: score by tapping a number, role choice */
+.ca-scale{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0 6px}
+.ca-scale.p{grid-template-columns:repeat(6,1fr)}
+.ca-scale button{height:44px;border:0;border-radius:12px;background:var(--fill);color:var(--label);font:inherit;font-size:17px;padding:0}
+.ca-scale button.on{background:var(--accent);color:var(--on-accent);font-weight:600}
+.ca-scl{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--sec);margin-bottom:4px}
+.ca-psy .ca-goal>.ca-sub,.ca-psy .ca-goal>.ca-bar{margin-left:0}

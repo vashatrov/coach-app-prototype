@@ -79,10 +79,10 @@ async function handle(r) {
 
   // 1. coach: cabinet, two clients, invitations with a ready message
   const c1 = await open(); const h1 = H(c1);
-  ok(await c1.$('#sh-inv') !== null, 'sign-in screen has the field «Ссылка или код от коуча»');
+  await btn(c1, 'w-client'); ok(await c1.$('.ca-ov #sh-inv') !== null, '«Я клиент» opens the field for the invitation'); await btn(c1, 'close');
   await h1.act('new-space'); await c1.fill('#sh-name', 'Мария Коуч'); await c1.fill('.ca-ov #sh-email', 'maria@test.ru'); await c1.fill('.ca-ov #sh-pw', 'secret1'); await h1.ok_();
   const kcode = Object.keys(spaces).find(c => c[0] === 'k'); ok(kcode && spaces[kcode].owner, 'coach cabinet created');
-  const inv = async (name) => { await btn(c1, 'add-client'); await c1.waitForTimeout(400); await c1.fill('#sh-name', name); await h1.ok_();
+  const inv = async (name) => { await btn(c1, 'add-client'); await c1.waitForTimeout(400); await c1.fill('#sh-name', name); await h1.ok_(); await c1.waitForTimeout(500);
     let l = await c1.evaluate(() => (document.getElementById('sh-link') || {}).value || '');
     if (!l) { const cid = Object.values(items[kcode]).find(r => r.kind === 'client' && r.data.name === name).id; await btn(c1, 'invite', { c: cid }); await c1.waitForTimeout(600); l = await c1.evaluate(() => (document.getElementById('sh-link') || {}).value || '') }
     return l };
@@ -94,9 +94,19 @@ async function handle(r) {
   const link2 = await inv('Борис Клиент'); const code2 = (link2.match(/join=(\w+)/) || [])[1]; ok(!!code2 && code2 !== code1, 'invite 2 created');
   await btn(c1, 'close'); await c1.waitForTimeout(300);
 
+  // v69: psychologist signs up from the start screen
+  const q1 = await open(); const hq = H(q1); await q1.screenshot({ path: SHOT + 'v69-1-welcome.png' }); await btn(q1, 'new-space', { v: 'psy' });
+  ok(/аккаунт психолога/.test(await hq.sheet()), '«Я психолог» opens the psychologist sign-up');
+  await q1.fill('.ca-ov #sh-name', 'Павел Психолог'); await q1.fill('.ca-ov #sh-email', 'pavel@test.ru'); await q1.fill('.ca-ov #sh-pw', 'secret2'); await hq.ok_(); await q1.waitForTimeout(700);
+  const pc = Object.keys(spaces).find(c => c[0] === 'p'); ok(pc && spaces[pc].owner === users['pavel@test.ru'].id && items[pc].profile.data.prof.spec === 'psy', 'psychologist account created from scratch');
+  ok(await q1.evaluate(() => document.getElementById('ca-app').classList.contains('ca-psy')), 'psychologist mode is on');
+  await btn(q1, 'add-client'); await q1.waitForTimeout(300); await q1.fill('#sh-name', 'Ольга Новая'); await hq.ok_(); await q1.waitForTimeout(700);
+  ok(/Клиент добавлен/.test(await hq.sheet()) && /join=c/.test(await q1.$eval('#sh-link', e => e.value)), 'the invitation link is shown right after adding a client');
+  await q1.screenshot({ path: SHOT + 'v69-3-invite.png' });
+
   // 2. client on a new device (e.g. the home-screen app): pastes the link on «Вход»
   const k1 = await open(); const hk = H(k1);
-  await k1.fill('#sh-inv', 'привет'); await hk.act('inv-open'); ok(/Не похоже на ссылку/.test(await hk.toast()), 'garbage is refused with a hint');
+  await btn(k1, 'w-client'); await k1.screenshot({ path: SHOT + 'v69-2-client.png' }); await k1.fill('#sh-inv', 'привет'); await hk.act('inv-open'); ok(/Не похоже на ссылку/.test(await hk.toast()), 'garbage is refused with a hint');
   await k1.fill('#sh-inv', 'Вот ссылка: ' + link1); await hk.act('inv-open'); await k1.waitForTimeout(400);
   let sh = await hk.sheet(); ok(/Регистрация/.test(sh) && /Анна, коуч Мария Коуч приглашает/.test(sh), 'pasted link opens registration with the invitation: ' + sh.slice(0, 120));
   ok(!(await hk.A()).list.some(x => x.ccode === code1), 'nothing opened before registration');
@@ -111,8 +121,8 @@ async function handle(r) {
   ok(/Регистрация/.test(await h3.sheet()) && /Борис/.test(await h3.sheet()), 'invitation link opens registration first');
   await k3.screenshot({ path: SHOT + 'v65-1-register.png' });
   await btn(k3, 'close'); await k3.waitForTimeout(300);
-  ok(!(await h3.A()).list.some(x => x.ccode === code2) && await k3.$('#sh-inv') !== null, 'after «Отмена» no cabinet, back on «Вход»');
-  await k3.fill('#sh-inv', '  ' + code2.toUpperCase() + ' '); await h3.act('inv-open'); await k3.waitForTimeout(300);
+  ok(!(await h3.A()).list.some(x => x.ccode === code2) && await k3.$('[data-act="w-client"]') !== null, 'after «Отмена» no cabinet, back on «Вход»');
+  await btn(k3, 'w-client'); await k3.fill('#sh-inv', '  ' + code2.toUpperCase() + ' '); await h3.act('inv-open'); await k3.waitForTimeout(300);
   ok(/Борис/.test(await h3.sheet()), 'bare code (upper case, spaces) works too');
 
   // 4. home-screen app: plain sign-in finds the cabinet
@@ -137,7 +147,7 @@ async function handle(r) {
 
   // 7. a signed-in user adds a cabinet by link from «Кто в приложении»
   await btn(k1, 'me'); await k1.waitForTimeout(400);
-  ok(await k1.$('[data-act="add-inv"]') !== null, '«Добавить кабинет по ссылке от коуча» in the cabinet list');
+  ok(await k1.$('[data-act="add-inv"]') !== null, '«Добавить специалиста по приглашению» in the cabinet list');
   await H(k1).act('add-inv'); await k1.fill('.ca-ov #sh-inv', link2); await k1.screenshot({ path: SHOT + 'v65-4-addinv.png' });
   ok(!errs.length, 'no page errors ' + errs.join(' | '));
   await b.close();
