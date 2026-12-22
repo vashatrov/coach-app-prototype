@@ -2,7 +2,7 @@
 
 Веб-прототип приложения для коучей и клиентов. Только тестовые данные.
 
-Страница: https://shatrovphoto.ru/coach-app-demo
+Страница: https://shatrovphoto.ru/coach-app (старый адрес /coach-app-demo переадресует сюда)
 
 - `app.css` — стили
 - `app.js` — весь код приложения
