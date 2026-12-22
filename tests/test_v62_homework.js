@@ -15,11 +15,11 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   const cid = await anna();
   // coach: no templates
   await p.evaluate(c => { const ui = __t.ui(); ui.sheet = { type: 'ntask', c }; __t.render() }, cid);
-  ok(!(await p.$('[data-act="tpl"]')), 'coach: no templates');
+  ok(!(await p.$('[data-act="tpl"]')), 'coach: no ready templates');
   await p.evaluate(() => { window.__psy = true; __t.render() });
   ok(await p.$$eval('[data-act="tpl"]', l => l.length) === 5, 'psy: 5 templates');
   ok(/Новое домашнее задание/.test(await p.innerText('#ca-app')), 'sheet title');
-  await p.click('[data-act="tpl"][data-v="0"]');
+  await p.click('[data-act="tpl"][data-v="d0"]');
   ok((await p.inputValue('#sh-tt')) === 'Вести дневник самонаблюдения' && !!(await p.$('#sh-dn')), 'diary template fills title and days');
   await p.selectOption('#sh-dn', '3');
   await p.waitForTimeout(600); await p.screenshot({ path: SHOT + 'v62-1-templates.png' });
