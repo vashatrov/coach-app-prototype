@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v71 · 22 декабря 2026';
+var VERSION='v72 · 22 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -440,6 +440,45 @@ function offAfter(before,msg){var n=offList().length;if(n>before){ui.sheet=null;
 /* v67 (pkg 22, COACH-176): app feedback goes to ca_app_feedback and on to the Notion board (schema v20) */
 function platLbl(){var u=navigator.userAgent||'',d=/iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Android/.test(u)?'Android':/Macintosh|Mac OS/.test(u)?'Mac':/Windows/.test(u)?'Windows':/Linux/.test(u)?'Linux':'другое';
   var pwa=false;try{pwa=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}catch(e){}return 'веб, '+d+(pwa?', с экрана «Домой»':'')}
+/* v72 (pkg 24, COACH-165): the same feedback by voice, up to 3 minutes, no transcript (schema v22). VR = the recording in progress */
+var VR=null,VR_MAX=180;
+function vrCan(){return !!(window.MediaRecorder&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)}
+function vrMime(){var l=['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'];for(var i=0;i<l.length;i++){try{if(MediaRecorder.isTypeSupported(l[i]))return l[i]}catch(e){}}return ''}
+function vrTime(n){return Math.floor(n/60)+':'+pad(n%60)}
+function vrSec(v){return Math.min(VR_MAX,Math.max(1,Math.round((Date.now()-v.t0)/1000)))}
+function vrFree(v){clearInterval(v.iv);v.st.getTracks().forEach(function(t){t.stop()})}
+function vrDrop(){var v=VR;if(!v)return;VR=null;v.drop=true;try{v.mr.stop()}catch(e){}vrFree(v)}
+function vrStop(){var v=VR;if(!v||v.end)return;v.end=vrSec(v);try{v.mr.stop()}catch(e){vrDrop();render()}}
+function vrStart(sh){if(VR||sh.vask)return;sh.vask=true;
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){sh.vask=false;
+    if(ui.sheet!==sh){st.getTracks().forEach(function(t){t.stop()});return}
+    var m=vrMime(),mr,o={audioBitsPerSecond:32000};if(m)o.mimeType=m;
+    try{mr=new MediaRecorder(st,o)}catch(e){st.getTracks().forEach(function(t){t.stop()});return toast('На этом устройстве запись не работает. Напишите текстом',true)}
+    var v=VR={sh:sh,st:st,mr:mr,ch:[],t0:Date.now()};
+    mr.ondataavailable=function(e){if(e.data&&e.data.size)v.ch.push(e.data)};
+    mr.onstop=function(){var sec=v.end||vrSec(v);vrFree(v);if(VR===v)VR=null;if(v.drop||ui.sheet!==sh)return;
+      var bl=new Blob(v.ch,{type:mr.mimeType||m||'audio/mp4'}),fr=new FileReader();
+      fr.onload=function(){var u=String(fr.result),i=u.indexOf(';base64,'),ty=(u.slice(5,i<0?5:i).split(';')[0]||'').replace('video/','audio/').replace('x-m4a','mp4');
+        if(i<0||bl.size<500){render();return toast('Запись не получилась. Попробуйте ещё раз',true)}
+        sh.aud='data:'+ty+u.slice(i);sh.asec=sec;sh.dirty=true;render()};
+      fr.onerror=function(){render();toast('Запись не получилась. Попробуйте ещё раз',true)};fr.readAsDataURL(bl)};
+    mr.start(1000);
+    v.iv=setInterval(function(){if(VR!==v)return clearInterval(v.iv);var n=vrSec(v),e=document.getElementById('ca-vrt');if(e)e.textContent=vrTime(n)+' из '+vrTime(VR_MAX);if(n>=VR_MAX)vrStop()},250);render()},
+  function(e){sh.vask=false;toast(e&&/NotAllowed|Security/.test(e.name)?'Нет доступа к микрофону. Разрешите его в настройках браузера или напишите текстом':'Микрофон не найден. Напишите текстом',true)})}
+function vrRow(sh){
+  if(!vrCan())return '';
+  if(!AU)return '<div class="ca-row ca-sub" style="margin:0">Голосом можно после входа в аккаунт</div>';
+  if(VR&&VR.sh===sh)return '<div class="ca-row"><i class="ca-vrdot"></i><div class="ca-grow">Идёт запись<div class="ca-sub" id="ca-vrt">'+vrTime(vrSec(VR))+' из '+vrTime(VR_MAX)+'</div></div><button class="ca-mini pri" data-act="vr-stop">Стоп</button></div>';
+  if(sh.aud)return '<div class="ca-row" style="flex-wrap:wrap"><div class="ca-grow">Запись, '+vrTime(sh.asec)+'</div><button class="ca-mini" data-act="vr-del">Удалить</button><audio class="ca-vra" controls preload="metadata" src="'+esc(sh.aud)+'"></audio></div>';
+  return '<button class="ca-row ca-accent" data-act="vr-start"><span style="width:22px">'+svgc(ic.mic,'ca-ico')+'</span><div class="ca-grow">Записать голосом</div><span class="ca-val">до 3 минут</span></button>'}
+/* the link «Прослушать» from the Notion card: #voice=<key> */
+function voicePage(tok){var app=document.getElementById('ca-app');
+  function show(h){app.innerHTML='<div class="ca-scroll" style="padding:48px 0 24px">'+h+'</div>'}
+  show('<div class="ca-empty">Загружаю запись…</div>');
+  rpc('ca_app_feedback_audio',{p_token:tok}).then(function(x){
+    if(!x||!/^data:audio\/[a-z0-9]+;base64,/.test(x.audio||''))return show('<div class="ca-empty">'+ic.mic+'<b>Записи нет</b>Ссылка неверная, или запись уже удалили.</div>');
+    show(group('Отзыв о приложении голосом','<div class="ca-row" style="flex-wrap:wrap"><div class="ca-grow"><div class="ca-head">'+({coach:'Коуч',client:'Клиент',psy:'Психолог'}[x.role]||'Пользователь')+' · '+vrTime(Number(x.sec)||0)+'</div><div class="ca-sub">'+fmtWhen(x.at)+' · запись №'+Number(x.id)+'</div></div><audio class="ca-vra" controls preload="metadata" src="'+esc(x.audio)+'"></audio></div>'+(x.body?'<div class="ca-row" style="display:block;line-height:1.4;white-space:pre-wrap">'+esc(x.body)+'</div>':''),'Имя автора есть в карточке Notion. Не пересылайте ссылку: по ней запись откроет любой.'))},
+  function(){show('<div class="ca-empty">'+ic.warn+'<b>Не удалось загрузить</b>Проверьте интернет или VPN и обновите страницу.</div>')})}
 function ruleSync(sh){if(!sh||!sh.groups)return;sh.groups.forEach(function(g,i){var f=fld('sh-from-'+i);if(!f)return;g.from=val('sh-from-'+i);g.to=val('sh-to-'+i);g.bf=val('sh-bf-'+i);g.bt=val('sh-bt-'+i)})}
 function ruleSub(r){return r.from+'–'+r.to+(r.brk&&r.brk.from?' · перерыв '+r.brk.from+'–'+r.brk.to:'')}
 function lastPast(c){var l=c.sessions.filter(isPast).sort(byDate);return l.length?l[l.length-1]:null}
@@ -710,6 +749,7 @@ var ic={
  off:I('<circle cx="12" cy="12" r="9.5" stroke-width="1.6"/>'),
  trash:I('<path d="M4 7h16M9.5 7V4.5h5V7M6 7l1 13.5h10L18 7"/>'),
  target:I('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>'),
+ mic:I('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>'),
  pen:I('<path d="M4 20h4L19 9l-4-4L4 16z"/>'),
  check:I('<path d="m5 12.5 4.5 4.5L19 7.5" stroke-width="2.4"/>'),
  warn:I('<circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v5.5M12 16.5v.01" stroke-width="2.2"/>'),
@@ -2135,8 +2175,8 @@ function sheetHtml(){
       '<div class="ca-row"><textarea class="ca-ta" id="sh-rsn" maxlength="300" placeholder="Причина для клиента, например: я в отпуске до 10 января">'+esc(sh.rsn||'')+'</textarea></div>';
     foot='Клиент получит предложение нового времени и подтвердит или отклонит его. Пока он не ответил, сессия на главной помечена «Ждёт клиента».'}
   else if(sh.type==='appfb'){title='Отзыв о приложении';sh.edit=true;
-    content='<div class="ca-row"><textarea class="ca-ta" id="sh-afb" maxlength="4000" rows="6" placeholder="Например: не нашла, где поставить отпуск; хочется напоминание клиенту за день">'+esc(sh.text||'')+'</textarea></div>';
-    foot='Вместе с текстом уйдут ваша роль ('+(psy()?'психолог':ui.role==='coach'?'коуч':'клиент')+'), имя, версия приложения ('+esc(VERSION.split(' · ')[0])+') и устройство: '+esc(platLbl())+'. Отзыв прочитают разработчики приложения.'}
+    content='<div class="ca-row"><textarea class="ca-ta" id="sh-afb" maxlength="4000" rows="6" placeholder="Например: не нашла, где поставить отпуск; хочется напоминание клиенту за день">'+esc(sh.text||'')+'</textarea></div>'+vrRow(sh);
+    foot=(vrCan()&&AU?'Можно написать, записать голосом или и то и другое. ':'')+'Вместе с отзывом уйдут ваша роль ('+(psy()?'психолог':ui.role==='coach'?'коуч':'клиент')+'), имя, версия приложения ('+esc(VERSION.split(' · ')[0])+') и устройство: '+esc(platLbl())+'. Отзыв получат только разработчики приложения.'}
   else if(sh.type==='offcancel'){var occ0=cl(sh.c),ocs0=occ0&&find(occ0.sessions,sh.s);if(!ocs0)return '';title='Отменить сессию';sh.edit=true;
     content='<div class="ca-row"><div class="ca-grow"><div>'+esc(occ0.name)+'</div><div class="ca-sub">'+fmtS(ocs0)+'</div></div></div>'+
       '<div class="ca-row"><textarea class="ca-ta" id="sh-rsn" maxlength="300" placeholder="Причина для клиента, например: я в отпуске, давайте найдём другое время"></textarea></div>';
@@ -2264,6 +2304,7 @@ var lastKey='',scrollMem={},deferred=false;
 function editing(){var el=document.activeElement;return el&&(el.tagName==='TEXTAREA'||el.tagName==='SELECT'||(el.tagName==='INPUT'&&el.type!=='checkbox'))&&document.getElementById('ca-root').contains(el)}
 function safeRender(){if(editing()||formOpen()){deferred=true;return}render()}
 function render(){
+  if(VR&&ui.sheet!==VR.sh)vrDrop();
   if(ui.role==='client'&&S&&!S.loading&&psy())diarySync(me());
   var app=document.getElementById('ca-app');if(!app)return;deferred=false;
   if(welcomeOn()){var wv={},ov0={},osh=ui.sheet;Array.prototype.forEach.call(app.querySelectorAll('.ca-welcome input[id^="sh-"]'),function(e){wv[e.id]=e.value});Array.prototype.forEach.call(app.querySelectorAll('.ca-ov input[id^="sh-"]'),function(e){ov0[e.id]=e.value});
@@ -2712,6 +2753,9 @@ function act(a,d){
   case 'maxm':S.settings.maxM=Math.max(0,Math.min(720,maxM()+30*Number(d.v)));put('profile');break;
   case 'buf':S.settings.buffer=Math.max(0,Math.min(60,S.settings.buffer+15*Number(d.v)));put('profile');break;
   case 'open-calset':ui.sheet=null;push({type:'calset'});return;
+  case 'vr-start':if(ui.sheet&&ui.sheet.type==='appfb'&&!ui.sheet.busy)vrStart(ui.sheet);return;
+  case 'vr-stop':vrStop();return;
+  case 'vr-del':if(!ui.sheet||ui.sheet.busy)return;ui.sheet.aud=null;break;
   case 'app-fb':ui.sheet={type:'appfb',text:''};break;
   case 'focus-rules':var fr0=document.getElementById('ca-prules');if(fr0){fr0.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(function(){try{fr0.focus({preventScroll:true})}catch(e){}},350)}return;
   case 'open-offwork':ui.sheet=null;push({type:'offwork'});return;
@@ -2821,10 +2865,12 @@ function sheetOk(){
   }
   if(sh.type==='client'){var nm=val('sh-name');if(!nm)return;var nc={id:uid(),name:nm,goals:[],tasks:[],sessions:[]};S.clients.push(nc);put('client',nc);if(acc().mode!=='coach'){ui.sheet=null;toast('Клиент добавлен');return}
     var iw=ui.sheet={type:'invite',fresh:true,wait:true,link:'',name:first(nm)};render();flush();idle(function(){inviteFor(nc,iw)});return}
-  if(sh.type==='appfb'){var ftx=String((fld('sh-afb')||{}).value||'').trim();sh.text=ftx;if(ftx.length<2)return toast('Напишите пару слов',true);
+  if(sh.type==='appfb'){var ftx=String((fld('sh-afb')||{}).value||'').trim();sh.text=ftx;if(VR)return toast('Сначала остановите запись',true);if(ftx.length<2&&!sh.aud)return toast(AU&&vrCan()?'Напишите пару слов или запишите голосом':'Напишите пару слов',true);
+    if(sh.aud&&sh.aud.length>3900000)return toast('Запись слишком большая. Запишите короче',true);
     sh.busy=true;render();
-    rpc('ca_app_feedback',{p_role:psy()?'psy':ui.role,p_name:whoName()||'',p_body:ftx,p_version:VERSION,p_platform:platLbl()}).then(function(){if(ui.sheet===sh)ui.sheet=null;toast('Спасибо! Отзыв отправлен')},
-      function(er){sh.busy=false;toast(/rate limit/.test(er.message)?'Слишком много отзывов подряд. Попробуйте через 10 минут':'Не удалось отправить. Проверьте интернет и попробуйте ещё раз',true)});return}
+    var fbp={p_role:psy()?'psy':ui.role,p_name:whoName()||'',p_body:ftx,p_version:VERSION,p_platform:platLbl()};if(sh.aud){fbp.p_audio=sh.aud;fbp.p_sec=sh.asec}
+    rpc(sh.aud?'ca_app_feedback_voice':'ca_app_feedback',fbp).then(function(){if(ui.sheet===sh)ui.sheet=null;toast('Спасибо! Отзыв отправлен')},
+      function(er){sh.busy=false;toast(/rate limit/.test(er.message)?'Слишком много отзывов подряд. Попробуйте через 10 минут':/sign in first/.test(er.message)?'Чтобы отправить голос, войдите в аккаунт':/storage full/.test(er.message)?'Голосовые сейчас не принимаются. Напишите текстом':'Не удалось отправить. Проверьте интернет и попробуйте ещё раз',true)});return}
   if(sh.type==='offcancel'){var occ=cl(sh.c),ocs=occ&&find(occ.sessions,sh.s);ui.sheet=null;if(!ocs)return render();
     ocs.was=st(ocs);ocs.status='cancelled';ocs.cby='coach';ocs.late=false;ocs.keep=false;ocs.reason=String((fld('sh-rsn')||{}).value||'').trim().slice(0,300);put('session',ocs,occ);toast('Сессия отменена, клиент увидит причину');return}
   if(sh.type==='offmove'){var mvc=cl(sh.c),mvs=mvc&&find(mvc.sessions,sh.s);if(!mvs){ui.sheet=null;return render()}
@@ -3002,6 +3048,7 @@ function authHash(h){
         ui.sheet=null;toast('Почта подтверждена, вы вошли')})})}).catch(function(){toast('Не получилось войти по ссылке. Попробуйте ещё раз',true)})}
 function boot(){
   var h=location.hash||'',plain=!/access_token=|error_description=|error_code=|join=|coach=/.test(h);
+  var vt=h.match(/^#voice=([0-9a-f-]{36})$/i);if(vt)return voicePage(vt[1]);
   if(plain&&pickDue())ui.pick=true;
   loadS();render();
   if(plain&&AU)syncMe().then(function(){specFill();if(!ui.pick&&pickDue()&&!document.hidden&&!ui.sheet){ui.pick=true;render()}else if(ui.pick)render();pickSeen()},function(){});

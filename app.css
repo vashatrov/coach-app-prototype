@@ -592,3 +592,8 @@ button.ca-step.ca-more{font-size:14px}
 .ca-scale button.on{background:var(--accent);color:var(--on-accent);font-weight:600}
 .ca-scl{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--sec);margin-bottom:4px}
 .ca-psy .ca-goal>.ca-sub,.ca-psy .ca-goal>.ca-bar{margin-left:0}
+
+/* v72: voice app feedback */
+.ca-vrdot{width:12px;height:12px;border-radius:50%;background:var(--red);flex:none;margin:0 5px;animation:ca-vr 1.2s ease-in-out infinite}
+@keyframes ca-vr{50%{opacity:.25}}
+.ca-vra{width:100%;height:44px;flex:none}
