@@ -597,3 +597,5 @@ button.ca-step.ca-more{font-size:14px}
 .ca-vrdot{width:12px;height:12px;border-radius:50%;background:var(--red);flex:none;margin:0 5px;animation:ca-vr 1.2s ease-in-out infinite}
 @keyframes ca-vr{50%{opacity:.25}}
 .ca-vra{width:100%;height:44px;flex:none}
+/* v73: checklist editor, long items wrap */
+#ca-app textarea.ca-ckt{resize:none;overflow:hidden;line-height:1.3;border:0;background:none;color:inherit;font:inherit;display:block}
