@@ -600,3 +600,26 @@ button.ca-step.ca-more{font-size:14px}
 .ca-vra{width:100%;height:44px;flex:none}
 /* v73: checklist editor, long items wrap */
 #ca-app textarea.ca-ckt{resize:none;overflow:hidden;line-height:1.3;border:0;background:none;color:inherit;font:inherit;display:block}
+/* v75: goals → tasks → steps. Goal colours: --gc on the card or on the label */
+.gc0{--gc:#456C96}.gc1{--gc:#A3532F}.gc2{--gc:#57734A}.gc3{--gc:#80588D}.gcn{--gc:#6F685E}
+.ca-dark .gc0,.th-graphite .gc0,.th-mocha .gc0{--gc:#8FB3DA}.ca-dark .gc1,.th-graphite .gc1,.th-mocha .gc1{--gc:#E0997A}.ca-dark .gc2,.th-graphite .gc2,.th-mocha .gc2{--gc:#9FBE8F}.ca-dark .gc3,.th-graphite .gc3,.th-mocha .gc3{--gc:#C6A0D3}.ca-dark .gcn,.th-graphite .gcn,.th-mocha .gcn{--gc:#B5ADA1}
+.ca-gthead{display:flex;align-items:flex-end;justify-content:space-between;margin:0 16px}.ca-nd .ca-gt.ca-group{margin-bottom:12px}
+.ca-gt .ca-card{padding:4px 0}
+.ca-gtg,.ca-gtt,.ca-gts{display:flex;align-items:flex-start;padding:0 4px 0 2px;min-height:44px}
+#ca-app .ca-gtck,.ca-gtdot{flex:none;width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;background:none}
+.ca-gtck span{width:24px;height:24px;box-sizing:border-box;border-radius:50%;border:2px solid var(--gc);display:flex;align-items:center;justify-content:center;color:var(--card)}
+.ca-gtck svg{width:14px;height:14px;opacity:0}.ca-gtck.on span{background:var(--gc)}.ca-gtck.on svg{opacity:1}
+.ca-gtg .ca-gtck span{width:28px;height:28px;border-width:4px}.ca-gtdot i{width:18px;height:18px;border-radius:50%;background:var(--gc)}
+#ca-app .ca-gts .ca-gtck{width:42px;height:40px}.ca-gts .ca-gtck span{width:19px;height:19px;border:1px solid color-mix(in srgb,var(--gc) 45%,var(--card))}.ca-gts .ca-gtck.on span{background:color-mix(in srgb,var(--gc) 45%,var(--card))}.ca-gts .ca-gtck svg{width:11px;height:11px}
+.ca-gttx{flex:1;min-width:0;padding:11px 0 10px 2px;cursor:pointer}.ca-gtn{line-height:22px;overflow-wrap:anywhere}.ca-gtg .ca-gtn{font-weight:600}.ca-gtt.is-done .ca-gtn,.ca-gts.is-done .ca-grow{color:var(--sec);text-decoration:line-through}
+.ca-gtnear{color:var(--gc);font-weight:600}
+#ca-app .ca-gtfold{flex:none;display:flex;align-items:center;justify-content:flex-end;gap:4px;min-width:64px;height:44px;margin-left:6px;padding:0 10px 0 0;font-size:14px;color:var(--sec);font-variant-numeric:tabular-nums}
+#ca-app .ca-gtg .ca-gtfold{color:var(--gc);font-weight:600}.ca-gtfold svg{transition:transform .18s;color:inherit!important}.ca-gtfold.on svg{transform:rotate(90deg)}
+.ca-gtcap{display:flex;align-items:center;min-height:36px;padding-left:16px;font-size:13px;font-weight:600;color:var(--sec)}
+#ca-app .ca-gtcap button{width:44px;height:40px;display:flex;align-items:center;justify-content:center;color:var(--gc,var(--accent))}.ca-gtcap i{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--gc,var(--accent)) 15%,transparent)}.ca-gtcap svg{width:16px;height:16px}
+.ca-gtcap.big{min-height:48px}.ca-gtcap.big+.ca-gtcap.big{border-top:.5px solid var(--sep)}
+.ca-gtsteps{background:color-mix(in srgb,var(--gc) 9%,var(--card));margin:2px 0 4px;padding-bottom:2px}.ca-gtsteps .ca-gtcap{padding-left:32px}.ca-gts{padding-left:19px;min-height:40px}.ca-gts .ca-grow{padding:10px 12px 9px 3px;font-size:15px;line-height:20px;overflow-wrap:anywhere;opacity:.88}
+#ca-app .ca-gtmore{display:block;min-height:44px;padding:0 16px 0 48px;font-size:14px;color:var(--sec);text-align:left}#ca-app .ca-gtsteps .ca-gtmore{padding-left:64px}
+.ca-gthl{background:color-mix(in srgb,var(--gc) 14%,transparent)}
+#ca-app .ca-gtag{display:block;width:fit-content;max-width:100%;color:var(--gc)!important;font-size:14px;font-weight:500;text-align:left;padding:6px 8px 6px 16px;margin:-3px 0 -3px;position:relative}.ca-gtag i{position:absolute;left:1px;top:11px;width:9px;height:9px;border-radius:50%;background:var(--gc)}
+@media (prefers-reduced-motion: reduce){.ca-gtfold svg{transition:none}}

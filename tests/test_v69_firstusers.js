@@ -17,7 +17,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
     c.tasks = [{ id: 'tx', title: 'Обновить резюме', done: false, goal: 'gx', sid: null, comment: '', coachComment: '', steps: [{ id: 's1', t: 'Черновик', done: false }], ord: 1 }]; c.sessions = [];
     ui.role = 'client'; ui.stack = [{ type: 'task', c: c.id, t: 'tx' }]; __t.render() });
   await p.click('[data-act="step-tog"][data-i="s1"]'); await p.waitForTimeout(200);
-  ok(/Считать задание «Обновить резюме» выполненным/.test(await T()) && !(await task('tx')).done, 'last step: the client is asked, the task is open');
+  ok(/Считать задачу «Обновить резюме» выполненной/.test(await T()) && !(await task('tx')).done, 'last step: the client is asked, the task is open');
   await p.screenshot({ path: SHOT + 'v69-4-taskq.png' });
   await p.click('.ca-act [data-act="close"]'); ok(!(await task('tx')).done, '«Пока нет» leaves the task open');
   await p.click('[data-act="step-tog"][data-i="s1"]'); await p.click('[data-act="step-tog"][data-i="s1"]'); await p.click('[data-act="taskq-more"]'); await p.waitForTimeout(450);
@@ -25,7 +25,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   await p.fill('#ca-new-step', 'Отправить'); await p.click('[data-act="add-step"]'); ok((await task('tx')).steps.length === 2, 'step added');
   await p.click('[data-act="step-tog"]:not(.on)'); await p.click('[data-act="taskq-yes"]'); await p.waitForTimeout(200);
   ok((await task('tx')).done && (await goal()).status === 'active' && /Цель «Новая работа» достигнута\?/.test(await T()), 'last task: asked about the goal, the goal is open');
-  await p.click('[data-act="goalq-more"]'); ok(/Новое задание/.test(await T()), '«Добавить ещё задание» opens the form'); await p.click('.ca-ov [data-act="close"]');
+  await p.click('[data-act="goalq-more"]'); ok(/Новая задача/.test(await T()), '«Добавить ещё задачу» opens the form'); await p.click('.ca-ov [data-act="close"]');
   // score
   await p.evaluate(() => { const ui = __t.ui(); ui.stack = [{ type: 'goal', c: __t.S().clients[0].id, g: 'gx' }]; __t.render() });
   ok(/Оценки пока нет/.test(await T()) && /по вашим ощущениям, вы приблизились к цели/.test(await T()) && !(await p.$('.ca-scale .on')), 'no number before the first score');

@@ -31,7 +31,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
 
   // feed
   await act('open-feed'); t = await txt();
-  ['Просит запись', 'Новое задание: «Прогуляться', 'Заметка к сессии', 'Заполнена анкета', 'Комментарий к заданию', 'Самооценка по цели'].forEach(x => ok(t.includes(x), 'coach feed: ' + x));
+  ['Просит запись', 'Новая задача: «Прогуляться', 'Заметка к сессии', 'Заполнена анкета', 'Комментарий к задаче', 'Самооценка по цели'].forEach(x => ok(t.includes(x), 'coach feed: ' + x));
   ok((await groupText('Ждут ответа') || '').includes('Игорь'), 'feed: request waits answer');
   await shot('p8-2-coach-feed');
   await back();
@@ -69,7 +69,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   ok(await p.$$eval('.ca-new', e => e.length) >= 2, 'new markers on home');
   await shot('p8-3-client-home');
   await act('open-feed'); t = await txt();
-  ['Предлагает запись', 'Заметка к сессии', 'Новое задание', '🎉 за задание', 'Запись подтверждена'].forEach(x => ok(t.includes(x), 'client feed: ' + x));
+  ['Предлагает запись', 'Заметка к сессии', 'Новая задача', '🎉 за задачу', 'Запись подтверждена'].forEach(x => ok(t.includes(x), 'client feed: ' + x));
   await shot('p8-4-client-feed');
   await back();
   await act('visit-ok'); let a2 = await cli('Анна'); ok(a2.sessions.find(s => s.id === soon.id).visit, 'visit saved');
@@ -79,7 +79,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
 
   // coach sees it
   await as('coach'); await act('open-feed'); t = await txt();
-  ok(t.includes('Подтверждён визит') && t.includes('Новое задание: «Новое от клиента»'), 'coach feed gets client actions');
+  ok(t.includes('Подтверждён визит') && t.includes('Новая задача: «Новое от клиента»'), 'coach feed gets client actions');
   await back();
   t = await txt(); ok(t.includes('Придёт'), 'upcoming shows visit tag');
 

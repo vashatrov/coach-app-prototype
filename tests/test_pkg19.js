@@ -96,7 +96,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   ok(st1.slice(-2).every(x => x.by === 'coach'), 'steps remember who added them');
   await as(anna.id);
   await act('open-feed'); t = await txt();
-  ok(t.includes('Новые шаги (2) в задании «' + tk.title + '»'), 'client feed: «Новые шаги (2) в задании …»');
+  ok(t.includes('Новые шаги (2) в задаче «' + tk.title + '»'), 'client feed: «Новые шаги (2) в задаче …»');
   await shot('p19-5-client-feed');
   await back();
   // client ticks a step: «by» survives, no event for the client herself

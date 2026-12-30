@@ -47,7 +47,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   await shot('p7-3-card');
   await p.click('.ca-nav-r [data-act="open-about"]'); await p.waitForTimeout(350);
   t = await txt();
-  ok(t.includes('Имя и фамилия') && t.includes('Заметки о клиенте') && t.includes('Анкета знакомства') && t.includes('С каким запросом') && t.includes('Сессий проведено') && t.includes('Заданий выполнено'), 'data page: name, notes, intake, stats');
+  ok(t.includes('Имя и фамилия') && t.includes('Заметки о клиенте') && t.includes('Анкета знакомства') && t.includes('С каким запросом') && t.includes('Сессий проведено') && t.includes('Задач выполнено'), 'data page: name, notes, intake, stats');
   await shot('p7-4-data');
   // COACH-103 edit name
   await p.fill('[data-input="clname"]', 'Анна Смирнова-Ли'); await p.waitForTimeout(900);
@@ -63,7 +63,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   if (cheerOff) { await cheerOff.click(); await p.waitForTimeout(400) }
   let after = (await cli('Анна')).tasks.filter(x => (x.rx || []).length).length;
   ok(!cheerOff || after === before + 1, 'quick 🎉 on done task row');
-  await p.click('[data-act="open-ctask"]:has-text("Записать 3 ситуации")'); await p.waitForTimeout(350);
+  await p.click('[data-act="open-ctask"]:has-text("Записать 3 ситуации")', { position: { x: 120, y: 16 } }); await p.waitForTimeout(350);
   t = await txt(); ok(t.includes('Реакция клиенту'), 'reaction block in task');
   await act('rx-open'); await act('rx', '[data-e="👏"]');
   let tk = (await cli('Анна')).tasks.find(x => x.title.startsWith('Записать 3'));
@@ -124,7 +124,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   await p.evaluate(() => document.querySelector('.ca-scroll').scrollTop = 9999); await p.waitForTimeout(100); await shot('p7-9-client-stats');
   await act('open-tasks'); t = await txt();
   ok(t.includes('от коуча'), 'client sees coach reaction in list');
-  await p.click('[data-act="open-task"]:has-text("Записать 3")'); await p.waitForTimeout(350);
+  await p.click('[data-act="open-task"]:has-text("Записать 3")', { position: { x: 120, y: 16 } }); await p.waitForTimeout(350);
   t = await txt(); ok(t.includes('Реакция коуча'), 'client sees reaction in task');
   await shot('p7-10-client-task');
 

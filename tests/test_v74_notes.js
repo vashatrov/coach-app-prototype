@@ -23,7 +23,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   // templates of a coach
   await sheet(); ok(!await p.$('[data-act="tpl"]') && await p.$('#sh-svt'), 'coach: no ready templates, «save as a template» is offered');
   await p.fill('#sh-tt', 'Записать <b>3</b> успеха недели'); await p.click('label:has(#sh-svt)'); await shot('v74-1-save'); await p.click('[data-act="sheet-ok"]');
-  ok((await tpls()).join() === 'Записать <b>3</b> успеха недели' && /Задание и шаблон сохранены/.test(await T()), 'task and template saved');
+  ok((await tpls()).join() === 'Записать <b>3</b> успеха недели' && /Задача и шаблон сохранены/.test(await T()), 'task and template saved');
   await go('coach', [{ type: 'tpls' }]); ok(/<b>3<\/b>/.test(await p.inputValue('[data-input="tpl-t"]')), 'list shows it as text');
   await p.fill('#ca-new-tpl', 'Прочитать главу'); await p.press('#ca-new-tpl', 'Enter'); await p.fill('#ca-new-tpl', 'прочитать ГЛАВУ'); await p.click('[data-act="tpl-add"]');
   ok((await tpls()).length === 2 && /уже есть/.test(await T()), 'added; no duplicates');
