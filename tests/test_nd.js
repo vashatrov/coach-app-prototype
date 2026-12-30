@@ -34,9 +34,9 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   ok((await txt()).includes('Статистика'), 'Clients tab with stats');
   await p.click('[data-act="open-client"]'); await p.waitForTimeout(400);
   t = await txt();
-  ok(t.includes('Обзор') && t.includes('Записать') && t.includes('Задания'), 'client card: quick actions, segments, overview');
+  ok(t.includes('Обзор') && t.includes('Записать') && t.includes('Задачи'), 'client card: quick actions, segments, overview');
   await shot('nd-2-card');
-  for (const [v, w] of [['s', 'Запланированные'], ['g', 'Новая большая цель'], ['n', 'Новая заметка']]) { await act('nd-seg', `[data-v="${v}"]`); ok((await txt()).includes(w), 'segment ' + v + ' shows ' + w) }
+  for (const [v, w] of [['s', 'Запланированные'], ['g', 'Большие цели'], ['n', 'Новая заметка']]) { await act('nd-seg', `[data-v="${v}"]`); ok((await txt()).includes(w), 'segment ' + v + ' shows ' + w) }
   await act('nd-cmenu');
   ok((await p.evaluate(() => document.querySelector('.ca-ov').textContent)).includes('Убрать в архив'), '… menu with archive');
   await act('close');
@@ -49,9 +49,9 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   // client side
   const anna = (await st()).clients.find(c => c.name.startsWith('Анна')).id;
   await act('me'); await act('demo-as', `[data-v="${anna}"]`); await p.waitForTimeout(400);
-  ok((await tabs()).join() === 'Главная,Задания,Дневник,Коуч', 'client tabs in new design');
+  ok((await tabs()).join() === 'Главная,Задачи,Дневник,Коуч', 'client tabs in new design');
   t = await txt();
-  ok(t.includes('Следующая сессия') && t.includes('Для вас') && t.includes('Задания'), 'client home');
+  ok(t.includes('Следующая сессия') && t.includes('Для вас') && t.includes('Задачи'), 'client home');
   await shot('nd-3-client-home');
   await tab('coach');
   t = await txt();

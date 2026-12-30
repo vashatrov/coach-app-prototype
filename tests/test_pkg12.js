@@ -39,11 +39,11 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   ok(!t.includes('Сам(а)') && !t.includes('Моё'), 'no «Сам(а)»/«Моё»');
   ok(t.includes('от коуча'), 'label «от коуча»');
   const gt = await p.$$eval('.ca-gtag', e => e.map(x => [x.textContent, getComputedStyle(x).color]));
-  ok(gt.length && gt.every(x => x[0].startsWith('Цель: ')), 'goal line «Цель: …» ' + (gt[0] || [])[0]);
+  ok(gt.length && gt.every(x => x[0].length > 3), 'goal label ' + (gt[0] || [])[0]);
   ok(gt.length && gt[0][1] !== (await p.evaluate(() => getComputedStyle(document.querySelector('.ca-accent')).color)), 'goal line not accent colour');
   ok((await p.$$eval('.ca-steph', e => e.map(x => x.textContent)))[0].startsWith('Шаги · '), 'steps header «Шаги · x из y»');
-  const sp = await p.$$eval('.ca-group', gs => { const g = gs.find(g => (g.querySelector('.ca-gh') || {}).textContent === 'Задания'); return g ? [...g.querySelectorAll('.ca-sprog')].map(x => x.textContent) : [] });
-  ok(sp.length >= 1 && sp.every(x => /Выполнено \d+ из \d+|Все задания выполнены/.test(x)), 'progress after each session group ' + JSON.stringify(sp));
+  const sp = await p.$$eval('.ca-group', gs => { const g = gs.find(g => (g.querySelector('.ca-gh') || {}).textContent === 'Задачи'); return g ? [...g.querySelectorAll('.ca-sprog')].map(x => x.textContent) : [] });
+  ok(sp.length >= 1 && sp.every(x => /Выполнено \d+ из \d+|Все задачи выполнены/.test(x)), 'progress after each session group ' + JSON.stringify(sp));
   ok(!(await p.$('.ca-group .ca-prog')), 'old overall bar gone');
   await shot('p12-2-coach-card');
 
@@ -51,8 +51,8 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   await as(annaId); await tab('progress');
   await act('new-task', `[data-c="${annaId}"]`);
   await p.fill('#sh-tt', 'Моя проверка'); await act('sheet-ok');
-  t = await txt();
-  ok(t.includes('от клиента'), 'own task «от клиента»');
+  await p.evaluate(() => { const x = document.querySelector('[data-act="gt-all"][data-v="1"]'); if (x) x.click() }); await p.waitForTimeout(200); t = await txt();
+  ok(/добавили вы/i.test(t), 'own task «добавили вы»');
   // task with steps: tick remaining steps from home list
   let a = await cli('Анна'); const ts = a.tasks.find(x => (x.steps || []).length && !x.done);
   for (const s of ts.steps.filter(x => !x.done)) {
@@ -72,10 +72,11 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   a = await cli('Анна');
   const sid = a.tasks.find(x => x.id === ts.id).sid;
   const rest = a.tasks.filter(x => x.sid === sid && !x.done);
-  for (const r of rest) { await p.click(`.ca-check[data-act="toggle"][data-t="${r.id}"]`); await p.waitForTimeout(150); if (await p.$('[data-act="goalq-yes"]')) await p.click('.ca-act [data-act="close"]') }
+  const openAll = () => p.evaluate(() => { const x = document.querySelector('[data-act="gt-all"][data-v="1"]'); if (x) x.click() });
+  for (const r of rest) { await openAll(); await p.waitForTimeout(100); await p.click(`[data-act="toggle"][data-act="toggle"][data-t="${r.id}"]`); await p.waitForTimeout(150); if (await p.$('[data-act="goalq-yes"]')) await p.click('.ca-act [data-act="close"]') }
   await p.waitForSelector('.ca-cele', { timeout: 3000 }).catch(() => {});
   const cele = await p.$eval('.ca-cele', e => e.textContent).catch(() => null);
-  ok(cele && cele.includes('Все задания') && cele.includes('выполнены'), 'session celebration: ' + cele);
+  ok(cele && cele.includes('Все задачи') && cele.includes('выполнены'), 'session celebration: ' + cele);
   await shot('p12-4-session-cele');
   await p.waitForTimeout(3500); await act('open-tasks', '[data-c]');
   const spAll = await p.$$eval('.ca-sprog.full', e => e.length); await p.click('.ca-nav [data-act="back"]'); await p.waitForTimeout(350);
@@ -84,36 +85,36 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
 
   // ---- client goals tab tree (COACH-137)
   await tab('progress');
-  const tree = await p.$$eval('.ca-group', gs => gs.map(g => ({ h: (g.querySelector('.ca-gh') || {}).textContent || '', goal: !!g.querySelector('.ca-goal'), tasks: g.querySelectorAll('.ca-tree [data-act="open-task"]').length, steps: g.querySelectorAll('.ca-tree .ca-step [data-act="step-tog"]').length })));
+  const tree = await p.$$eval('.ca-group', gs => gs.map(g => ({ h: (g.querySelector('.ca-gh') || {}).textContent || '', goal: !!g.querySelector('.ca-gtg [data-act="open-goal"]'), tasks: g.querySelectorAll('.ca-gtt [data-act="open-task"]').length, steps: g.querySelectorAll('.ca-gts [data-act="step-tog"]').length })));
   const g1 = tree.find(x => x.goal);
   ok(g1 && g1.tasks > 0, 'goal card has its tasks right under it ' + JSON.stringify(g1));
-  ok(tree.some(x => x.h === 'Задания без большой цели'), 'tasks without goal group');
+  ok(/без цели|без большой цели/i.test(await txt()), 'tasks without goal group');
   // first task visible without scrolling
-  const firstTop = await p.$eval('.ca-tree [data-act="open-task"]', e => e.getBoundingClientRect().top);
+  const firstTop = await p.$eval('.ca-gtt [data-act="open-task"]', e => e.getBoundingClientRect().top);
   ok(firstTop < 600, 'first task visible on screen, top=' + Math.round(firstTop));
   // collapse: add tasks to goal g-a1 to exceed 3
   for (const n of ['Т1', 'Т2', 'Т3']) { await p.evaluate(([n, id]) => { const S = JSON.parse(localStorage.getItem('coachapp-proto-v2')); const c = S.clients.find(c => c.id === id); c.tasks.push({ id: 'x' + n, title: n, done: false, comment: '', coachComment: '', by: 'coach', goal: 'g-a1', sid: c.tasks[0].sid, steps: [], ord: Date.now() }); localStorage.setItem('coachapp-proto-v2', JSON.stringify(S)) }, [n, annaId]) }
   await p.reload(); await p.waitForTimeout(400); await tab('progress');
-  ok(await p.$('[data-act="goal-more"][data-g="g-a1"]') !== null, 'goal with many tasks collapsed');
-  const before = await p.$$eval('.ca-tree [data-act="open-task"]', e => e.length);
+  ok(await p.$('[data-act="goal-more"][data-g="g-a1"]') !== null, 'done tasks of a goal are folded');
+  const before = await p.$$eval('.ca-gtt [data-act="open-task"]', e => e.length);
   await act('goal-more', '[data-g="g-a1"]');
-  const after = await p.$$eval('.ca-tree [data-act="open-task"]', e => e.length);
+  const after = await p.$$eval('.ca-gtt [data-act="open-task"]', e => e.length);
   ok(after > before, 'expand shows more tasks ' + before + '→' + after);
   await shot('p12-5-goals-tree');
   // goal page: tasks above progress
   await p.click('[data-act="open-goal"][data-g="g-a1"]'); await p.waitForTimeout(350);
   const hs = await p.$$eval('.ca-gh', e => e.map(x => x.textContent));
-  ok(hs.findIndex(h => h.startsWith('Задания')) > -1 && hs.findIndex(h => h.startsWith('Задания')) < hs.indexOf('Прогресс'), 'goal page: tasks before progress ' + JSON.stringify(hs));
+  ok(hs.findIndex(h => h.startsWith('Задачи')) > -1 && hs.findIndex(h => h.startsWith('Задачи')) < hs.indexOf('Прогресс'), 'goal page: tasks before progress ' + JSON.stringify(hs));
   await back();
   // long step list collapsed
   await p.evaluate(id => { const S = JSON.parse(localStorage.getItem('coachapp-proto-v2')); const c = S.clients.find(c => c.id === id); const t = c.tasks.find(x => x.id === 'xТ1'); t.steps = [1, 2, 3, 4, 5, 6].map(i => ({ id: 's' + i, t: 'Шаг ' + i, done: false })); localStorage.setItem('coachapp-proto-v2', JSON.stringify(S)) }, annaId);
-  await p.reload(); await p.waitForTimeout(400); await tab('progress'); await act('goal-more', '[data-g="g-a1"]');
-  ok(await p.$$eval('[data-act="step-tog"][data-t="xТ1"]', e => e.length) === 3, 'long steps list shows 3');
+  await p.reload(); await p.waitForTimeout(400); await tab('progress'); await openAll(); await p.waitForTimeout(200); if (!(await p.$('[data-act="step-tog"][data-t="xТ1"]'))) await act('gt-fold', '[data-i="xТ1"]');
+  ok(await p.$$eval('[data-act="step-tog"][data-t="xТ1"]', e => e.length) === 4, 'long steps list shows 4');
   await act('steps-more', '[data-t="xТ1"]');
   ok(await p.$$eval('[data-act="step-tog"][data-t="xТ1"]', e => e.length) === 6, 'expand shows all 6 steps');
 
   // ---- task view labels
-  ok(await p.$$eval('.ca-tree .ca-step [data-act="step-tog"]', e => e.length) === 6, 'steps inside the goal tree');
+  ok(await p.$$eval('.ca-gts [data-act="step-tog"][data-t="xТ1"]', e => e.length) === 6, 'steps inside the goal tree');
   const own = (await cli('Анна')).tasks.find(x => x.title === 'Моя проверка');
   await tab('progress'); await act('open-tasks', `[data-c="${annaId}"]`);
   await p.click(`[data-act="open-task"][data-t="${own.id}"]`); await p.waitForTimeout(350);

@@ -85,7 +85,7 @@ const PHOTO = process.env.PHOTO || path.join(__dirname, 'photo.jpg');
 
   // ---- task photos (COACH-43), coach side
   const t0 = anna.tasks.find(x => x.title.startsWith('Записать 3 ситуации'));
-  await p.click(`[data-act="open-ctask"][data-t="${t0.id}"]`); await p.waitForTimeout(400);
+  await p.click(`[data-act="open-ctask"][data-t="${t0.id}"]`, { position: { x: 120, y: 16 } }); await p.waitForTimeout(400);
   g = await groupText('Фото');
   ok(g && g.includes('Фото · 1'), 'demo photo on task');
   await pick('[data-act="img-add"]');
@@ -114,7 +114,7 @@ const PHOTO = process.env.PHOTO || path.join(__dirname, 'photo.jpg');
   // feed: photo from coach
   await act('open-feed');
   t = await txt();
-  ok(t.includes('Фото к заданию'), 'client feed: photo from coach');
+  ok(t.includes('Фото к задаче'), 'client feed: photo from coach');
   await back();
   // mood today
   await act('dy-mood', '[data-v="4"]');
@@ -157,7 +157,7 @@ const PHOTO = process.env.PHOTO || path.join(__dirname, 'photo.jpg');
   ok(rv.stars === 4 && rv.text === 'Спасибо!', 'review saved');
   // client task photo
   await tab('progress');
-  await p.click(`[data-act="open-task"][data-t="${t0.id}"]`).catch(async () => { await act('open-tasks', '[data-c]'); await p.click(`[data-act="open-task"][data-t="${t0.id}"]`) }); await p.waitForTimeout(400);
+  await p.click(`[data-act="open-task"][data-t="${t0.id}"]`, { timeout: 2000 }).catch(async () => { await act('open-tasks', '[data-c]'); await p.click(`[data-act="open-task"][data-t="${t0.id}"]`, { position: { x: 120, y: 16 } }) }); await p.waitForTimeout(400);
   ok((await groupText('Фото')).includes('Фото · 2'), 'client sees photos (own + coach)');
   await pick('[data-act="img-add"]');
   ok((await st()).imgs.filter(m => m.tid === t0.id && m.by === 'client').length === 2, 'client photo added');
@@ -166,7 +166,7 @@ const PHOTO = process.env.PHOTO || path.join(__dirname, 'photo.jpg');
   await as('coach');
   await act('open-feed');
   t = await txt();
-  ok(t.includes('Запись в дневнике') && t.includes('Новый отзыв') && t.includes('Фото к заданию'), 'coach feed: diary, rating, review, photo');
+  ok(t.includes('Запись в дневнике') && t.includes('Новый отзыв') && t.includes('Фото к задаче'), 'coach feed: diary, rating, review, photo');
   await shot('p11-12-coach-feed');
   await back();
   // avatar of the client in the list

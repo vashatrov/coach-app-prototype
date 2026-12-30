@@ -41,11 +41,11 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   e = await events(); ok(e.length === 3 && /Теперь: «Обновить резюме и портфолио»/.test(e[0]) && /к цели «Работа мечты»/.test(e[1]) && /изменил шаг/.test(e[2]), 'coach events: text, goal, step');
   await p.waitForTimeout(2500); await p.screenshot({ path: SHOT + 'v70-5-task-client.png' });
   // cancel and empty
-  await p.click('[data-act="edit-task"]'); await p.fill('#sh-tt', ''); await save(); ok(/Напишите задание/.test(await T()), 'empty text refused'); await p.click('.ca-ov [data-act="close"] >> text=Отмена'); ok(await C('c=>c.tasks[0].title!==""'), 'cancel keeps the text');
+  await p.click('[data-act="edit-task"]'); await p.fill('#sh-tt', ''); await save(); ok(/Напишите задачу/.test(await T()), 'empty text refused'); await p.click('.ca-ov [data-act="close"] >> text=Отмена'); ok(await C('c=>c.tasks[0].title!==""'), 'cancel keeps the text');
   await go('coach', [{ type: 'ctask', t: 'tx' }]); ok(/Было: «Обновить резюме»/.test(await T()), 'coach sees the old text of the task');
   // psychologist: requests, no names in events
   await p.evaluate(() => { window.__psy = true; const c = __t.S().clients[0]; c.goals[0].editAt = null; c.tasks[0].goal = null }); await snap();
-  await go('client', [], 'progress'); await p.waitForTimeout(100); ok(/Добавить запрос/.test(await T()), 'psychologist: «Добавить запрос»');
+  await go('client', [], 'progress'); await p.waitForTimeout(100); ok(await p.getAttribute('[data-act="new-goal"]', 'aria-label') === 'Добавить запрос', 'psychologist: «Добавить запрос»');
   await p.click('[data-act="new-goal"]'); ok(/Новый запрос/.test(await T()), 'form of a request'); await p.fill('#sh-gt', 'Тревога'); await save();
   await go('client', [{ type: 'goal', g: 'gx' }]); ok(/Изменить запрос/.test(await T()) && !/цель/i.test(await T()), 'no «цель» on the request screen'); await p.screenshot({ path: SHOT + 'v70-6-request.png' });
   await p.click('[data-act="edit-goal"]'); ok(!/цел[ьи]/i.test(await T()), 'no «цель» in the edit form'); await p.fill('#sh-gt', 'Спокойный сон'); await save();

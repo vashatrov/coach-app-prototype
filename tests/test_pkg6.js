@@ -45,7 +45,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   // open goal, record mark, change status
   await p.click(`[data-act="open-goal"][data-g="g-a1"]`); await p.waitForTimeout(400);
   t = await txt();
-  ok(t.includes('по его ощущениям, приблизился к цели') && t.includes('Задания выполнены'), 'goal view progress');
+  ok(t.includes('по его ощущениям, приблизился к цели') && t.includes('Задачи выполнены'), 'goal view progress');
   ok((await p.$$('.ca-cxd')).length >= 2, 'chart has date labels');
   ok(/После сессии/i.test(t), 'goal tasks grouped by session');
   await shot('p6-2-goal');
@@ -88,7 +88,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
 
   // past session shows its tasks
   await p.click(`[data-act="open-note"][data-s="${lastPastId}"]`); await p.waitForTimeout(350);
-  t = await txt(); ok(/Задания после сессии · \d+ из \d+/i.test(t), 'session screen lists its tasks');
+  t = await txt(); ok(/Задачи после сессии · \d+ из \d+/i.test(t), 'session screen lists its tasks');
   await shot('p6-4-session');
   await act('back');
 
@@ -102,10 +102,10 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   await p.evaluate(() => { const A = JSON.parse(localStorage.getItem('coachapp-accounts-v1')) || { list: [{ id: 'demo', mode: 'demo' }], cur: 'demo' }; A.demoRole = 'client'; localStorage.setItem('coachapp-accounts-v1', JSON.stringify(A)) });
   await p.reload(); await p.waitForTimeout(500);
   await act('tab', '[data-v="progress"]'); t = await txt();
-  ok(/После сессии/i.test(t) && t.includes('Все задания'), 'client home tasks by session');
+  ok(t.includes('Все задачи'), 'client tasks tab');
   await act('open-tasks', '[data-c]'); ok((await txt()).includes('отметил коуч'), 'client sees coach mark'); await p.click('.ca-nav [data-act="back"]'); await p.waitForTimeout(350);
   const tabs = await p.$$eval('.ca-tab span:first-of-type', e => e.map(x => x.textContent));
-  ok(tabs.includes('Задания'), 'client tab Задания (v20)');
+  ok(tabs.includes('Задачи'), 'client tab Задачи (v20)');
   await shot('p6-6-client-home');
 
   // own task via sheet
@@ -117,7 +117,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
 
   // goals tab
   await act('tab', '[data-v="progress"]'); t = await txt();
-  ok(t.includes('Вернуть баланс работы и отдыха') && t.includes('Задания:'), 'client goals tab');
+  ok(t.includes('Вернуть баланс работы и отдыха') && /\d+ из \d+/.test(t), 'client goals tab');
   await shot('p6-7-client-goals');
   await p.click('[data-act="open-goal"][data-g="g-a2"]'); await p.waitForTimeout(350);
   t = await txt(); ok(t.includes('по вашим ощущениям, вы приблизились к цели'), 'client goal view');

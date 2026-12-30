@@ -1,4 +1,4 @@
-// Package 16 (v20): client sections «Сессии» (with booking inside, COACH-149/150) and «Задания» (COACH-151),
+// Package 16 (v20): client sections «Сессии» (with booking inside, COACH-149/150) and «Задачи» (COACH-151),
 // goal achieved with a check (COACH-152), «что помогло, что мешало» (COACH-153), client archives goals (COACH-154).
 const { chromium } = require('playwright');
 const SHOT = (process.env.SHOT || __dirname) + '/';
@@ -28,11 +28,11 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   const anna = await cli('Анна');
   await as(anna.id); await tab('home');
   // ---- COACH-149/150: «Сессии», booking inside
-  ok(JSON.stringify(await tabs()) === JSON.stringify(['home:Сессии*', 'progress:Задания', 'notes:Заметки', 'settings:Профиль']), 'client tabs: ' + (await tabs()).join(', '));
+  ok(JSON.stringify(await tabs()) === JSON.stringify(['home:Сессии*', 'progress:Задачи', 'notes:Заметки', 'settings:Профиль']), 'client tabs: ' + (await tabs()).join(', '));
   ok(await large() === 'Сессии', 'sessions screen title');
   let t = await txt();
   ok(t.includes('Записаться на сессию') && t.includes('Мои записи') && t.includes('Прошедшие сессии'), 'sessions screen: booking button, upcoming, past');
-  ok(!(await groupText('Задания')), 'no task block on «Сессии»');
+  ok(!(await groupText('Задачи')), 'no task block on «Сессии»');
   await shot('p16-1-sessions');
   await act('open-booking');
   ok(await title() === 'Запись на сессию' && !!(await p.$('.ca-nav [data-act="back"]')), 'booking opens as a screen with «Назад»');
@@ -54,16 +54,16 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   await p.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'tab'; b.dataset.v = 'booking'; document.querySelector('#ca-app main').appendChild(b); b.click() }); await p.waitForTimeout(350);
   ok(await title() === 'Запись на сессию', 'old «tab booking» opens the booking screen'); await back();
 
-  // ---- COACH-151: «Задания»
+  // ---- COACH-151: «Задачи»
   await tab('progress');
-  ok(await large() === 'Задания', 'tasks tab title');
+  ok(await large() === 'Задачи', 'tasks tab title');
   t = await txt();
-  ok(t.includes('Большие цели') && t.includes('Уверенно вести переговоры') && t.includes('Подготовить вопрос'), 'goals → tasks tree inside «Задания»');
-  ok(t.includes('Добавить своё задание') && t.includes('Все задания'), 'own task button and «Все задания»');
+  ok(t.includes('Большие цели') && t.includes('Уверенно вести переговоры') && t.includes('Подготовить вопрос'), 'goals → tasks tree inside «Задачи»');
+  ok(await p.$('[data-act="new-task"]') && t.includes('Все задачи'), 'own task button and «Все задачи»');
   await shot('p16-3-tasks');
 
   // ---- COACH-152/153: check and summary
-  ok(!!(await p.$('.ca-gcheck[data-g="g-a2"]')), 'goal row has a check');
+  ok(!!(await p.$('[data-act="goal-done"][data-g="g-a2"]')), 'goal row has a check');
   await act('goal-done', '[data-g="g-a2"]');
   let g = await goal('Анна', 'g-a2');
   ok(g.status === 'done' && g.statusBy === 'client' && g.doneAt, 'check marks the goal achieved');
@@ -103,7 +103,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   ok((await txt()).includes('уйдёт в архив'), 'confirm sheet explains the archive');
   await act('confirm-archgoal');
   g = await goal('Анна', 'g-a3');
-  ok(g.arch && g.archBy === 'client' && await large() === 'Задания', 'goal archived, back on «Задания»');
+  ok(g.arch && g.archBy === 'client' && await large() === 'Задачи', 'goal archived, back on «Задачи»');
   ok(!!(await p.$('.ca-toast [data-act="unarch-goal"]')), 'toast with «Вернуть»');
   await p.click('.ca-toast [data-act="unarch-goal"]'); await p.waitForTimeout(350);
   ok(!(await goal('Анна', 'g-a3')).arch, 'undo from toast');
