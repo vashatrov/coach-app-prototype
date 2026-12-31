@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v77 · 31 декабря 2026';
+var VERSION='v78 · 31 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -1381,7 +1381,7 @@ function markChart(m){
   return '<div class="ca-chartw"><svg class="ca-chart" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none">'+g+area+(n>1?'<polyline points="'+pts+'" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>':'')+dots+'</svg>'+lab+'</div>';
 }
 function noGoal(c,t){var g=t.goal&&find(c.goals,t.goal);return !g||!!g.arch}
-/* v75: goals, tasks and steps as one tree. Goal card → tasks → steps on a tinted panel. What is open is remembered on the device;
+/* v75: goals, tasks and steps as one tree. Goal card → tasks → steps indented under the task's text (v78: no tint). What is open is remembered on the device;
    until the person folds something, the goal with the nearest task is open (chosen once per visit, so ticking does not fold it) */
 var GT_KEY='coachapp-fold';
 function gtColor(c,g){if(!g)return 'gcn';var l=c.goals.slice().sort(function(a,b){return (a.ord||0)-(b.ord||0)});return 'gc'+(l.indexOf(g)%4)}
