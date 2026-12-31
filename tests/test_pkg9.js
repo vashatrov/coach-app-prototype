@@ -85,7 +85,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   ok(heads.length >= 2 && heads.every(h => /^После сессии|^До первой/.test(h)), 'all tasks: session groups ' + heads.join(' | '));
   const A = await cli('Анна'), ps = A.sessions.filter(s => A.tasks.some(x => x.sid === s.id)).sort((x, y) => new Date(y.date) - new Date(x.date));
   ok(heads.length === ps.length, 'one group per session');
-  ok(heads[0].includes('2 из') || /· \d+ из \d+/.test(heads[0]), 'group header has count');
+  ok(/^\d+ из \d+$/.test(await p.$eval('.ca-gthead .ca-gtsum', e => e.textContent)), 'group header has count');
   await shot('p9-6-all');
   await back(); await back();
 

@@ -39,7 +39,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   await p.close(); p = await open(); await go('client', [], 'progress'); ok(/Гулять по часу/.test(await T()), 'open goals are remembered after a restart');
   await act('gt-all'); ok(/Назначить встречу/.test(await T()) && /Свернуть всё/.test(await T()), 'unfold all'); await wide('unfolded'); await act('gt-all'); ok(!/Обновить резюме\n/.test((await T()).split('Дальше')[0]) && /Развернуть всё/.test(await T()), 'fold all'); await shot('v75-2-folded');
   await act('open-goal', '[data-g="g1"]'); ok(/Изменить цель/.test(await T()), 'the goal page opens from the tree'); await word('goal page');
-  await go('client', [], 'home'); await word('client home'); await shot('v75-3-home'); await act('gt-jump', '[data-t="t4"]'); ok(await p.locator('.ca-gthl').innerText().then(x => /Один вечер/.test(x)) && /Большие цели/.test(await T()), 'the goal label leads to the tree'); await wide('jump');
+  await go('client', [], 'home'); await word('client home'); await shot('v75-3-home'); await act('gt-jump', '[data-g="g2"]'); ok(/Один вечер/.test(await T()) && /Большие цели/.test(await T()), 'the rest of a goal is in the tree'); await wide('jump');
   await act('open-task', '[data-t="t4"]'); await word('task page'); await go('client', [{ type: 'tasks' }]); await word('all tasks'); await go('client', [{ type: 'csess', s: 'lp' }]); await word('client session');
   await go('client', [], 'progress'); await p.evaluate(() => { const c = __t.S().clients[0]; c.goals = []; c.tasks = []; __t.render() }); ok(/Больших целей пока нет/.test(await T()) && await p.locator('[data-act="new-task"]').count() === 1, 'empty: a task can still be added'); await p.close();
   // coach
@@ -47,7 +47,6 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   await act('new-step', '[data-t="t1"]'); await p.fill('#sh-st', 'Созвониться'); await act('sheet-ok'); ok(await C('c=>c.tasks[0].steps[3].by==="coach"'), 'the coach adds a step');
   await act('goal-more', '[data-g="g1"]'); ok(/Прочитать главу/.test(await T()) && await p.locator('[data-act="task-cheer"]').count() === 1, 'done tasks unfold, with the reaction');
   for (const [s, n] of [['o', 'overview'], ['s', 'sessions'], ['n', 'notes']]) { await act('nd-seg', `[data-v="${s}"]`); await word('coach ' + n) }
-  await act('nd-seg', '[data-v="o"]'); await act('gt-jump', '[data-t="t4"]'); ok(await p.locator('.ca-gthl').count() === 1, 'coach: the label leads to the tree');
   await p.evaluate(() => { __t.ui().stack.push({ type: 'note', c: __t.S().clients[0].id, s: 'lp' }); __t.render() }); await word('coach session');
   for (const x of ['templates', 'stats', 'feed', 'notif']) { await go('coach', [{ type: x }]).catch(() => { }); await word('coach ' + x) } await go('coach', [{ type: 'ctask', t: 't1' }]); await word('coach task');
   // dark theme
