@@ -27,7 +27,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   const act = (a, x) => p.click(`#ca-app [data-act="${a}"]${x || ''}`);
   const word = async m => { const t = (await T()).split('Задание без изменений в тексте').join(''); ok(!/задани/i.test(t), 'no «задания»: ' + m + ' ' + (t.match(/.{0,20}задани.{0,20}/i) || '')) };
   // client
-  await go('client', [], 'progress'); await wide('client'); await word('client tree'); await shot('v75-1-client');
+  await go('client', [], 'progress'); await wide('client'); await word('client tree'); ok(await p.evaluate(() => { const L = q => { const e = document.querySelector(q), r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().left }, st = document.querySelector('.ca-gtsteps'); return getComputedStyle(st).backgroundColor === 'rgba(0, 0, 0, 0)' && Math.abs(L('.ca-gtsteps .ca-gtcap span') - L('.ca-gtt .ca-gtn')) < 1.5 && Math.abs(document.querySelector('.ca-gts .ca-gtck span').getBoundingClientRect().left - L('.ca-gtt .ca-gtn')) < 1.5 }), 'steps have no panel and start under the text of the task'); await shot('v75-1-client');
   let t = await T(); ok(/Задачи/.test(t) && /Шаги/.test(t) && /ближайшая/.test(t), 'captions and the nearest task'); ok(/Собрать проекты/.test(t) && !/Назначить встречу/.test(t) && !/Гулять/.test(t), 'only the branch of the nearest task is open');
   ok(/Дальше: Один вечер/.test(t), 'a folded goal says what is next'); ok(/Задание без изменений в тексте/.test(t), 'words the person wrote stay as they are');
   await act('step-tog', '[data-i="s2"]'); ok(await C('c=>c.tasks[0].steps[1].done') && /2 из 3/.test(await T()), 'a step is ticked in the tree');
