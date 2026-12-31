@@ -28,7 +28,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   await go('coach', [], 'today'); await p.evaluate(() => { __t.feedSync(false) });
   ok(/Сделано 1 из 4 задач, 1 заметка, дневник: 1/.test(await T()), 'home: one line of the summary'); await shot('v73-1-home');
   await go('coach', [{ type: 'note', s: 'nx' }]); let t = await T();
-  ok(/Не сделано · 3/.test(t) && /Сделано · 1/.test(t) && /Получилось две/.test(t) && !/Старое дело/.test(t), 'tasks with comments, only since the last session');
+  ok(/сделано 1 из 4/.test(t) && /Получилось две/.test(t) && !/Старое дело/.test(t), 'tasks with comments, only since the last session');
   ok(/было 5, стало 6/.test(t) && /Хочу <b>разобрать<\/b> отказ/.test(t) && /Дневник: 1 запись/.test(t) && /Мешает страх оценки/.test(t), 'marks, note, diary, own note');
   ok(!/СЕКРЕТ/.test(t) && !/очень плохо/i.test(t), 'private diary stays private'); ok(await wide(), 'no sideways overflow'); await shot('v73-2-brief');
   ok(!/Чек-лист знакомства/.test(t), 'no first-meeting list for an old client');

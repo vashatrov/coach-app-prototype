@@ -88,7 +88,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
 
   // past session shows its tasks
   await p.click(`[data-act="open-note"][data-s="${lastPastId}"]`); await p.waitForTimeout(350);
-  t = await txt(); ok(/Задачи после сессии · \d+ из \d+/i.test(t), 'session screen lists its tasks');
+  t = await txt(); ok(/Задачи после сессии\s+\d+ из \d+/i.test(t), 'session screen lists its tasks');
   await shot('p6-4-session');
   await act('back');
 
