@@ -36,7 +36,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   t = await txt();
   ok(t.includes('Обзор') && t.includes('Записать') && t.includes('Задачи'), 'client card: quick actions, segments, overview');
   await shot('nd-2-card');
-  for (const [v, w] of [['s', 'Запланированные'], ['g', 'Большие цели'], ['n', 'Новая заметка']]) { await act('nd-seg', `[data-v="${v}"]`); ok((await txt()).includes(w), 'segment ' + v + ' shows ' + w) }
+  for (const [v, w] of [['s', 'Запланированные'], ['o', 'Большие цели'], ['n', 'Новая заметка']]) { await act('nd-seg', `[data-v="${v}"]`); ok((await txt()).includes(w), 'segment ' + v + ' shows ' + w) }
   await act('nd-cmenu');
   ok((await p.evaluate(() => document.querySelector('.ca-ov').textContent)).includes('Убрать в архив'), '… menu with archive');
   await act('close');

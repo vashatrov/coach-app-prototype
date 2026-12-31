@@ -625,3 +625,5 @@ button.ca-step.ca-more{font-size:14px}
 @media (prefers-reduced-motion: reduce){.ca-gtfold svg{transition:none}}
 /* v76: the same tree on every screen */
 .ca-gtsum{font-size:14px;color:var(--sec);padding-bottom:7px;font-variant-numeric:tabular-nums}.ca-gtg .ca-gtck svg{width:16px;height:16px}
+/* v77: three sections in the client card fill the row */
+.ca-ndseg .ca-seg{width:100%}#ca-app .ca-ndseg .ca-seg button{flex:1}
