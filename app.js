@@ -1,5 +1,5 @@
 (function(){
-var VERSION='v76 · 31 декабря 2026';
+var VERSION='v77 · 31 декабря 2026';
 (function(){var c='width=device-width, initial-scale=1.0, viewport-fit=cover',v=document.querySelectorAll('meta[name="viewport"]');for(var i=0;i<v.length;i++)v[i].setAttribute('content',c);
   var sa=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
   var r=document.getElementById('ca-root');if(!sa||!r)return;
@@ -2402,7 +2402,7 @@ function ndCoachClients(){
 function ndClientDetail(cid){
   var c=cl(cid);if(!c)return {title:'',left:backBtn,body:'<div class="ca-empty"><b>Клиент не найден</b></div>'};
   seeEv(function(e){return e.cid===cid});
-  var ns=nextSession(c),sg=ui.cseg||'o',body='';
+  var ns=nextSession(c),sg=ui.cseg==='s'||ui.cseg==='n'?ui.cseg:'o',body='';
   body+='<div class="ca-ndprof">'+cAva(c,72)+'<div class="ca-ndname">'+esc(c.name)+'</div><div class="ca-sub">'+esc([c.contact,c.tz?tzName(c.tz):''].filter(Boolean).join(' · ')||(c.archived?'В архиве с '+fmtDay(c.archived):'Клиент'))+'</div></div>';
   body+='<div class="ca-ndq">'+[['new-sess',ic.calPlus,'Записать'],['new-task',ic.check,W('Задание','Задача')],['new-goal',ic.target,'Цель'],['open-about',ic.person,'Данные']].map(function(q){return '<button data-act="'+q[0]+'" data-c="'+c.id+'">'+q[1]+'<span>'+q[2]+'</span></button>'}).join('')+'</div>';
   if(c.archived)body+=group('','<div class="ca-row"><div class="ca-grow">В архиве с '+fmtDay(c.archived)+'</div><button class="ca-mini pri" data-act="unarch-cl" data-c="'+c.id+'">Вернуть</button></div>');
@@ -2412,9 +2412,12 @@ function ndClientDetail(cid){
   var u=pkgUse(c),pa=pkgActive(c,u)[0],info='<button class="ca-row" '+(ns?'data-act="open-note" data-c="'+c.id+'" data-s="'+ns.id+'"':'data-act="new-sess" data-c="'+c.id+'"')+'><span class="ca-accent">'+svgc(ic.clock,'ca-ico')+'</span><div class="ca-grow">'+(ns?ndWhen(ns.date)+'–'+range(ns.date,ns.dur).split('–')[1]+'<div class="ca-sub">'+fmtLbl(ns)+' · '+(st(ns)==='pending'?'ждёт подтверждения':ns.visit?'придёт':'подтверждена')+'</div>':'Нет записи<div class="ca-sub">Записать на сессию</div>')+'</div>'+ic.chev+'</button>';
   if(pa)info+='<div class="ca-row"><span class="ca-accent">'+svgc(ic.box,'ca-ico')+'</span><div class="ca-grow">'+esc(pkgName(pa))+'<div class="ca-sub">Осталось '+(pa.n-u.used[pa.id])+' из '+pa.n+' · '+(pa.paid?'оплачен':'не оплачен')+'</div></div></div>';
   body+=group('',info);
-  body+='<div class="ca-ndseg">'+seg('nd-seg',sg,[['o','Обзор'],['s','Сессии'],['g','Цели'],['n','Заметки']])+'</div>';
+  body+='<div class="ca-ndseg">'+seg('nd-seg',sg,[['o','Обзор'],['s','Сессии'],['n','Заметки']])+'</div>';
   if(sg==='o'){
-    body+=gtTree(c);var ox=allTasksBtn(c)+trashRow(c);if(ox)body+=group('',ox);
+    var gdn=goalsSorted(c).filter(function(g){return gStatus(g)==='done'}),xr=allTasksBtn(c)+archRow(c)+trashRow(c);
+    body+=gtTree(c);
+    if(gdn.length)body+=group('Достигнутые цели',gdn.map(function(g){return goalRow(c,g)}).join(''));
+    if(xr)body+=group('',xr);
     var dl=dyList(c,true),lm=dl[0];
     body+=group('От клиента',(dl.length?'<button class="ca-row" data-act="open-diary" data-c="'+c.id+'"><span class="ca-accent">'+svgc(ic.note,'ca-ico')+'</span><div class="ca-grow"><div>Дневник'+newTag('dy-'+c.id+'-'+(lm?lm.day:''))+'</div><div class="ca-sub">'+dl.length+' '+plural(dl.length,'запись','записи','записей')+', последняя '+dyDay(lm.day).toLowerCase()+'</div></div>'+ic.chev+'</button>':'<div class="ca-row"><span class="ca-sub" style="margin:0">'+svgc(ic.note,'ca-ico')+'</span><div class="ca-grow">Дневник<div class="ca-sub">Клиент пока не делился записями</div></div></div>')+(psy()?obsCoachRow(c):'')+rvCoachRow(c)+
       '<button class="ca-row" data-act="open-about" data-c="'+c.id+'"><span class="ca-accent">'+svgc(ic.person,'ca-ico')+'</span><div class="ca-grow">Анкета и данные'+newTag(c.id)+'<div class="ca-sub">ответы, заметки о клиенте, статистика</div></div>'+ic.chev+'</button>');
@@ -2424,11 +2427,6 @@ function ndClientDetail(cid){
     body+=group('Прошедшие'+(past.length?' · '+past.length:''),(past.length?past.slice(0,5).map(function(s){return cSessRow(c,s)}).join(''):'<div class="ca-row ca-sub" style="margin:0">Пока ни одной</div>')+(past.length>5?'<button class="ca-row ca-accent" data-act="open-allsess" data-v="past" data-c="'+c.id+'"><div class="ca-grow">Показать все</div><span class="ca-val">'+past.length+'</span>'+ic.chev+'</button>':''));
     body+=group('','<button class="ca-row" data-act="every-menu" data-c="'+c.id+'"><div class="ca-grow">Частота встреч</div><span class="ca-val">'+(c.every!=null?EVERY[c.every]:'Не задана')+'</span>'+ic.chev+'</button>');
     body+=payBlock(c);
-  }else if(sg==='g'){
-    var gdn=goalsSorted(c).filter(function(g){return gStatus(g)==='done'}),xr=allTasksBtn(c)+archRow(c)+trashRow(c);
-    body+=gtTree(c);
-    if(gdn.length)body+=group('Достигнутые цели',gdn.map(function(g){return goalRow(c,g)}).join(''));
-    if(xr)body+=group('',xr);
   }else{
     var nl=noteEntries().filter(function(e){return e.cid===c.id});
     body+=group('',(nl.length?nl.map(noteRow).join(''):'<div class="ca-row ca-sub" style="margin:0">Заметок пока нет</div>')+'<button class="ca-row ca-accent" data-act="new-fnote" data-c="'+c.id+'"><span style="width:22px">'+ic.plus+'</span>Новая заметка</button>');
@@ -2884,7 +2882,7 @@ function act(a,d){
   case 'gt-fold':gtSet([d.i],d.v==='1');break;
   case 'gt-all':if(!c)return;var gk=gtKeys(c),gv=d.v==='1';gtSet(gk.concat(c.tasks.filter(function(t){return !t.done&&(!gv||(t.steps||[]).length)}).map(function(t){return t.id})),gv);break;
   case 'gt-jump':if(!c)return;gtSet(gtKeys(c),false);gtSet([d.g].concat(d.t||[]),true);ui.gx=ui.gx||{};ui.gx[d.g]=true;
-    if(ui.role==='coach'){ui.stack=[{type:'client',c:c.id}];ui.cseg='g'}else{ui.stack=[];ui.tab.client='progress'}
+    if(ui.role==='coach'){ui.stack=[{type:'client',c:c.id}];ui.cseg='o'}else{ui.stack=[];ui.tab.client='progress'}
     ui.gthl=d.t;ui.anim='';render();ui.gthl=null;var hle=document.querySelector('#ca-app .ca-gthl');if(hle)hle.scrollIntoView({block:'center'});return;
   case 'new-step':ui.sheet={type:'nstep',c:d.c,t:d.t};break;
   case 'goal-more':ui.gx=ui.gx||{};ui.gx[d.g]=!ui.gx[d.g];break;

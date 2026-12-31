@@ -45,6 +45,8 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   await go('client', [{ type: 'goal', g: 'g1' }]); r = await check('v76-4-goal', 'goal page'); ok(r.length === 1 && r[0].tasks.length === 4 && r[0].steps === 5, 'goal page: tasks and steps ' + JSON.stringify(r)); await p.close();
   // coach
   p = await open(); await p.evaluate(() => { __t.ui().cseg = 'o' }); await go('coach', [{ type: 'client' }]); r = await check('v76-5-coach-overview', 'coach overview'); ok(r.length === 3 && r[0].tasks.length === 2 && r[0].steps === 3, 'overview: the tree ' + JSON.stringify(r)); ok(!/После сессии/.test(await T()), 'overview: no flat list');
+  // v77: «Цели» became a part of «Обзор»
+  ok((await p.locator('.ca-ndseg button').allInnerTexts()).join() === 'Обзор,Сессии,Заметки', 'three sections in the client card'); ok(/Достигнутые цели/.test(await T()) && /Наладить сон/.test(await T()) && /Все задачи/.test(await T()), 'overview: achieved goals and all tasks'); await p.evaluate(() => { __t.ui().cseg = 'g'; __t.render() }); ok(/Большие цели/.test(await T()), 'an old «Цели» state opens the overview');
   await go('coach', [{ type: 'note', s: 'lp' }]); r = await check('v76-6-coach-session', 'coach session'); ok(r.length === 3 && await p.locator('[data-act="task-cheer"]').count() === 1, 'coach session: tree with the reaction');
   await go('coach', [{ type: 'note', s: 'nx' }]); r = await check('v76-7-coach-next', 'coach next session'); ok(r.length === 3 && /Сводка к сессии/.test(await T()) && /сделано 1 из 6/.test(await T()), 'summary: tree');
   await act('goal-done', '[data-g="g1"]'); ok(await C('c=>c.goals[0].status==="done"'), 'a goal is ticked from the summary');

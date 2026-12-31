@@ -36,7 +36,7 @@ const SHOT = (process.env.SHOT || __dirname) + '/';
   await p.waitForTimeout(2000); await p.evaluate(() => document.querySelector('.ca-scale').scrollIntoView({ block: 'center' })); await p.screenshot({ path: SHOT + 'v69-5-scale.png' });
   // request screen of a psychologist
   await p.evaluate(() => { window.__psy = true; const ui = __t.ui(); ui.role = 'coach'; ui.stack = [{ type: 'goal', c: __t.S().clients[0].id, g: 'gx' }]; __t.render() }); await p.screenshot({ path: SHOT + 'v69-6-request.png' });
-  await p.evaluate(() => { __t.ui().stack = [{ type: 'client', c: __t.S().clients[0].id }]; __t.ui().cseg = 'g'; __t.render() }); await p.screenshot({ path: SHOT + 'v69-7-requests.png' });
+  await p.evaluate(() => { __t.ui().stack = [{ type: 'client', c: __t.S().clients[0].id }]; __t.ui().cseg = 'o'; __t.render() }); await p.screenshot({ path: SHOT + 'v69-7-requests.png' });
   await p.evaluate(() => { window.__psy = false });
   // account list
   const l = await p.evaluate(() => { const A = __t.A; A.list = [{ id: 'p1', mode: 'coach', code: 'p1', name: 'Евгений Бобров' }, { id: 'k1', mode: 'coach', code: 'k1', name: 'Евгений Бобров' }, { id: 'c1', mode: 'client', ccode: 'c1', name: 'Евгений Б', coachName: 'Анна Р', spec: 'psy' }, { id: 'c2', mode: 'client', ccode: 'c2', name: 'Евгений Б', coachName: 'Владимир Ш', spec: '' }];
